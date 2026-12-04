@@ -31,6 +31,22 @@ export async function getIceServers(): Promise<IceServer[]> {
       console.warn('[ice] Cloudflare TURN nicht erreichbar', e);
     }
   }
+  // Metered / Open Relay mit eigenem (kostenlosem) Konto: METERED_APP = "deinname" aus deinname.metered.live
+  const { METERED_APP, METERED_API_KEY } = process.env;
+  if (METERED_APP && METERED_API_KEY) {
+    if (cache && Date.now() - cache.at < 6 * 3600_000) return cache.servers;
+    try {
+      const res = await fetch(`https://${METERED_APP}.metered.live/api/v1/turn/credentials?apiKey=${encodeURIComponent(METERED_API_KEY)}`);
+      if (res.ok) {
+        const servers = (await res.json()) as IceServer[];
+        cache = { at: Date.now(), servers: [...STUN, ...servers] };
+        return cache.servers;
+      }
+      console.warn('[ice] Metered antwortete mit', res.status);
+    } catch (e) {
+      console.warn('[ice] Metered nicht erreichbar', e);
+    }
+  }
   if (TURN_URLS) {
     return [...STUN, { urls: TURN_URLS.split(',').map((s) => s.trim()), username: TURN_USERNAME, credential: TURN_CREDENTIAL }];
   }

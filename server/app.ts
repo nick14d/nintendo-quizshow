@@ -134,7 +134,8 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
   });
 
   app.get('/api/ice-servers', async (_req, res) => {
-    res.json({ iceServers: await getIceServers() });
+    // ICE_RELAY_ONLY=1 erzwingt den Weg über TURN (zum Testen des Vermittler-Pfads)
+    res.json({ iceServers: await getIceServers(), iceTransportPolicy: process.env.ICE_RELAY_ONLY === '1' ? 'relay' : 'all' });
   });
 
   app.post('/api/sessions', (req, res) => {
@@ -262,6 +263,16 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
         if (p) p.hasCamera = !!on;
       } else if (d.role === 'host') {
         s.game.hostHasCamera = !!on;
+      } else return;
+      broadcast(s);
+    });
+
+    socket.on('camera:mirror', (on: unknown) => {
+      if (d.role === 'player' && d.playerId) {
+        const p = s.game.getPlayer(d.playerId);
+        if (p) p.mirrored = !!on;
+      } else if (d.role === 'host') {
+        s.game.hostMirrored = !!on;
       } else return;
       broadcast(s);
     });

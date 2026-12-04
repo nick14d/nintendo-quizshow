@@ -14,6 +14,7 @@ import { RoundControl } from '../host/RoundControl';
 import { History } from '../host/History';
 import { ResultPanel } from '../host/ResultPanel';
 import { NotFoundPage } from './NotFoundPage';
+import { DiagPanel } from '../components/DiagPanel';
 
 /** Privates Host-Control-Panel. Nur mit Host-Token (aus dem Browser, der die Session erstellt hat) nutzbar. */
 export function HostPage() {
@@ -25,6 +26,7 @@ export function HostPage() {
   const toast = useToast();
   const [confirmReset, setConfirmReset] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [diagOpen, setDiagOpen] = useState(false);
 
   const send = useCallback(
     async (cmd: HostCommand) => {
@@ -85,9 +87,23 @@ export function HostPage() {
           ) : (
             <button className="btn btn-success" onClick={() => void media.startCamera()} data-testid="host-camera">Meine Kamera an</button>
           )}
-          <div className="host-selfcam">{media.localStream ? <Video stream={media.localStream} mirrored /> : <span>Keine Kamera</span>}</div>
+          {media.localStream && (
+            <button className="btn" onClick={() => conn.socket?.emit('camera:mirror', !st.hostMirrored)} data-testid="host-mirror">
+              {st.hostMirrored ? 'Spiegeln aus' : 'Spiegeln'}
+            </button>
+          )}
+          <button className="btn btn-ghost" onClick={() => setDiagOpen((v) => !v)} data-testid="host-diag">Verbindungstest</button>
+          <div className="host-selfcam">{media.localStream ? <Video stream={media.localStream} mirrored={st.hostMirrored} /> : <span>Keine Kamera</span>}</div>
         </div>
       </header>
+      {diagOpen && (
+        <DiagPanel
+          peers={media.peers}
+          names={Object.fromEntries(st.players.map((p) => [p.id, p.name]))}
+          diagnostics={media.diagnostics}
+          onClose={() => setDiagOpen(false)}
+        />
+      )}
       {media.cameraError && <div className="host-alert error-text">{describeCameraError(media.cameraError)}</div>}
 
       <div className={`host-body phase-${st.phase}`}>

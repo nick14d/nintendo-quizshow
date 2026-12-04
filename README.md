@@ -67,11 +67,14 @@ Direktverbindungen aber nicht zu. Dann springt ein **TURN-Server** als Vermittle
 
 * **Standard (ohne Einrichtung):** Der öffentliche *Open Relay* von Metered (kostenlos, 20 GB/Monat, mit allen Nutzern geteilt).
   Gut zum Testen, aber ohne Garantie.
+* **Metered Open Relay mit eigenem Gratis-Konto:** auf metered.ca registrieren, App anlegen, dann `METERED_APP` (der Teil vor `.metered.live`) und `METERED_API_KEY` in Render eintragen.
 * **Empfohlen für Spielabende: Cloudflare Realtime TURN** (1.000 GB/Monat kostenlos): Im Cloudflare-Dashboard unter
   *Realtime → TURN* einen Key anlegen und `CF_TURN_KEY_ID` sowie `CF_TURN_API_TOKEN` in Render unter *Environment* eintragen.
 * Eigener TURN-Server: `TURN_URLS` (kommagetrennt), `TURN_USERNAME`, `TURN_CREDENTIAL` oder `TURN_SECRET_HOST` + `TURN_SECRET` (coturn mit `use-auth-secret`).
 
-Im Host-Panel steht bei jedem Teilnehmer, ob die Videoverbindung zu dir steht („Video: verbunden“ / „fehlgeschlagen“).
+Im Host-Panel steht bei jedem Teilnehmer, ob die Videoverbindung zu dir steht („Video: verbunden“ / „fehlgeschlagen“). Der Button **Verbindungstest** (Host-Panel und Teilnehmer-Leiste) zeigt zusätzlich, ob der Vermittler erreichbar ist und ob Bilder ankommen.
+
+Test des Vermittler-Pfads: `ICE_RELAY_ONLY=1` erzwingt, dass alle Videos über TURN laufen.
 
 **Rausgeflogen?** Einfach die Seite neu laden. Klappt das nicht (anderes Gerät, Browser-Daten gelöscht), den Einladungslink öffnen
 und **denselben Namen** eingeben: Man übernimmt den alten Platz mit Herzen, Punkten und Reihenfolge.

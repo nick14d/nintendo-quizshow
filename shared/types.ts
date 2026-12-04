@@ -61,6 +61,8 @@ export interface PublicPlayer {
   connected: boolean;
   ready: boolean;
   hasCamera: boolean;
+  /** Kamerabild für alle gespiegelt anzeigen. */
+  mirrored: boolean;
   roundWins: number;
 }
 
@@ -155,6 +157,7 @@ export interface PublicState {
   players: PublicPlayer[]; // in Spielreihenfolge
   hostName: string;
   hostHasCamera: boolean;
+  hostMirrored: boolean;
   hostConnected: boolean;
   totalGames: number;
   gamesPlayed: number;

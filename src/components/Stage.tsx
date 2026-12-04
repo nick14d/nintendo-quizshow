@@ -75,7 +75,7 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
               width={tileW}
               stream={streamFor(p.id)}
               showVideo={p.hasCamera || (p.id === selfId && !!localStream)}
-              mirrored={p.id === selfId}
+              mirrored={p.mirrored}
               hearts={state.phase === 'lobby' ? undefined : p.hearts}
               maxHearts={state.phase === 'lobby' ? undefined : p.maxHearts}
               points={p.points}
@@ -119,7 +119,7 @@ function Sidebar({ state, clockOffset, hostStream }: { state: PublicState; clock
       </div>
       <div className="sidebar-body">
       <div className="host-cam">
-        <CameraTile name={state.hostName} width={SIDEBAR_W - 120} stream={hostStream} showVideo={state.hostHasCamera} isHost connected={state.hostConnected} color="#e4312b" />
+        <CameraTile name={state.hostName} width={SIDEBAR_W - 120} stream={hostStream} showVideo={state.hostHasCamera} mirrored={state.hostMirrored} isHost connected={state.hostConnected} color="#e4312b" />
         <span className="host-tag">Host</span>
       </div>
 

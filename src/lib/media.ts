@@ -26,12 +26,66 @@ interface PeerConn {
 const MAX_BITRATE = 700_000;
 
 let iceServersPromise: Promise<RTCIceServer[]> | null = null;
+let iceTransportPolicy: RTCIceTransportPolicy = 'all';
 function loadIceServers(): Promise<RTCIceServer[]> {
   iceServersPromise ??= fetch('/api/ice-servers')
     .then((r) => r.json())
-    .then((d: { iceServers: RTCIceServer[] }) => d.iceServers)
+    .then((d: { iceServers: RTCIceServer[]; iceTransportPolicy?: RTCIceTransportPolicy }) => {
+      if (d.iceTransportPolicy) iceTransportPolicy = d.iceTransportPolicy;
+      return d.iceServers;
+    })
     .catch(() => [{ urls: 'stun:stun.l.google.com:19302' }]);
   return iceServersPromise;
+}
+
+export interface PeerDiag {
+  peerId: string;
+  state: RTCPeerConnectionState;
+  ice: RTCIceConnectionState;
+  route: 'direct' | 'relay' | null;
+  bytesIn: number;
+  framesIn: number;
+  bytesOut: number;
+  sending: boolean;
+}
+
+export interface NetworkProbe {
+  host: boolean;
+  srflx: boolean;
+  relay: boolean;
+  turnConfigured: boolean;
+  error?: string;
+}
+
+/** Prüft, welche Verbindungswege dieser Browser nutzen kann (lokal, über STUN, über TURN-Vermittler). */
+export async function probeNetwork(timeoutMs = 7000): Promise<NetworkProbe> {
+  const iceServers = await loadIceServers();
+  const turnConfigured = iceServers.some((s) => [s.urls].flat().some((u) => String(u).startsWith('turn')));
+  const res: NetworkProbe = { host: false, srflx: false, relay: false, turnConfigured };
+  try {
+    const pc = new RTCPeerConnection({ iceServers });
+    pc.createDataChannel('probe');
+    await new Promise<void>((resolve) => {
+      const t = setTimeout(resolve, timeoutMs);
+      pc.onicecandidate = (e) => {
+        if (!e.candidate) {
+          clearTimeout(t);
+          resolve();
+          return;
+        }
+        const type = e.candidate.type ?? (/ typ (\w+)/.exec(e.candidate.candidate)?.[1] as RTCIceCandidateType | undefined);
+        if (type === 'host') res.host = true;
+        if (type === 'srflx' || type === 'prflx') res.srflx = true;
+        if (type === 'relay') res.relay = true;
+      };
+      pc.onicecandidateerror = () => {};
+      void pc.createOffer().then((o) => pc.setLocalDescription(o));
+    });
+    pc.close();
+  } catch (e) {
+    res.error = String(e);
+  }
+  return res;
 }
 
 export class MediaMesh {
@@ -95,7 +149,7 @@ export class MediaMesh {
   }
 
   private createPeer(peerId: string): PeerConn {
-    const pc = new RTCPeerConnection({ iceServers: this.iceServers });
+    const pc = new RTCPeerConnection({ iceServers: this.iceServers, iceTransportPolicy });
     const conn: PeerConn = { pc, polite: this.myPeerId < peerId, makingOffer: false, ignoreOffer: false, sender: null, pendingCandidates: [] };
     this.conns.set(peerId, conn);
 
@@ -209,6 +263,41 @@ export class MediaMesh {
     } catch (e) {
       console.warn('[rtc] Signalisierung fehlgeschlagen', e);
     }
+  }
+
+  /** Detaildaten je Verbindung für den Verbindungstest. */
+  async diagnostics(): Promise<PeerDiag[]> {
+    const out: PeerDiag[] = [];
+    for (const [peerId, c] of this.conns) {
+      const d: PeerDiag = { peerId, state: c.pc.connectionState, ice: c.pc.iceConnectionState, route: null, bytesIn: 0, framesIn: 0, bytesOut: 0, sending: !!c.sender?.track };
+      try {
+        const stats = await c.pc.getStats();
+        const byId = new Map<string, any>();
+        stats.forEach((r: any) => byId.set(r.id, r));
+        stats.forEach((r: any) => {
+          if (r.type === 'candidate-pair' && (r.selected || (r.state === 'succeeded' && r.nominated))) {
+            const l = byId.get(r.localCandidateId);
+            const rem = byId.get(r.remoteCandidateId);
+            d.route = l?.candidateType === 'relay' || rem?.candidateType === 'relay' ? 'relay' : 'direct';
+          }
+          if (r.type === 'transport' && r.selectedCandidatePairId) {
+            const pair = byId.get(r.selectedCandidatePairId);
+            const l = pair && byId.get(pair.localCandidateId);
+            const rem = pair && byId.get(pair.remoteCandidateId);
+            if (l || rem) d.route = l?.candidateType === 'relay' || rem?.candidateType === 'relay' ? 'relay' : 'direct';
+          }
+          if (r.type === 'inbound-rtp' && r.kind === 'video') {
+            d.bytesIn += r.bytesReceived ?? 0;
+            d.framesIn += r.framesDecoded ?? 0;
+          }
+          if (r.type === 'outbound-rtp' && r.kind === 'video') d.bytesOut += r.bytesSent ?? 0;
+        });
+      } catch {
+        /* ignorieren */
+      }
+      out.push(d);
+    }
+    return out;
   }
 
   connectionStates(): Record<string, RTCPeerConnectionState> {
@@ -344,7 +433,8 @@ export function useMediaMesh(socket: Socket | null, peerId: string | null, role:
     }
   }
   void version;
-  return { streams, localStream, startCamera, stopCamera, cameraError, peers, connectionStates: mesh?.connectionStates() ?? {} };
+  const diagnostics = useCallback(async () => (meshRef.current ? meshRef.current.diagnostics() : []), []);
+  return { streams, localStream, startCamera, stopCamera, cameraError, peers, connectionStates: mesh?.connectionStates() ?? {}, diagnostics };
 }
 
 /** Kamera-Stream, der auf der Beitrittsseite freigegeben wurde und in der Spielansicht übernommen wird. */

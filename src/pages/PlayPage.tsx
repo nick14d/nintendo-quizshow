@@ -6,6 +6,7 @@ import { describeCameraError, pendingCamera, useMediaMesh } from '../lib/media';
 import { storage } from '../lib/storage';
 import { NotFoundPage } from './NotFoundPage';
 import { ConnectionBanner } from '../components/ConnectionBanner';
+import { DiagPanel } from '../components/DiagPanel';
 
 /** Teilnehmeransicht: exakt die Streamview plus eine kleine, ausblendbare Leiste für die eigene Kamera. */
 export function PlayPage() {
@@ -16,6 +17,7 @@ export function PlayPage() {
   const media = useMediaMesh(conn.socket, conn.peerId, 'player');
   const adopted = useRef(false);
   const [barVisible, setBarVisible] = useState(true);
+  const [diagOpen, setDiagOpen] = useState(false);
 
   useEffect(() => {
     if (adopted.current || !conn.peerId) return;
@@ -74,9 +76,23 @@ export function PlayPage() {
             {me.ready ? 'Bereit ✓' : 'Ich bin bereit'}
           </button>
         )}
+        {media.localStream && me && (
+          <button className="btn btn-sm" onClick={() => conn.socket?.emit('camera:mirror', !me.mirrored)} data-testid="mirror-toggle">
+            {me.mirrored ? 'Spiegeln aus' : 'Spiegeln'}
+          </button>
+        )}
+        <button className="btn btn-sm btn-ghost" onClick={() => setDiagOpen((v) => !v)} data-testid="diag-open">Verbindungstest</button>
         <FullscreenButton />
         {media.cameraError && <span className="error-text small">{describeCameraError(media.cameraError)}</span>}
       </div>
+      {diagOpen && (
+        <DiagPanel
+          peers={media.peers}
+          names={Object.fromEntries(conn.state.players.map((p) => [p.id, p.name]))}
+          diagnostics={media.diagnostics}
+          onClose={() => setDiagOpen(false)}
+        />
+      )}
     </>
   );
 }

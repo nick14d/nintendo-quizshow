@@ -15,3 +15,8 @@ services:
         sync: false
       - key: CF_TURN_API_TOKEN
         sync: false
+      # Optional: TURN über Metered / Open Relay (kostenloses Konto)
+      - key: METERED_APP
+        sync: false
+      - key: METERED_API_KEY
+        sync: false

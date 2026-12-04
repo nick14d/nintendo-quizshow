@@ -126,3 +126,15 @@
 
 .pm-cam.rtc-connected { color: var(--green); }
 .pm-cam.rtc-failed, .pm-cam.rtc-disconnected { color: #ff8f88; }
+
+/* Verbindungstest */
+.diag { position: fixed; right: 16px; bottom: 16px; z-index: 200; width: min(640px, calc(100vw - 32px)); max-height: 70vh; overflow: auto;
+  background: var(--surface); border: 2px solid var(--line-strong); border-radius: 14px; padding: 14px; box-shadow: 0 16px 40px rgba(0,0,0,.5); font-size: 14px; }
+.diag-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.diag-probe { display: flex; gap: 14px; flex-wrap: wrap; font-weight: 700; margin-bottom: 8px; }
+.diag .good { color: var(--green); }
+.diag .bad { color: #ff8f88; }
+.diag-hint { margin: 0 0 8px; color: #ffcf6b; }
+.diag-table { width: 100%; border-collapse: collapse; }
+.diag-table th { text-align: left; font-size: 11px; text-transform: uppercase; color: var(--muted); padding: 4px 6px; }
+.diag-table td { padding: 5px 6px; border-top: 1px solid var(--line); font-weight: 650; }

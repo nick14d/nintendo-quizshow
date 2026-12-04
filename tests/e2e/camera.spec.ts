@@ -32,6 +32,17 @@ test('Kameras werden per WebRTC zwischen Host, Teilnehmern und Streamview übert
   await videoPlaying(stream, 'cam-Ben');
   await videoPlaying(anna.page, 'cam-Ben');
 
+  // Spiegeln: Anna spiegelt ihr Bild für alle
+  await anna.page.mouse.move(30, 30);
+  await anna.page.getByTestId('mirror-toggle').click();
+  await expect(stream.getByTestId('cam-Anna').locator('video')).toHaveClass(/mirrored/);
+  await expect(ben.page.getByTestId('cam-Anna').locator('video')).toHaveClass(/mirrored/);
+
+  // Verbindungstest zeigt eine aktive Verbindung mit empfangenen Bildern
+  await anna.page.mouse.move(40, 40);
+  await anna.page.getByTestId('diag-open').click();
+  await expect(anna.page.getByTestId('diag-panel')).toContainText('verbunden');
+
   // Verbindungsabbruch: Anna lädt neu → sie ist automatisch wieder drin, Kamera kommt von selbst zurück
   await anna.page.reload();
   await expect(anna.page.getByTestId('stage')).toBeVisible();

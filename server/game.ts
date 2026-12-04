@@ -42,6 +42,7 @@ export interface Player {
   connected: boolean;
   ready: boolean;
   hasCamera: boolean;
+  mirrored: boolean;
   roundWins: number;
   heartsTotal: number;
   correctThisRound: number;
@@ -102,6 +103,7 @@ export class Game {
   players: Player[] = [];
   hostName = 'Host';
   hostHasCamera = false;
+  hostMirrored = false;
   hostConnected = false;
   round: RoundState | null = null;
   results: RoundResult[] = [];
@@ -137,6 +139,7 @@ export class Game {
       connected: false,
       ready: false,
       hasCamera: false,
+      mirrored: false,
       roundWins: 0,
       heartsTotal: 0,
       correctThisRound: 0,
@@ -709,6 +712,7 @@ export class Game {
       connected: p.connected,
       ready: p.ready,
       hasCamera: p.hasCamera,
+      mirrored: p.mirrored,
       roundWins: p.roundWins,
     }));
     let round: PublicState['round'] = null;
@@ -739,6 +743,7 @@ export class Game {
       players,
       hostName: this.hostName,
       hostHasCamera: this.hostHasCamera,
+      hostMirrored: this.hostMirrored,
       hostConnected: this.hostConnected,
       totalGames: this.settings.totalGames,
       gamesPlayed: this.gamesPlayed,
