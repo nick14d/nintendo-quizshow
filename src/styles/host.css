@@ -123,3 +123,6 @@
   .host-header { grid-template-columns: auto auto 1fr; }
   .host-header-actions { grid-column: 1 / -1; }
 }
+
+.pm-cam.rtc-connected { color: var(--green); }
+.pm-cam.rtc-failed, .pm-cam.rtc-disconnected { color: #ff8f88; }

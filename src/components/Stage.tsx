@@ -7,6 +7,9 @@ import { Logo } from './Logo';
 import { Hearts } from './Heart';
 import { useCountdownRemaining } from './useCountdown';
 
+/** Feste Spielerfarben (Reihenfolge), bewusst ohne Lila. */
+export const PLAYER_COLORS = ['#e4312b', '#1f7be0', '#2fb85f', '#f8c537', '#ff8a1f', '#ff5fa2', '#19c6b0', '#9bd13b', '#46b4ff', '#ffb020', '#f2564b', '#36d1a0'];
+
 const PAD = 24;
 const GAP = 24;
 const SIDEBAR_W = 400;
@@ -24,14 +27,13 @@ interface Props {
 function camTileWidth(n: number) {
   const avail = STAGE_W - PAD * 2;
   const gap = n > 8 ? 12 : 16;
-  return { width: Math.floor(Math.min(300, (avail - gap * Math.max(0, n - 1)) / Math.max(1, n))), gap };
+  return { width: Math.floor(Math.min(272, (avail - gap * Math.max(0, n - 1)) / Math.max(1, n))), gap };
 }
 
 /** Die öffentliche Spieloberfläche (Streamview). Enthält ausschließlich öffentliche Informationen. */
 export function Stage({ state, clockOffset, streams, selfId, localStream }: Props) {
   const n = state.players.length;
-  // Host-Kamera steht links in der Kamerareihe, abgesetzt von den Teilnehmern.
-  const { width: tileW, gap: camGap } = camTileWidth(n + 1);
+  const { width: tileW, gap: camGap } = camTileWidth(n);
   const camRowH = Math.round(tileW * 0.75) + NAME_H;
   const mainW = STAGE_W - PAD * 2 - SIDEBAR_W - GAP;
   const mainH = STAGE_H - PAD * 2 - GAP - camRowH;
@@ -44,7 +46,7 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
     <StageScaler>
       <div className={`stage-root phase-${state.phase}`} data-testid="stage" data-phase={state.phase}>
         <aside className="stage-sidebar" style={{ left: PAD, top: PAD, width: SIDEBAR_W, height: mainH }}>
-          <Sidebar state={state} clockOffset={clockOffset} />
+          <Sidebar state={state} clockOffset={clockOffset} hostStream={streams.get('host') ?? null} />
         </aside>
 
         <main className="stage-main" style={{ left: PAD + SIDEBAR_W + GAP, top: PAD, width: mainW, height: mainH }}>
@@ -54,6 +56,9 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
           )}
           {state.phase === 'roundResult' && state.lastResult && <ResultMain result={state.lastResult} state={state} />}
           {state.phase === 'final' && state.finalRows && <FinalMain rows={state.finalRows} showPoints={state.showPoints} />}
+          {ev && (ev.type === 'wrong' || ev.type === 'timeout') && state.phase === 'round' && (
+            <div key={`wf${ev.seq}`} className="main-flash wrong" data-testid="wrong-flash" />
+          )}
           {state.paused && state.phase === 'round' && (
             <div className="pause-overlay">
               <span className="display">Pause</span>
@@ -62,14 +67,10 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
         </main>
 
         <footer className="stage-cams" style={{ left: PAD, right: PAD, bottom: PAD, height: camRowH, gap: camGap }}>
-          <div className="host-cam">
-            <CameraTile name={state.hostName} width={tileW} stream={streams.get('host') ?? null} showVideo={state.hostHasCamera} isHost connected={state.hostConnected} />
-            <span className="host-tag">Host</span>
-          </div>
-          <div className="cam-divider" style={{ height: Math.round(tileW * 0.75) * 0.6 }} />
-          {state.players.map((p) => (
+          {state.players.map((p, i) => (
             <CameraTile
               key={p.id}
+              color={PLAYER_COLORS[i % PLAYER_COLORS.length]}
               name={p.name}
               width={tileW}
               stream={streamFor(p.id)}
@@ -95,7 +96,7 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
   );
 }
 
-function Sidebar({ state, clockOffset }: { state: PublicState; clockOffset: number }) {
+function Sidebar({ state, clockOffset, hostStream }: { state: PublicState; clockOffset: number; hostStream: MediaStream | null }) {
   const round = state.round;
   const turnPlayer = state.players.find((p) => p.id === round?.turnPlayerId);
   const ev = round?.lastEvent ?? null;
@@ -103,16 +104,23 @@ function Sidebar({ state, clockOffset }: { state: PublicState; clockOffset: numb
 
   return (
     <div className="sidebar-inner">
-      <Logo size="md" />
-      <div className="game-progress" data-testid="game-progress">
-        <span className="game-progress-label">
-          Spiel {Math.min(gameNo, state.totalGames)} von {state.totalGames}
-        </span>
-        <div className="game-pips">
-          {Array.from({ length: state.totalGames }, (_, i) => (
-            <span key={i} className={`pip ${i < state.gamesPlayed ? 'done' : ''} ${state.phase === 'round' && i === round?.gameIndex ? 'current' : ''}`} />
-          ))}
+      <div className="sidebar-band">
+        <Logo size="sm" />
+        <div className="game-progress" data-testid="game-progress">
+          <span className="game-progress-label">
+            Spiel {Math.min(gameNo, state.totalGames)} von {state.totalGames}
+          </span>
+          <div className="game-pips">
+            {Array.from({ length: state.totalGames }, (_, i) => (
+              <span key={i} className={`pip ${i < state.gamesPlayed ? 'done' : ''} ${state.phase === 'round' && i === round?.gameIndex ? 'current' : ''}`} />
+            ))}
+          </div>
         </div>
+      </div>
+      <div className="sidebar-body">
+      <div className="host-cam">
+        <CameraTile name={state.hostName} width={SIDEBAR_W - 120} stream={hostStream} showVideo={state.hostHasCamera} isHost connected={state.hostConnected} color="#e4312b" />
+        <span className="host-tag">Host</span>
       </div>
 
       {state.phase === 'round' && round ? (
@@ -126,11 +134,13 @@ function Sidebar({ state, clockOffset }: { state: PublicState; clockOffset: numb
               <span className="count-label">genannt</span>
             </div>
           </div>
-          <div className="turn-card" key={round.turnPlayerId ?? 'none'} data-testid="turn-card">
-            <span className="turn-card-label">{state.paused ? 'Pausiert' : 'Am Zug'}</span>
-            <span className="turn-card-name display">{turnPlayer?.name ?? '—'}</span>
+          <div className="turn-row">
+            <div className="turn-card" key={round.turnPlayerId ?? 'none'} data-testid="turn-card">
+              <span className="turn-card-label">{state.paused ? 'Pausiert' : 'Am Zug'}</span>
+              <span className="turn-card-name display">{turnPlayer?.name ?? '—'}</span>
+            </div>
+            <CountdownDisplay state={state} clockOffset={clockOffset} />
           </div>
-          <CountdownDisplay state={state} clockOffset={clockOffset} />
           <LastEventCard state={state} />
         </>
       ) : (
@@ -150,6 +160,7 @@ function Sidebar({ state, clockOffset }: { state: PublicState; clockOffset: numb
         </div>
       )}
 
+      </div>
       {ev && <span className="sr-only" aria-live="polite">{ev.type}</span>}
     </div>
   );
@@ -175,7 +186,7 @@ function Standings({ state }: { state: PublicState }) {
 function CountdownDisplay({ state, clockOffset }: { state: PublicState; clockOffset: number }) {
   const cd = state.round?.countdown;
   const remaining = useCountdownRemaining(cd, clockOffset);
-  if (!cd || cd.status === 'idle') return <div className="countdown placeholder" />;
+  if (!cd || cd.status === 'idle') return null;
   const secs = Math.ceil(remaining / 1000);
   const frac = cd.durationMs ? remaining / cd.durationMs : 0;
   const R = 40;

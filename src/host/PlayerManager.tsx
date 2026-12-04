@@ -5,10 +5,20 @@ import { Hearts } from '../components/Heart';
 interface Props {
   hs: HostState;
   send: (cmd: HostCommand) => void;
+  rtc?: Record<string, RTCPeerConnectionState>;
 }
 
+const RTC_LABEL: Record<string, string> = {
+  new: 'Video: verbindet …',
+  connecting: 'Video: verbindet …',
+  connected: 'Video: verbunden',
+  disconnected: 'Video: unterbrochen',
+  failed: 'Video: fehlgeschlagen',
+  closed: 'Video: getrennt',
+};
+
 /** Teilnehmerliste mit allen Verwaltungsaktionen. */
-export function PlayerManager({ hs, send }: Props) {
+export function PlayerManager({ hs, send, rtc = {} }: Props) {
   const st = hs.publicState;
   const inRound = st.phase === 'round';
   const [confirmKick, setConfirmKick] = useState<string | null>(null);
@@ -32,7 +42,10 @@ export function PlayerManager({ hs, send }: Props) {
                 {isTurn && <span className="pm-tag turn">Am Zug</span>}
                 {st.phase === 'lobby' && <span className={`pm-tag ${p.ready ? 'ready' : ''}`}>{p.ready ? 'Bereit' : 'Wartet'}</span>}
                 {p.eliminated && st.phase !== 'lobby' && <span className="pm-tag out">Raus</span>}
-                <span className="pm-cam" title={p.hasCamera ? 'Kamera an' : 'Kamera aus'}>{p.hasCamera ? 'Kamera' : 'ohne Kamera'}</span>
+                <span className={`pm-cam rtc-${rtc[p.id] ?? 'none'}`} title="Status der direkten Videoverbindung zwischen dir und dieser Person">
+                  {p.hasCamera ? 'Kamera an' : 'Kamera aus'}
+                  {p.connected && rtc[p.id] ? ` · ${RTC_LABEL[rtc[p.id]]}` : ''}
+                </span>
               </div>
               {st.phase !== 'lobby' && (
                 <div className="pm-stats">

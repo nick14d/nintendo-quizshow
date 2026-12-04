@@ -164,6 +164,13 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
     const s = isValidCodeFormat(code) ? sessions.get(code) : undefined;
     if (!s) return res.status(404).json({ error: 'Diese Einladung ist ungültig oder abgelaufen.' });
     const token = newToken();
+    // Wiedereinstieg: gleicher Name einer gerade getrennten Person → übernimmt deren Platz inkl. Herzen und Punkte.
+    const reclaimed = s.game.reclaimPlayer(req.body?.name, token);
+    if (reclaimed) {
+      broadcast(s);
+      const body: JoinResponse = { playerId: reclaimed.id, playerToken: token, rejoined: true };
+      return res.status(200).json(body);
+    }
     const result = s.game.addPlayer(newToken(9), token, req.body?.name);
     if (typeof result === 'string') return res.status(400).json({ error: result });
     broadcast(s);

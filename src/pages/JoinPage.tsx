@@ -91,6 +91,7 @@ export function JoinPage() {
             <>
               <label className="field">
                 <span>Dein Name</span>
+                <span className="muted small">Rausgeflogen? Gib einfach denselben Namen wie vorher ein, dann bekommst du deinen Platz mit Herzen und Punkten zurück.</span>
                 <input className="input" autoFocus value={name} maxLength={20} onChange={(e) => setName(e.target.value)} placeholder="So erscheinst du unter deiner Kamera" data-testid="join-name" />
               </label>
               <div className="field">

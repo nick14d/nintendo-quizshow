@@ -19,6 +19,8 @@ interface PeerConn {
   makingOffer: boolean;
   ignoreOffer: boolean;
   sender: RTCRtpSender | null;
+  /** ICE-Kandidaten, die vor der Remote-Beschreibung eintreffen, werden hier gepuffert. */
+  pendingCandidates: RTCIceCandidateInit[];
 }
 
 const MAX_BITRATE = 700_000;
@@ -94,7 +96,7 @@ export class MediaMesh {
 
   private createPeer(peerId: string): PeerConn {
     const pc = new RTCPeerConnection({ iceServers: this.iceServers });
-    const conn: PeerConn = { pc, polite: this.myPeerId < peerId, makingOffer: false, ignoreOffer: false, sender: null };
+    const conn: PeerConn = { pc, polite: this.myPeerId < peerId, makingOffer: false, ignoreOffer: false, sender: null, pendingCandidates: [] };
     this.conns.set(peerId, conn);
 
     pc.ontrack = (ev) => {
@@ -116,7 +118,10 @@ export class MediaMesh {
       }
     };
     pc.onconnectionstatechange = () => {
-      if (pc.connectionState === 'failed') pc.restartIce();
+      if (pc.connectionState === 'failed') {
+        console.warn('[rtc] Verbindung fehlgeschlagen, starte ICE neu', peerId);
+        pc.restartIce();
+      }
       this.onChange();
     };
 
@@ -160,12 +165,22 @@ export class MediaMesh {
     this.socket.emit('rtc:signal', { ...msg, from: this.myPeerId });
   }
 
-  private onSignal = async (msg: RtcSignal) => {
+  /**
+   * Signale strikt der Reihe nach verarbeiten. Sonst können ICE-Kandidaten vor dem Angebot
+   * verarbeitet werden und gehen verloren – dann bleibt das Bild schwarz.
+   */
+  private queue: Promise<void> = Promise.resolve();
+  private onSignal = (msg: RtcSignal) => {
+    this.queue = this.queue.then(() => this.handleSignal(msg)).catch((e) => console.warn('[rtc] Signal', e));
+  };
+
+  private async handleSignal(msg: RtcSignal) {
     if (this.destroyed || msg.to !== this.myPeerId) return;
     let conn = this.conns.get(msg.from);
     if (!conn) {
       if (!this.iceServers.length) this.iceServers = await loadIceServers();
-      conn = this.createPeer(msg.from);
+      if (this.destroyed) return;
+      conn = this.conns.get(msg.from) ?? this.createPeer(msg.from);
     }
     const { pc } = conn;
     try {
@@ -174,21 +189,27 @@ export class MediaMesh {
         conn.ignoreOffer = !conn.polite && offerCollision;
         if (conn.ignoreOffer) return;
         await pc.setRemoteDescription(msg.description);
+        // gepufferte Kandidaten nachreichen
+        for (const c of conn.pendingCandidates.splice(0)) await pc.addIceCandidate(c).catch(() => {});
         if (msg.description.type === 'offer') {
           await pc.setLocalDescription();
           if (pc.localDescription) this.signal({ to: msg.from, description: pc.localDescription.toJSON() });
         }
-      } else if (msg.candidate !== undefined) {
+      } else if (msg.candidate) {
+        if (!pc.remoteDescription) {
+          conn.pendingCandidates.push(msg.candidate);
+          return;
+        }
         try {
-          await pc.addIceCandidate(msg.candidate ?? undefined);
+          await pc.addIceCandidate(msg.candidate);
         } catch (e) {
-          if (!conn.ignoreOffer) throw e;
+          if (!conn.ignoreOffer) console.warn('[rtc] Kandidat abgelehnt', e);
         }
       }
     } catch (e) {
       console.warn('[rtc] Signalisierung fehlgeschlagen', e);
     }
-  };
+  }
 
   connectionStates(): Record<string, RTCPeerConnectionState> {
     const out: Record<string, RTCPeerConnectionState> = {};

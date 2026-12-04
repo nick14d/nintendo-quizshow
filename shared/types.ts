@@ -221,6 +221,8 @@ export interface CreateSessionResponse {
 export interface JoinResponse {
   playerId: string;
   playerToken: string;
+  /** true, wenn ein bestehender (getrennter) Platz übernommen wurde. */
+  rejoined?: boolean;
 }
 
 export type ClientRole = 'host' | 'player' | 'stream';

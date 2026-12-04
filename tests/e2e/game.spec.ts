@@ -60,6 +60,7 @@ test('kompletter Ablauf: Session, Beitritt, Antworten, Herzen, Countdown, Spielw
   await host.locator('.rc-field[data-field="fire-flower"]').click();
   await expect(host.getByTestId('dupe-bar')).toBeVisible();
   await host.getByTestId('dupe-wrong').click();
+  await expect(stream.getByTestId('wrong-flash')).toBeAttached();
   await expect(stream.getByTestId('cam-Ben').locator('.cam-hearts svg')).toHaveCount(2);
   await expect(stream.getByTestId('turn-card')).toContainText('Cem');
   await expect(host.getByTestId('pm-Ben').locator('.hearts')).toHaveAttribute('aria-label', '1 von 2 Herzen');

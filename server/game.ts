@@ -123,7 +123,7 @@ export class Game {
     if (!name) return 'Bitte gib einen Namen ein.';
     if (!this.settings.joinOpen) return 'Der Host hat den Beitritt geschlossen.';
     if (this.players.length >= LIMITS.maxPlayers) return `Maximal ${LIMITS.maxPlayers} Teilnehmer.`;
-    if (this.players.some((p) => p.name.toLowerCase() === name.toLowerCase())) return 'Dieser Name ist schon vergeben.';
+    if (this.players.some((p) => p.name.toLowerCase() === name.toLowerCase())) return 'Dieser Name ist schon vergeben und die Person ist gerade verbunden.';
     const inRound = this.phase === 'round';
     const p: Player = {
       id,
@@ -143,6 +143,19 @@ export class Game {
     };
     if (inRound) p.hearts = 0;
     this.players.push(p);
+    return p;
+  }
+
+  /**
+   * Wiedereinstieg mit gleichem Namen (z. B. nach Verbindungsabbruch auf neuem Gerät oder ohne gespeicherten Zugang).
+   * Nur erlaubt, wenn die Person gerade NICHT verbunden ist. Herzen, Punkte und Platz in der Reihenfolge bleiben erhalten.
+   */
+  reclaimPlayer(rawName: string, newToken: string): Player | null {
+    const name = sanitizeName(rawName);
+    if (!name) return null;
+    const p = this.players.find((x) => x.name.toLowerCase() === name.toLowerCase());
+    if (!p || p.connected) return null;
+    p.token = newToken;
     return p;
   }
 

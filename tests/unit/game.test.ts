@@ -19,7 +19,7 @@ function setup(n = 4, hearts = 3) {
 describe('Beitritt', () => {
   it('lehnt doppelte und leere Namen ab', () => {
     const { g } = setup(1);
-    expect(g.addPlayer('x', 't', 'spieler 1')).toBe('Dieser Name ist schon vergeben.');
+    expect(g.addPlayer('x', 't', 'spieler 1')).toMatch(/schon vergeben/);
     expect(g.addPlayer('x', 't', '   ')).toBe('Bitte gib einen Namen ein.');
   });
   it('kürzt Namen und entfernt Steuerzeichen', () => {
@@ -258,5 +258,24 @@ describe('Datenschutz der Streamview', () => {
     expect(json).not.toContain('Waluigi');
     expect(json).not.toContain('tok0');
     expect(json).not.toContain('categoryPlan');
+  });
+});
+
+describe('Wiedereinstieg', () => {
+  it('übernimmt den Platz einer getrennten Person mit Herzen und Punkten', () => {
+    const { g, ids } = setup(2);
+    g.startGame();
+    g.adjustPoints(ids[0], 7);
+    g.markWrong();
+    const p = g.getPlayer(ids[0])!;
+    p.connected = true;
+    expect(g.reclaimPlayer('spieler 1', 'neu')).toBeNull(); // verbunden → kein Übernehmen
+    p.connected = false;
+    const r = g.reclaimPlayer('Spieler 1', 'neu')!;
+    expect(r.id).toBe(ids[0]);
+    expect(r.points).toBe(7);
+    expect(r.hearts).toBe(2);
+    expect(g.findByToken('tok0')).toBeUndefined();
+    expect(g.findByToken('neu')!.id).toBe(ids[0]);
   });
 });

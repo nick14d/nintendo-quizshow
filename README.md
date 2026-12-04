@@ -60,14 +60,21 @@ Instanz selbst wach. Laufende Sessions gehen beim Einschlafen/Neustart verloren 
 Alternative ohne Blueprint: **New → Web Service**, Build Command `npm ci --include=dev && npm run build`, Start Command `npm start`,
 Health Check `/api/health`, Instance Type *Free*. Ein `Dockerfile` liegt ebenfalls bei (z. B. für Koyeb oder einen eigenen Server).
 
-### Optional: TURN-Server für schwierige Netzwerke
+### Kameras über verschiedene Internetanschlüsse (TURN)
 
-Kameras laufen direkt zwischen den Browsern. In den meisten Heimnetzen klappt das ohne Weiteres. Sieht jemand keine Kameras
-(typisch bei Firmen-/Uni-Netzen oder manchen Mobilfunkanbietern), hilft ein TURN-Server:
+Kameras laufen direkt zwischen den Browsern. Viele deutsche Anschlüsse (z. B. DS-Lite bei Kabel, Mobilfunk) lassen solche
+Direktverbindungen aber nicht zu. Dann springt ein **TURN-Server** als Vermittler ein.
 
-* **Cloudflare Realtime TURN** (1.000 GB/Monat kostenlos): Im Cloudflare-Dashboard unter *Realtime → TURN* einen Key anlegen und
-  `CF_TURN_KEY_ID` sowie `CF_TURN_API_TOKEN` in Render eintragen. Der Server erzeugt daraus automatisch kurzlebige Zugangsdaten.
-* Oder ein beliebiger TURN-Server: `TURN_URLS` (kommagetrennt), `TURN_USERNAME`, `TURN_CREDENTIAL`.
+* **Standard (ohne Einrichtung):** Der öffentliche *Open Relay* von Metered (kostenlos, 20 GB/Monat, mit allen Nutzern geteilt).
+  Gut zum Testen, aber ohne Garantie.
+* **Empfohlen für Spielabende: Cloudflare Realtime TURN** (1.000 GB/Monat kostenlos): Im Cloudflare-Dashboard unter
+  *Realtime → TURN* einen Key anlegen und `CF_TURN_KEY_ID` sowie `CF_TURN_API_TOKEN` in Render unter *Environment* eintragen.
+* Eigener TURN-Server: `TURN_URLS` (kommagetrennt), `TURN_USERNAME`, `TURN_CREDENTIAL` oder `TURN_SECRET_HOST` + `TURN_SECRET` (coturn mit `use-auth-secret`).
+
+Im Host-Panel steht bei jedem Teilnehmer, ob die Videoverbindung zu dir steht („Video: verbunden“ / „fehlgeschlagen“).
+
+**Rausgeflogen?** Einfach die Seite neu laden. Klappt das nicht (anderes Gerät, Browser-Daten gelöscht), den Einladungslink öffnen
+und **denselben Namen** eingeben: Man übernimmt den alten Platz mit Herzen, Punkten und Reihenfolge.
 
 ## Ablauf einer Show
 

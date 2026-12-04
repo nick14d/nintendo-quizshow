@@ -2,6 +2,8 @@
  * ICE-Server für WebRTC. Standard: öffentliche STUN-Server.
  * Für Teilnehmer hinter strikten NATs ist ein TURN-Server nötig, siehe README (Cloudflare oder statisch per ENV).
  */
+import { createHmac } from 'node:crypto';
+
 type IceServer = { urls: string | string[]; username?: string; credential?: string };
 
 const STUN: IceServer[] = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
@@ -32,5 +34,21 @@ export async function getIceServers(): Promise<IceServer[]> {
   if (TURN_URLS) {
     return [...STUN, { urls: TURN_URLS.split(',').map((s) => s.trim()), username: TURN_USERNAME, credential: TURN_CREDENTIAL }];
   }
-  return STUN;
+  // TURN mit gemeinsamem Geheimnis (TURN-REST-API, z. B. coturn "use-auth-secret").
+  // Ohne eigene Konfiguration: öffentlicher Open-Relay-Server von Metered (kostenlos, 20 GB/Monat geteilt) als Notlösung,
+  // damit Kameras auch hinter strengen NATs (z. B. DS-Lite-Anschlüsse, Mobilfunk) ankommen.
+  if (process.env.DISABLE_DEFAULT_TURN === '1') return STUN;
+  const host = process.env.TURN_SECRET_HOST ?? 'staticauth.openrelay.metered.ca';
+  const secret = process.env.TURN_SECRET ?? 'openrelayprojectsecret';
+  return [...STUN, sharedSecretTurn(host, secret)];
+}
+
+export function sharedSecretTurn(host: string, secret: string, ttlSeconds = 12 * 3600): IceServer {
+  const username = `${Math.floor(Date.now() / 1000) + ttlSeconds}:letztes-herz`;
+  const credential = createHmac('sha1', secret).update(username).digest('base64');
+  return {
+    urls: [`turn:${host}:80`, `turn:${host}:80?transport=tcp`, `turn:${host}:443`, `turns:${host}:443?transport=tcp`],
+    username,
+    credential,
+  };
 }

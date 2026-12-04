@@ -45,4 +45,15 @@ test('Kameras werden per WebRTC zwischen Host, Teilnehmern und Streamview übert
   await ben.ctx.setOffline(false);
   await expect(host.getByTestId('pm-Ben').locator('.dot.on')).toBeVisible({ timeout: 25_000 });
   await expect(stream.getByTestId('cam-Ben')).not.toHaveClass(/is-offline/);
+
+  // Wiedereinstieg von einem neuen Gerät mit gleichem Namen: Punkte bleiben erhalten
+  await host.getByTestId('start-game').click();
+  await host.getByTestId('points-plus-Ben').click();
+  await host.getByTestId('points-plus-Ben').click();
+  await ben.ctx.close();
+  await expect(host.getByTestId('pm-Ben').locator('.dot.off')).toBeVisible({ timeout: 25_000 });
+  const ben2 = await joinAs(browser, invite, 'Ben');
+  await expect(host.getByTestId('pm-Ben').locator('.dot.on')).toBeVisible();
+  await expect(ben2.page.getByTestId('cam-Ben').locator('.cam-points')).toHaveText('2');
+  await expect(host.locator('[data-testid^="pm-"]')).toHaveCount(2);
 });

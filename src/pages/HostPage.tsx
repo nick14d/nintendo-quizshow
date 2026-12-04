@@ -43,6 +43,9 @@ export function HostPage() {
   if (!hs) return <div className="page page-narrow"><p className="muted">Verbinde mit der Show …</p></div>;
   const st = hs.publicState;
   const inviteUrl = `${window.location.origin}${hs.inviteUrlPath}`;
+  // Kameraverbindung je Teilnehmer (zur Fehlersuche, falls jemand keine Bilder sieht)
+  const rtcByPlayer: Record<string, RTCPeerConnectionState> = {};
+  for (const p of media.peers) if (p.playerId && media.connectionStates[p.peerId]) rtcByPlayer[p.playerId] = media.connectionStates[p.peerId];
   const streamUrl = `${window.location.origin}${hs.streamUrlPath}`;
 
   const copyInvite = async () => {
@@ -95,7 +98,7 @@ export function HostPage() {
               <button className="btn btn-sm" onClick={() => fire({ type: 'shuffleOrder' })}>Reihenfolge mischen</button>
             )}
           </div>
-          <PlayerManager hs={hs} send={fire} />
+          <PlayerManager hs={hs} send={fire} rtc={rtcByPlayer} />
         </section>
 
         <section className="host-col host-center">

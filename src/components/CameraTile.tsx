@@ -21,6 +21,8 @@ interface Props {
   correctSeq?: number | null;
   width: number;
   isHost?: boolean;
+  /** Spielerfarbe für Rahmen und Namensschild. */
+  color?: string;
 }
 
 function initials(name: string) {
@@ -49,12 +51,12 @@ export function CameraTile(p: Props) {
   const hearts = p.hearts ?? 0;
   const delta = useHeartDelta(hearts);
   const total = Math.max(p.maxHearts ?? 0, hearts);
-  const heartSize = Math.max(16, Math.min(26, Math.round(p.width / 12)));
+  const heartSize = Math.max(20, Math.min(34, Math.round(p.width / 8.5)));
   const cls = ['cam-tile', p.active && 'is-active', p.eliminated && 'is-eliminated', p.connected === false && 'is-offline', p.isHost && 'is-host']
     .filter(Boolean)
     .join(' ');
   return (
-    <div className={cls} style={{ width: p.width }} data-testid={p.isHost ? 'cam-host' : `cam-${p.name}`}>
+    <div className={cls} style={{ width: p.width, ['--pc' as string]: p.color ?? '#36507d' }} data-testid={p.isHost ? 'cam-host' : `cam-${p.name}`}>
       <div className="cam-frame" style={{ height: videoH }}>
         {p.showVideo && p.stream ? (
           <Video stream={p.stream} mirrored={p.mirrored} />
