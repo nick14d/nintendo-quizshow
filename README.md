@@ -126,3 +126,12 @@ jeweiligen Rechteinhaber und werden hier nur für eine private, nicht-kommerziel
 ## Kategorie-Designs
 
 Jede Kategorie hat in der Streamview einen eigenen Farbton (Hintergrund, Kopfband, verdeckte Felder). Die Themes stehen in `src/styles/stage.css` unter `.stage-root[data-theme="<kategorie-id>"]` und setzen nur die `--t-*`-Variablen. Für eine neue Kategorie (z. B. Zelda) reicht ein weiterer Block mit derselben ID; ohne Block gilt das Standard-Design.
+
+## Kameras über verschiedene Netze (TURN, kostenlos)
+
+Klappt die direkte Verbindung nicht, läuft das Video über einen TURN-Server. Zwei kostenlose Anbieter mit 1000 GB pro Monat:
+
+- **ExpressTURN** (am einfachsten, nur E-Mail): Nach der Anmeldung im Dashboard Server, Benutzername und Passwort ablesen und in Render unter *Environment* eintragen: `TURN_URLS` (z. B. `relay1.expressturn.com:3478`, das `turn:` wird automatisch ergänzt), `TURN_USERNAME`, `TURN_CREDENTIAL`.
+- **Cloudflare Realtime TURN**: Im Cloudflare-Dashboard unter *Realtime → TURN* einen Schlüssel anlegen und `CF_TURN_KEY_ID` und `CF_TURN_API_TOKEN` eintragen.
+
+Danach im Spiel über das V-Menü „Verbindungstest“ öffnen: „Vermittler (TURN)“ sollte ✓ zeigen.

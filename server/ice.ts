@@ -48,7 +48,7 @@ export async function getIceServers(): Promise<IceServer[]> {
     }
   }
   if (TURN_URLS) {
-    return [...STUN, { urls: TURN_URLS.split(',').map((s) => s.trim()), username: TURN_USERNAME, credential: TURN_CREDENTIAL }];
+    return [...STUN, { urls: TURN_URLS.split(',').map((s) => s.trim()).filter(Boolean).map((u) => (/^turns?:/.test(u) ? u : `turn:${u}`)), username: TURN_USERNAME, credential: TURN_CREDENTIAL }];
   }
   // TURN mit gemeinsamem Geheimnis (TURN-REST-API, z. B. coturn "use-auth-secret").
   // Ohne eigene Konfiguration: öffentlicher Open-Relay-Server von Metered (kostenlos, 20 GB/Monat geteilt) als Notlösung,
