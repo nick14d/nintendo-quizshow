@@ -181,7 +181,7 @@ export class Game {
     }
     if (patch.totalGames !== undefined) {
       if (!isInt(patch.totalGames)) return 'Ungültige Spielanzahl.';
-      s.totalGames = clamp(patch.totalGames, Math.max(LIMITS.minGames, this.gamesPlayed + (this.phase === 'lobby' ? 0 : 1)), LIMITS.maxGames);
+      s.totalGames = clamp(patch.totalGames, Math.max(LIMITS.minGames, this.gamesPlayed), LIMITS.maxGames);
     }
     if (patch.categoryPlan !== undefined) {
       if (!Array.isArray(patch.categoryPlan) || patch.categoryPlan.some((c) => typeof c !== 'string' || !CATEGORY_MAP[c]))

@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import { Server, type Socket } from 'socket.io';
 import { Game, sanitizeName } from './game';
 import { getIceServers } from './ice';
+import { categorySummaries } from '../shared/categories/index';
 import { RateLimiter, isValidCodeFormat, newSessionCode, newToken, safeEqual } from './security';
 import type { ClientRole, CommandResult, CreateSessionResponse, HostCommand, JoinResponse, RtcSignal } from '../shared/types';
 
@@ -123,6 +124,11 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, sessions: sessions.size, time: Date.now() });
+  });
+
+  // Nur Titel und Anzahl – die Lösungen bekommt ausschließlich der Host über seine Verbindung.
+  app.get('/api/categories', (_req, res) => {
+    res.json(categorySummaries());
   });
 
   app.get('/api/ice-servers', async (_req, res) => {

@@ -1,0 +1,290 @@
+
+import type { PublicState, RoundResult, FinalRow } from '../../shared/types';
+import { StageScaler, STAGE_H, STAGE_W } from './StageScaler';
+import { CameraTile } from './CameraTile';
+import { FieldGrid } from './FieldGrid';
+import { Logo } from './Logo';
+import { Hearts } from './Heart';
+import { useCountdownRemaining } from './useCountdown';
+
+const PAD = 24;
+const GAP = 24;
+const SIDEBAR_W = 400;
+const NAME_H = 46;
+
+interface Props {
+  state: PublicState;
+  clockOffset: number;
+  streams: Map<string, MediaStream>;
+  /** Eigene Spieler-ID und lokaler Stream (Teilnehmeransicht zeigt sich selbst ohne Umweg). */
+  selfId?: string | null;
+  localStream?: MediaStream | null;
+}
+
+function camTileWidth(n: number) {
+  const avail = STAGE_W - PAD * 2;
+  const gap = n > 8 ? 12 : 16;
+  return { width: Math.floor(Math.min(300, (avail - gap * Math.max(0, n - 1)) / Math.max(1, n))), gap };
+}
+
+/** Die öffentliche Spieloberfläche (Streamview). Enthält ausschließlich öffentliche Informationen. */
+export function Stage({ state, clockOffset, streams, selfId, localStream }: Props) {
+  const n = state.players.length;
+  const { width: tileW, gap: camGap } = camTileWidth(n);
+  const camRowH = Math.round(tileW * 0.75) + NAME_H;
+  const mainW = STAGE_W - PAD * 2 - SIDEBAR_W - GAP;
+  const mainH = STAGE_H - PAD * 2 - GAP - camRowH;
+  const round = state.round;
+  const ev = round?.lastEvent ?? null;
+
+  const streamFor = (id: string) => (id === selfId && localStream ? localStream : streams.get(id) ?? null);
+
+  return (
+    <StageScaler>
+      <div className={`stage-root phase-${state.phase}`} data-testid="stage" data-phase={state.phase}>
+        <aside className="stage-sidebar" style={{ left: PAD, top: PAD, width: SIDEBAR_W, height: STAGE_H - PAD * 3 - camRowH }}>
+          <Sidebar state={state} clockOffset={clockOffset} hostStream={streams.get('host') ?? null} />
+        </aside>
+
+        <main className="stage-main" style={{ left: PAD + SIDEBAR_W + GAP, top: PAD, width: mainW, height: mainH }}>
+          {state.phase === 'lobby' && <LobbyMain state={state} />}
+          {state.phase === 'round' && round && (
+            <FieldGrid fields={round.fields} width={mainW} height={mainH} lastEvent={ev} roundKey={`${round.gameIndex}-${round.categoryId}`} />
+          )}
+          {state.phase === 'roundResult' && state.lastResult && <ResultMain result={state.lastResult} state={state} />}
+          {state.phase === 'final' && state.finalRows && <FinalMain rows={state.finalRows} showPoints={state.showPoints} />}
+          {state.paused && state.phase === 'round' && (
+            <div className="pause-overlay">
+              <span className="display">Pause</span>
+            </div>
+          )}
+        </main>
+
+        <footer className="stage-cams" style={{ left: PAD, right: PAD, bottom: PAD, height: camRowH, gap: camGap }}>
+          {state.players.map((p) => (
+            <CameraTile
+              key={p.id}
+              name={p.name}
+              width={tileW}
+              stream={streamFor(p.id)}
+              showVideo={p.hasCamera || (p.id === selfId && !!localStream)}
+              mirrored={p.id === selfId}
+              hearts={state.phase === 'lobby' ? undefined : p.hearts}
+              maxHearts={state.phase === 'lobby' ? undefined : p.maxHearts}
+              points={p.points}
+              showPoints={state.showPoints}
+              active={state.phase === 'round' && round?.turnPlayerId === p.id}
+              eliminated={state.phase !== 'lobby' && p.eliminated}
+              connected={p.connected}
+              ready={p.ready}
+              showReady={state.phase === 'lobby'}
+              wrongSeq={ev && (ev.type === 'wrong' || ev.type === 'timeout') && ev.playerId === p.id ? ev.seq : null}
+              correctSeq={ev && ev.type === 'correct' && ev.playerId === p.id ? ev.seq : null}
+            />
+          ))}
+          {n === 0 && <div className="cams-empty">Noch keine Teilnehmer in der Lobby</div>}
+        </footer>
+      </div>
+    </StageScaler>
+  );
+}
+
+function Sidebar({ state, clockOffset, hostStream }: { state: PublicState; clockOffset: number; hostStream: MediaStream | null }) {
+  const round = state.round;
+  const turnPlayer = state.players.find((p) => p.id === round?.turnPlayerId);
+  const ev = round?.lastEvent ?? null;
+  const gameNo = state.phase === 'lobby' ? 1 : state.phase === 'final' ? state.totalGames : (round?.gameIndex ?? state.gamesPlayed) + 1;
+
+  return (
+    <div className="sidebar-inner">
+      <Logo size="md" />
+      <div className="game-progress" data-testid="game-progress">
+        <span className="game-progress-label">
+          Spiel {Math.min(gameNo, state.totalGames)} von {state.totalGames}
+        </span>
+        <div className="game-pips">
+          {Array.from({ length: state.totalGames }, (_, i) => (
+            <span key={i} className={`pip ${i < state.gamesPlayed ? 'done' : ''} ${state.phase === 'round' && i === round?.gameIndex ? 'current' : ''}`} />
+          ))}
+        </div>
+      </div>
+
+      {state.phase === 'round' && round ? (
+        <>
+          <div className="category-block">
+            <div className="category-title display" data-testid="category-title">{round.categoryTitle}</div>
+            <div className="category-count">
+              <span className="count-now display">{round.usedCount}</span>
+              <span className="count-sep">/</span>
+              <span className="count-total display">{round.fields.length}</span>
+              <span className="count-label">genannt</span>
+            </div>
+          </div>
+          <div className="turn-card" key={round.turnPlayerId ?? 'none'} data-testid="turn-card">
+            <span className="turn-card-label">{state.paused ? 'Pausiert' : 'Am Zug'}</span>
+            <span className="turn-card-name display">{turnPlayer?.name ?? '—'}</span>
+          </div>
+          <CountdownDisplay state={state} clockOffset={clockOffset} />
+          <LastEventCard state={state} />
+        </>
+      ) : (
+        <div className="sidebar-status">
+          <span className="status-label">Status</span>
+          <span className="status-text display" data-testid="status-text">
+            {state.phase === 'lobby' && 'Lobby'}
+            {state.phase === 'roundResult' && (state.gamesPlayed >= state.totalGames ? 'Alle Spiele gespielt' : 'Spiel beendet')}
+            {state.phase === 'final' && 'Gesamtwertung'}
+          </span>
+          {state.phase === 'lobby' && (
+            <span className="status-sub">
+              {state.players.length} {state.players.length === 1 ? 'Teilnehmer' : 'Teilnehmer'} · {state.players.filter((p) => p.ready).length} bereit
+            </span>
+          )}
+        </div>
+      )}
+
+      <div className="sidebar-spacer" />
+      <div className="host-cam">
+        <CameraTile name={state.hostName} width={SIDEBAR_W - 40} stream={hostStream} showVideo={state.hostHasCamera} isHost connected={state.hostConnected} />
+        <span className="host-tag">Host</span>
+      </div>
+      {ev && <span className="sr-only" aria-live="polite">{ev.type}</span>}
+    </div>
+  );
+}
+
+function CountdownDisplay({ state, clockOffset }: { state: PublicState; clockOffset: number }) {
+  const cd = state.round?.countdown;
+  const remaining = useCountdownRemaining(cd, clockOffset);
+  if (!cd || cd.status === 'idle') return <div className="countdown placeholder" />;
+  const secs = Math.ceil(remaining / 1000);
+  const frac = cd.durationMs ? remaining / cd.durationMs : 0;
+  const R = 40;
+  const C = 2 * Math.PI * R;
+  const urgent = cd.status === 'running' && remaining <= 3000;
+  return (
+    <div className={`countdown status-${cd.status} ${urgent ? 'urgent' : ''}`} data-testid="countdown">
+      <svg viewBox="0 0 100 100" width="104" height="104" aria-hidden="true">
+        <circle cx="50" cy="50" r={R} className="cd-track" />
+        <circle cx="50" cy="50" r={R} className="cd-bar" strokeDasharray={C} strokeDashoffset={C * (1 - frac)} transform="rotate(-90 50 50)" />
+      </svg>
+      <div className="cd-text">
+        {cd.status === 'expired' ? (
+          <span className="cd-expired display">Zeit!</span>
+        ) : (
+          <>
+            <span className="cd-secs display" data-testid="countdown-secs">{secs}</span>
+            <span className="cd-label">{cd.status === 'paused' ? 'angehalten' : 'Sekunden'}</span>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function LastEventCard({ state }: { state: PublicState }) {
+  const round = state.round!;
+  const ev = round.lastEvent;
+  const last = [...round.history].reverse().find((h) => h.type !== 'skip');
+  if (!ev || !last) return <div className="last-card empty"><span className="last-label">Noch keine Antwort</span></div>;
+  const field = last.fieldId ? round.fields.find((f) => f.id === last.fieldId) : undefined;
+  return (
+    <div key={last.seq} className={`last-card ${last.type}`} data-testid="last-card">
+      <span className="last-label">{last.type === 'correct' ? 'Zuletzt bestätigt' : 'Zuletzt falsch'}</span>
+      <div className="last-body">
+        {last.type === 'correct' && field?.image ? (
+          <img className="last-img" src={field.image} alt="" onError={(e) => ((e.target as HTMLImageElement).style.visibility = 'hidden')} />
+        ) : (
+          <span className="last-icon">{last.type === 'correct' ? '✓' : '✕'}</span>
+        )}
+        <div className="last-text">
+          <span className="last-answer display">{last.type === 'correct' ? last.fieldName : last.note ?? 'Falsche Antwort'}</span>
+          <span className="last-player">{last.playerName}{last.type === 'wrong' ? ' · −1 Herz' : ''}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function LobbyMain({ state }: { state: PublicState }) {
+  return (
+    <div className="lobby-main">
+      <div className="lobby-head">
+        <span className="eyebrow">Gleich geht's los</span>
+        <h1 className="lobby-title">Wer nennt den letzten Begriff?</h1>
+      </div>
+      <ol className="rules">
+        <li><b>Reihum nennen.</b> Jede Runde hat eine Kategorie. Wer am Zug ist, nennt einen passenden Begriff, der noch nicht gefallen ist.</li>
+        <li><b>Richtig?</b> Das Feld wird aufgedeckt und der Nächste ist dran.</li>
+        <li><b>Falsch oder doppelt?</b> Das kostet ein Herz. Ohne Herzen ist man für die Runde raus.</li>
+        <li><b>Wer am längsten durchhält,</b> gewinnt das Spiel. Nach {state.totalGames} {state.totalGames === 1 ? 'Spiel' : 'Spielen'} gibt es die Gesamtwertung.</li>
+      </ol>
+    </div>
+  );
+}
+
+function ResultMain({ result, state }: { result: RoundResult; state: PublicState }) {
+  const winners = result.rows.filter((r) => result.winnerIds.includes(r.playerId));
+  const reasonText = {
+    allEliminated: 'Alle Herzen sind aufgebraucht.',
+    oneLeft: 'Nur noch eine Person ist übrig.',
+    allUsed: 'Alle Felder wurden genannt.',
+    host: 'Der Host hat die Runde beendet.',
+  }[result.reason];
+  return (
+    <div className="result-main round-enter" data-testid="round-result">
+      <div className="result-head">
+        <span className="eyebrow">Spiel {result.gameIndex + 1} · {result.categoryTitle}</span>
+        <h1 className="result-title">
+          {winners.length === 1 ? `${winners[0].name} gewinnt!` : winners.length > 1 ? `Unentschieden: ${winners.map((w) => w.name).join(' & ')}` : 'Spiel beendet'}
+        </h1>
+        <span className="muted result-reason">{reasonText}</span>
+      </div>
+      <div className="result-table">
+        {result.rows.map((r) => (
+          <div key={r.playerId} className={`result-row ${result.winnerIds.includes(r.playerId) ? 'winner' : ''} ${r.eliminated ? 'out' : ''}`}>
+            <span className="rank display">{r.rank}.</span>
+            <span className="rname">{r.name}</span>
+            <Hearts hearts={r.hearts} max={r.maxHearts} size={24} />
+            <span className="rstat">{r.correct} richtig</span>
+            {r.eliminated ? <span className="rtag out">Ausgeschieden</span> : <span className="rtag">Im Spiel</span>}
+            {state.showPoints && <span className="rpoints">{r.points} P</span>}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function FinalMain({ rows, showPoints }: { rows: FinalRow[]; showPoints: boolean }) {
+  const top = rows.filter((r) => r.rank === 1);
+  return (
+    <div className="result-main final round-enter" data-testid="final-result">
+      <div className="result-head">
+        <span className="eyebrow">Gesamtwertung</span>
+        <h1 className="result-title">{top.length === 1 ? `${top[0].name} gewinnt die Show!` : `Gleichstand an der Spitze`}</h1>
+      </div>
+      <div className="result-table">
+        <div className="result-row header">
+          <span className="rank" />
+          <span className="rname">Name</span>
+          <span className="rstat">Spielsiege</span>
+          <span className="rstat">Herzen übrig</span>
+          {showPoints && <span className="rstat">Punkte</span>}
+          <span className="rpoints">Wertung</span>
+        </div>
+        {rows.map((r) => (
+          <div key={r.playerId} className={`result-row ${r.rank === 1 ? 'winner' : ''}`}>
+            <span className="rank display">{r.rank}.</span>
+            <span className="rname">{r.name}</span>
+            <span className="rstat">{r.roundWins}</span>
+            <span className="rstat">{r.heartsTotal}</span>
+            {showPoints && <span className="rstat">{r.points}</span>}
+            <span className="rpoints display">{r.score}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+

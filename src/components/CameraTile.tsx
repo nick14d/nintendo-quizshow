@@ -1,0 +1,100 @@
+import { useEffect, useRef, useState } from 'react';
+import { Heart } from './Heart';
+import { Video } from './Video';
+
+interface Props {
+  name: string;
+  stream: MediaStream | null;
+  showVideo: boolean;
+  mirrored?: boolean;
+  hearts?: number;
+  maxHearts?: number;
+  points?: number;
+  showPoints?: boolean;
+  active?: boolean;
+  eliminated?: boolean;
+  connected?: boolean;
+  ready?: boolean;
+  showReady?: boolean;
+  /** Änderungszähler für die Fehler-Animation. */
+  wrongSeq?: number | null;
+  correctSeq?: number | null;
+  width: number;
+  isHost?: boolean;
+}
+
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .map((w) => w[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+}
+
+/** Merkt sich die letzte Herzänderung, um verlorene/gewonnene Herzen zu animieren. */
+function useHeartDelta(hearts: number) {
+  const prev = useRef(hearts);
+  const [delta, setDelta] = useState<{ index: number; kind: 'lost' | 'gained'; key: number } | null>(null);
+  useEffect(() => {
+    if (hearts < prev.current) setDelta({ index: hearts, kind: 'lost', key: Date.now() });
+    else if (hearts > prev.current) setDelta({ index: hearts - 1, kind: 'gained', key: Date.now() });
+    prev.current = hearts;
+  }, [hearts]);
+  return delta;
+}
+
+export function CameraTile(p: Props) {
+  const videoH = Math.round(p.width * 0.75);
+  const hearts = p.hearts ?? 0;
+  const delta = useHeartDelta(hearts);
+  const total = Math.max(p.maxHearts ?? 0, hearts);
+  const heartSize = Math.max(16, Math.min(26, Math.round(p.width / 12)));
+  const cls = ['cam-tile', p.active && 'is-active', p.eliminated && 'is-eliminated', p.connected === false && 'is-offline', p.isHost && 'is-host']
+    .filter(Boolean)
+    .join(' ');
+  return (
+    <div className={cls} style={{ width: p.width }} data-testid={p.isHost ? 'cam-host' : `cam-${p.name}`}>
+      <div className="cam-frame" style={{ height: videoH }}>
+        {p.showVideo && p.stream ? (
+          <Video stream={p.stream} mirrored={p.mirrored} />
+        ) : (
+          <div className="cam-placeholder" aria-label="Keine Kamera">
+            <span className="cam-initials display">{initials(p.name)}</span>
+          </div>
+        )}
+        {p.wrongSeq != null && <div key={`w${p.wrongSeq}`} className="cam-flash wrong" />}
+        {p.correctSeq != null && <div key={`c${p.correctSeq}`} className="cam-flash correct" />}
+        {p.active && (
+          <div className="turn-badge" title="Am Zug">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" fill="#2a1d00" />
+            </svg>
+            <span>Am Zug</span>
+          </div>
+        )}
+        {p.showReady && !p.active && (
+          <div className={`ready-badge ${p.ready ? 'on' : ''}`}>{p.ready ? 'Bereit' : 'Nicht bereit'}</div>
+        )}
+        {p.maxHearts !== undefined && (
+          <div className="cam-hearts" aria-label={`${hearts} Herzen`}>
+            {Array.from({ length: total }, (_, i) => (
+              <span
+                key={i + (delta && delta.index === i ? `-${delta.key}` : '')}
+                className={`heart-slot ${delta && delta.index === i ? `heart-${delta.kind}` : ''}`}
+              >
+                <Heart filled={i < hearts} size={heartSize} />
+              </span>
+            ))}
+          </div>
+        )}
+        {p.eliminated && <div className="eliminated-label display">Ausgeschieden</div>}
+        {p.connected === false && <div className="offline-label">Verbindung getrennt</div>}
+      </div>
+      <div className="cam-name">
+        <span className="cam-name-text">{p.name}</span>
+        {p.showPoints && p.points !== undefined && <span className="cam-points">{p.points}</span>}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,168 @@
+import { useCallback, useState } from 'react';
+import { useParams } from 'react-router-dom';
+import { Logo } from '../components/Logo';
+import { Video } from '../components/Video';
+import { useToast } from '../components/Toasts';
+import { ConnectionBanner } from '../components/ConnectionBanner';
+import { useGameConnection } from '../lib/connection';
+import { describeCameraError, useMediaMesh } from '../lib/media';
+import { storage } from '../lib/storage';
+import type { HostCommand } from '../../shared/types';
+import { PlayerManager } from '../host/PlayerManager';
+import { SettingsPanel } from '../host/SettingsPanel';
+import { RoundControl } from '../host/RoundControl';
+import { History } from '../host/History';
+import { ResultPanel } from '../host/ResultPanel';
+import { NotFoundPage } from './NotFoundPage';
+
+/** Privates Host-Control-Panel. Nur mit Host-Token (aus dem Browser, der die Session erstellt hat) nutzbar. */
+export function HostPage() {
+  const { code: rawCode = '' } = useParams();
+  const code = rawCode.toUpperCase();
+  const creds = storage.getHost(code);
+  const conn = useGameConnection(creds ? { role: 'host', code, token: creds.hostToken } : null);
+  const media = useMediaMesh(conn.socket, conn.peerId, 'host');
+  const toast = useToast();
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const send = useCallback(
+    async (cmd: HostCommand) => {
+      const r = await conn.send(cmd);
+      if (!r.ok) toast(r.error ?? 'Aktion fehlgeschlagen.');
+      return r.ok;
+    },
+    [conn, toast],
+  );
+  const fire = (cmd: HostCommand) => void send(cmd);
+
+  if (!creds || conn.status === 'denied')
+    return <NotFoundPage title="Kein Host-Zugriff" text="Das Host-Panel lässt sich nur in dem Browser öffnen, in dem die Show erstellt wurde." />;
+  if (conn.status === 'notfound') return <NotFoundPage title="Session nicht gefunden" text="Diese Show existiert nicht mehr. Erstelle eine neue." />;
+  const hs = conn.hostState;
+  if (!hs) return <div className="page page-narrow"><p className="muted">Verbinde mit der Show …</p></div>;
+  const st = hs.publicState;
+  const inviteUrl = `${window.location.origin}${hs.inviteUrlPath}`;
+  const streamUrl = `${window.location.origin}${hs.streamUrlPath}`;
+
+  const copyInvite = async () => {
+    try {
+      await navigator.clipboard.writeText(inviteUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      toast('Kopieren nicht möglich – bitte Link manuell markieren.');
+    }
+  };
+
+  const phaseLabel = { lobby: 'Lobby', round: `Spiel ${(st.round?.gameIndex ?? 0) + 1} von ${st.totalGames}`, roundResult: `Spiel ${st.gamesPlayed} beendet`, final: 'Gesamtwertung' }[st.phase];
+  const nextCatId = hs.settings.categoryPlan[st.gamesPlayed];
+  const nextCat = hs.categories.find((c) => c.id === nextCatId);
+
+  return (
+    <div className="host" data-testid="host-panel">
+      <ConnectionBanner status={conn.status} />
+      <header className="host-header">
+        <Logo size="sm" />
+        <div className="host-phase">
+          <span className="host-phase-label">{phaseLabel}</span>
+          {st.round && st.phase === 'round' && <span className="muted">{st.round.categoryTitle}</span>}
+        </div>
+        <div className="host-invite">
+          <span className="muted small">Einladungslink</span>
+          <div className="invite-box">
+            <input className="input" readOnly value={inviteUrl} onFocus={(e) => e.target.select()} data-testid="invite-url" />
+            <button className="btn" onClick={copyInvite} data-testid="copy-invite">{copied ? 'Kopiert ✓' : 'Kopieren'}</button>
+          </div>
+        </div>
+        <div className="host-header-actions">
+          <a className="btn" href={streamUrl} target="_blank" rel="noopener" data-testid="open-stream">Streamview öffnen</a>
+          {media.localStream ? (
+            <button className="btn" onClick={media.stopCamera}>Kamera aus</button>
+          ) : (
+            <button className="btn btn-success" onClick={() => void media.startCamera()} data-testid="host-camera">Meine Kamera an</button>
+          )}
+          <div className="host-selfcam">{media.localStream ? <Video stream={media.localStream} mirrored /> : <span>Keine Kamera</span>}</div>
+        </div>
+      </header>
+      {media.cameraError && <div className="host-alert error-text">{describeCameraError(media.cameraError)}</div>}
+
+      <div className={`host-body phase-${st.phase}`}>
+        <section className="host-col host-players panel">
+          <div className="col-head">
+            <h2>Teilnehmer <span className="muted">{st.players.length}</span></h2>
+            {st.phase !== 'round' && st.players.length > 1 && (
+              <button className="btn btn-sm" onClick={() => fire({ type: 'shuffleOrder' })}>Reihenfolge mischen</button>
+            )}
+          </div>
+          <PlayerManager hs={hs} send={fire} />
+        </section>
+
+        <section className="host-col host-center">
+          {st.phase === 'lobby' && (
+            <div className="panel host-lobby">
+              <div className="col-head">
+                <h2>Einstellungen</h2>
+              </div>
+              <SettingsPanel hs={hs} send={fire} />
+              <div className="host-start">
+                <div>
+                  <b>{st.players.length}</b> Teilnehmer, davon <b>{st.players.filter((p) => p.ready).length}</b> bereit.
+                  {st.players.length === 0 && <span className="muted"> Ohne Teilnehmer kann das Spiel nicht starten.</span>}
+                </div>
+                <button className="btn btn-primary btn-lg" disabled={st.players.length === 0} onClick={() => fire({ type: 'startGame' })} data-testid="start-game">
+                  Show starten
+                </button>
+              </div>
+            </div>
+          )}
+          {st.phase === 'round' && <RoundControl hs={hs} send={send} clockOffset={conn.clockOffset} />}
+          {(st.phase === 'roundResult' || st.phase === 'final') && (
+            <ResultPanel hs={hs} send={fire} nextCategoryTitle={nextCat?.title} />
+          )}
+        </section>
+
+        <section className="host-col host-side panel">
+          {st.phase === 'round' && st.round && (
+            <>
+              <div className="col-head"><h2>Spiel</h2></div>
+              <div className="side-actions">
+                <button className="btn" onClick={() => fire({ type: 'pause', paused: !st.paused })} data-testid="pause">{st.paused ? 'Fortsetzen' : 'Pausieren'} <kbd>P</kbd></button>
+                <button className="btn btn-danger" onClick={() => fire({ type: 'endRound' })} data-testid="end-round">Spiel beenden</button>
+              </div>
+              <label className="check"><input type="checkbox" checked={hs.settings.showPoints} onChange={(e) => fire({ type: 'updateSettings', settings: { showPoints: e.target.checked } })} /> Punkte im Stream</label>
+              <div className="col-head"><h2>Verlauf</h2></div>
+              <History hs={hs} />
+            </>
+          )}
+          {st.phase !== 'round' && (
+            <>
+              <div className="col-head"><h2>Session</h2></div>
+              <p className="muted small">Code <b className="code">{st.code}</b>. Die Streamview kannst du als Browserquelle in OBS einbinden (1920 × 1080). Sie zeigt keine Lösungen und keine Host-Steuerung.</p>
+              {st.phase !== 'lobby' && (
+                <div className="field">
+                  <span>Kommende Spiele</span>
+                  <SettingsPanel hs={hs} send={fire} />
+                </div>
+              )}
+            </>
+          )}
+          <div className="side-spacer" />
+          <div className="danger-zone">
+            {confirmReset ? (
+              <div className="confirm">
+                <span className="small">Alle Herzen, Punkte und Ergebnisse zurücksetzen? Teilnehmer bleiben verbunden.</span>
+                <div className="confirm-actions">
+                  <button className="btn btn-danger btn-sm" onClick={() => { fire({ type: 'resetSession' }); setConfirmReset(false); }} data-testid="reset-confirm">Ja, zurücksetzen</button>
+                  <button className="btn btn-ghost btn-sm" onClick={() => setConfirmReset(false)}>Abbrechen</button>
+                </div>
+              </div>
+            ) : (
+              <button className="btn btn-ghost btn-sm" onClick={() => setConfirmReset(true)} data-testid="reset-session">Session zurücksetzen</button>
+            )}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}

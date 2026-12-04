@@ -1,0 +1,103 @@
+:root {
+  --bg: #0c0f13;
+  --bg-2: #11151b;
+  --surface: #171c23;
+  --surface-2: #1f262f;
+  --surface-3: #29323d;
+  --line: #2c3540;
+  --line-strong: #3b4653;
+  --text: #f3f5f8;
+  --text-2: #c4ccd6;
+  --muted: #8693a3;
+  --red: #e4312b;
+  --red-deep: #a81f1a;
+  --yellow: #f8c537;
+  --yellow-deep: #c9930f;
+  --green: #35c46f;
+  --green-deep: #1e8a4a;
+  --blue: #2d7fe0;
+  --font-display: 'Lilita One', 'Nunito Variable', system-ui, sans-serif;
+  --font-ui: 'Nunito Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --radius: 14px;
+  --radius-sm: 9px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select { font: inherit; color: inherit; }
+a { color: var(--yellow); }
+h1, h2, h3 { margin: 0; font-weight: 400; font-family: var(--font-display); letter-spacing: 0.01em; }
+
+.display { font-family: var(--font-display); font-weight: 400; letter-spacing: 0.01em; }
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 40px; padding: 0 16px;
+  border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+  background: var(--surface-2); color: var(--text);
+  font-weight: 750; font-size: 15px; cursor: pointer;
+  box-shadow: 0 2px 0 rgba(0,0,0,.45);
+  transition: background .12s, transform .06s, border-color .12s;
+  white-space: nowrap;
+}
+.btn:hover:not(:disabled) { background: var(--surface-3); }
+.btn:active:not(:disabled) { transform: translateY(1px); box-shadow: 0 1px 0 rgba(0,0,0,.45); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+.btn-primary { background: var(--red); border-color: #f0564f; box-shadow: 0 3px 0 var(--red-deep); }
+.btn-primary:hover:not(:disabled) { background: #ef3d36; }
+.btn-success { background: var(--green-deep); border-color: var(--green); box-shadow: 0 3px 0 #135f33; }
+.btn-success:hover:not(:disabled) { background: #23a057; }
+.btn-danger { background: #3a1716; border-color: #7a2622; color: #ffb4ae; }
+.btn-danger:hover:not(:disabled) { background: #4e1b19; }
+.btn-ghost { background: transparent; box-shadow: none; border-color: transparent; color: var(--text-2); }
+.btn-ghost:hover:not(:disabled) { background: var(--surface-2); }
+.btn-sm { min-height: 30px; padding: 0 10px; font-size: 13px; }
+.btn-lg { min-height: 52px; padding: 0 22px; font-size: 18px; }
+.btn-icon { width: 30px; min-height: 30px; padding: 0; font-size: 16px; }
+kbd {
+  font-family: var(--font-ui); font-size: 11px; font-weight: 800;
+  padding: 1px 5px; border-radius: 4px; border: 1px solid rgba(255,255,255,.25); opacity: .75;
+}
+
+/* ---------- Form ---------- */
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field > span { font-size: 13px; font-weight: 750; color: var(--text-2); }
+.input, select.input {
+  height: 42px; padding: 0 12px; border-radius: var(--radius-sm);
+  background: var(--bg-2); border: 1px solid var(--line-strong); color: var(--text);
+}
+.input:focus { outline: 2px solid var(--yellow); outline-offset: 0; border-color: transparent; }
+.check { display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 650; }
+.check input { width: 18px; height: 18px; accent-color: var(--red); }
+
+.panel {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.muted { color: var(--muted); }
+.error-text { color: #ff8f88; font-weight: 700; }
+
+/* ---------- Toasts ---------- */
+.toasts { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 1000; pointer-events: none; }
+.toast {
+  background: var(--surface-3); border: 1px solid var(--line-strong); border-left: 4px solid var(--red);
+  padding: 10px 16px; border-radius: var(--radius-sm); font-weight: 700; box-shadow: 0 8px 24px rgba(0,0,0,.4);
+  animation: toast-in .18s var(--ease);
+}
+.toast.ok { border-left-color: var(--green); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}

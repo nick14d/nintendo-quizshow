@@ -1,0 +1,111 @@
+import type { HostCommand, HostState, Settings } from '../../shared/types';
+
+interface Props {
+  hs: HostState;
+  send: (cmd: HostCommand) => void;
+}
+
+const COUNTDOWN_PRESETS = [5, 10, 15, 20, 30];
+
+/** Einstellungen vor Spielbeginn bzw. zwischen den Spielen. Kritisches ist während einer Runde gesperrt. */
+export function SettingsPanel({ hs, send }: Props) {
+  const s = hs.settings;
+  const phase = hs.publicState.phase;
+  const lobby = phase === 'lobby';
+  const update = (patch: Partial<Settings>) => send({ type: 'updateSettings', settings: patch });
+  const lockedGames = lobby ? 0 : hs.publicState.gamesPlayed;
+
+  return (
+    <div className="settings" data-testid="settings">
+      <div className="settings-row">
+        <label className="field">
+          <span>Herzen pro Person</span>
+          <div className="segmented">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button key={n} className={s.heartsPerPlayer === n ? 'on' : ''} disabled={!lobby} onClick={() => update({ heartsPerPlayer: n })} data-testid={`hearts-${n}`}>{n}</button>
+            ))}
+          </div>
+        </label>
+        <label className="field">
+          <span>Anzahl Spiele</span>
+          <div className="segmented">
+            {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+              <button key={n} className={s.totalGames === n ? 'on' : ''} disabled={phase === 'round' || phase === 'final' || (!lobby && n < hs.publicState.gamesPlayed)} onClick={() => update({ totalGames: n })} data-testid={`games-${n}`}>{n}</button>
+            ))}
+          </div>
+        </label>
+      </div>
+
+      <div className="field">
+        <span>Kategorie pro Spiel</span>
+        <div className="plan">
+          {s.categoryPlan.map((catId, i) => (
+            <div key={i} className={`plan-row ${i < lockedGames ? 'done' : ''}`}>
+              <span className="plan-no">Spiel {i + 1}</span>
+              <select
+                className="input"
+                value={catId}
+                disabled={i < lockedGames}
+                onChange={(e) => {
+                  const next = [...s.categoryPlan];
+                  next[i] = e.target.value;
+                  update({ categoryPlan: next });
+                }}
+                data-testid={`plan-${i}`}
+              >
+                {hs.categories.map((c) => (
+                  <option key={c.id} value={c.id}>{c.title} ({c.count})</option>
+                ))}
+              </select>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="settings-row">
+        <label className="field">
+          <span>Countdown-Dauer</span>
+          <div className="segmented">
+            {COUNTDOWN_PRESETS.map((n) => (
+              <button key={n} className={s.countdownSeconds === n ? 'on' : ''} onClick={() => update({ countdownSeconds: n })}>{n}s</button>
+            ))}
+          </div>
+        </label>
+      </div>
+
+      <div className="settings-checks">
+        <label className="check"><input type="checkbox" checked={s.showPoints} onChange={(e) => update({ showPoints: e.target.checked })} /> Punkte in der Streamview anzeigen</label>
+        <label className="check"><input type="checkbox" checked={s.endWhenOneLeft} onChange={(e) => update({ endWhenOneLeft: e.target.checked })} /> Spiel endet, sobald nur noch eine Person Herzen hat</label>
+        <label className="check"><input type="checkbox" checked={s.joinOpen} onChange={(e) => update({ joinOpen: e.target.checked })} /> Neue Teilnehmer dürfen beitreten</label>
+      </div>
+
+      <div className="settings-row">
+        <NumberField label="Punkte pro richtiger Antwort" value={s.pointsPerCorrect} onChange={(v) => update({ pointsPerCorrect: v })} />
+        <NumberField label="Punkte für Spielsieg" value={s.pointsForRoundWin} onChange={(v) => update({ pointsForRoundWin: v })} />
+      </div>
+
+      <div className="field">
+        <span>Gesamtwertung: Gewichtung {lobby || phase === 'roundResult' ? '' : '(während der Runde gesperrt)'}</span>
+        <div className="settings-row three">
+          <NumberField label="je Spielsieg" value={s.scoring.roundWin} disabled={phase === 'round'} onChange={(v) => update({ scoring: { ...s.scoring, roundWin: v } })} />
+          <NumberField label="je übrigem Herz" value={s.scoring.heart} disabled={phase === 'round'} onChange={(v) => update({ scoring: { ...s.scoring, heart: v } })} />
+          <NumberField label="je Punkt" value={s.scoring.point} disabled={phase === 'round'} onChange={(v) => update({ scoring: { ...s.scoring, point: v } })} />
+        </div>
+        <p className="muted small">Wertung = Spielsiege × {s.scoring.roundWin} + übrige Herzen × {s.scoring.heart} + Punkte × {s.scoring.point}</p>
+      </div>
+    </div>
+  );
+}
+
+function NumberField({ label, value, onChange, disabled }: { label: string; value: number; onChange: (v: number) => void; disabled?: boolean }) {
+  return (
+    <label className="field number-field">
+      <span>{label}</span>
+      <div className="stepper">
+        <button className="btn btn-sm btn-icon" disabled={disabled || value <= 0} onClick={() => onChange(value - 1)}>−</button>
+        <span className="stepper-value">{value}</span>
+        <button className="btn btn-sm btn-icon" disabled={disabled} onClick={() => onChange(value + 1)}>+</button>
+      </div>
+    </label>
+  );
+}
