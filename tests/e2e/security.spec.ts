@@ -75,6 +75,13 @@ test('Das ausgelieferte Frontend enthält keine Lösungslisten', async ({ page }
   }
 });
 
+test('Quellenliste der Bilder ist nicht öffentlich abrufbar', async ({ request }) => {
+  for (const p of ['/assets/sources.json', '/docs/asset-sources.json', '/asset-sources.json']) {
+    const r = await request.get(p);
+    expect(await r.text()).not.toContain('mariowiki');
+  }
+});
+
 test('Ohne gültige Einladung kein Beitritt, ohne Token kein Host-Panel', async ({ browser, page, request }) => {
   expect((await request.post('/api/sessions/ZZZZZZZZ/join', { data: { name: 'X' } })).status()).toBe(404);
   expect((await request.post('/api/sessions/abc/join', { data: { name: 'X' } })).status()).toBe(404);
