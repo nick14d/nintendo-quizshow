@@ -1,0 +1,233 @@
+// Gemeinsame Typen für Server und Client.
+
+export type Phase = 'lobby' | 'round' | 'roundResult' | 'final';
+
+export interface QuizField {
+  /** Eindeutige ID innerhalb der Kategorie, zugleich Bild-Dateiname. */
+  id: string;
+  /** Angezeigter Name (die in der Community geläufigste Bezeichnung). */
+  name: string;
+  /** Alternative Schreibweisen / deutsche oder englische Namen, nur für den Host. */
+  alt?: string[];
+}
+
+export interface Category {
+  id: string;
+  title: string;
+  /** Pfad-Präfix für Bilder, z. B. /assets/mk8dx */
+  assetDir: string;
+  /** Quelle/Stand der Liste (Dokumentation). */
+  source: string;
+  fields: QuizField[];
+}
+
+export interface CategorySummary {
+  id: string;
+  title: string;
+  count: number;
+}
+
+export interface ScoringWeights {
+  roundWin: number;
+  heart: number;
+  point: number;
+}
+
+export interface Settings {
+  heartsPerPlayer: number;
+  totalGames: number;
+  /** Kategorie-ID pro Spiel (Länge = totalGames). */
+  categoryPlan: string[];
+  countdownSeconds: number;
+  showPoints: boolean;
+  /** Optionale Regel: Runde endet, sobald nur noch ein Spieler Herzen hat. */
+  endWhenOneLeft: boolean;
+  /** Optionale Regel: Punkte pro richtiger Antwort (0 = aus). */
+  pointsPerCorrect: number;
+  /** Optionale Regel: Punkte für den Rundensieger. */
+  pointsForRoundWin: number;
+  scoring: ScoringWeights;
+  /** Neue Teilnehmer dürfen beitreten. */
+  joinOpen: boolean;
+}
+
+export interface PublicPlayer {
+  id: string;
+  name: string;
+  hearts: number;
+  maxHearts: number;
+  points: number;
+  eliminated: boolean;
+  connected: boolean;
+  ready: boolean;
+  hasCamera: boolean;
+  roundWins: number;
+}
+
+export type CountdownStatus = 'idle' | 'running' | 'paused' | 'expired';
+
+export interface CountdownState {
+  status: CountdownStatus;
+  durationMs: number;
+  /** Server-Zeitstempel (ms), wann der Countdown abläuft (nur bei running). */
+  endsAt: number | null;
+  /** Restzeit bei paused/idle. */
+  remainingMs: number;
+}
+
+export interface PublicField {
+  id: string;
+  /** Nur gesetzt, wenn das Feld aufgedeckt (verwendet) ist. */
+  name?: string;
+  image?: string;
+  usedBy?: string;
+}
+
+export type LastEventType = 'correct' | 'wrong' | 'timeout' | 'skip' | 'undo';
+
+export interface LastEvent {
+  seq: number;
+  type: LastEventType;
+  playerId: string | null;
+  fieldId?: string;
+  at: number;
+}
+
+export interface HistoryEntry {
+  seq: number;
+  type: 'correct' | 'wrong' | 'skip';
+  playerId: string;
+  playerName: string;
+  fieldId?: string;
+  fieldName?: string;
+  note?: string;
+  at: number;
+}
+
+export interface RoundResultRow {
+  playerId: string;
+  name: string;
+  hearts: number;
+  maxHearts: number;
+  eliminated: boolean;
+  points: number;
+  correct: number;
+  rank: number;
+}
+
+export interface RoundResult {
+  gameIndex: number;
+  categoryId: string;
+  categoryTitle: string;
+  winnerIds: string[];
+  rows: RoundResultRow[];
+  reason: 'allEliminated' | 'oneLeft' | 'allUsed' | 'host';
+}
+
+export interface FinalRow {
+  playerId: string;
+  name: string;
+  roundWins: number;
+  heartsTotal: number;
+  points: number;
+  score: number;
+  rank: number;
+}
+
+export interface PublicRound {
+  gameIndex: number; // 0-basiert
+  categoryId: string;
+  categoryTitle: string;
+  assetDir: string;
+  fields: PublicField[];
+  usedCount: number;
+  turnPlayerId: string | null;
+  turnNumber: number;
+  lastEvent: LastEvent | null;
+  history: HistoryEntry[];
+  countdown: CountdownState;
+}
+
+export interface PublicState {
+  code: string;
+  phase: Phase;
+  paused: boolean;
+  players: PublicPlayer[]; // in Spielreihenfolge
+  hostName: string;
+  hostHasCamera: boolean;
+  hostConnected: boolean;
+  totalGames: number;
+  gamesPlayed: number;
+  showPoints: boolean;
+  round: PublicRound | null;
+  lastResult: RoundResult | null;
+  finalRows: FinalRow[] | null;
+  serverTime: number;
+}
+
+export interface HostField extends QuizField {
+  usedBy?: string;
+  usedAt?: number;
+}
+
+export interface HostState {
+  publicState: PublicState;
+  settings: Settings;
+  categories: CategorySummary[];
+  /** Vollständige Felder der aktuellen Kategorie inkl. Lösungen. */
+  roundFields: HostField[] | null;
+  canUndo: boolean;
+  inviteUrlPath: string;
+  streamUrlPath: string;
+  results: RoundResult[];
+}
+
+export type HostCommand =
+  | { type: 'updateSettings'; settings: Partial<Settings> }
+  | { type: 'setHostName'; name: string }
+  | { type: 'startGame' }
+  | { type: 'startNextGame' }
+  | { type: 'endRound' }
+  | { type: 'pause'; paused: boolean }
+  | { type: 'markCorrect'; fieldId: string }
+  | { type: 'markWrong'; note?: string }
+  | { type: 'skipTurn' }
+  | { type: 'setTurn'; playerId: string }
+  | { type: 'undo' }
+  | { type: 'countdownStart' }
+  | { type: 'countdownStop' }
+  | { type: 'countdownReset' }
+  | { type: 'adjustHearts'; playerId: string; delta: number }
+  | { type: 'adjustPoints'; playerId: string; delta: number }
+  | { type: 'setPoints'; playerId: string; points: number }
+  | { type: 'setEliminated'; playerId: string; eliminated: boolean }
+  | { type: 'movePlayer'; playerId: string; direction: -1 | 1 }
+  | { type: 'shuffleOrder' }
+  | { type: 'kickPlayer'; playerId: string }
+  | { type: 'resetSession' }
+  | { type: 'showFinal' };
+
+export interface CommandResult {
+  ok: boolean;
+  error?: string;
+}
+
+export interface CreateSessionResponse {
+  code: string;
+  hostToken: string;
+  streamKey: string;
+}
+
+export interface JoinResponse {
+  playerId: string;
+  playerToken: string;
+}
+
+export type ClientRole = 'host' | 'player' | 'stream';
+
+export interface RtcSignal {
+  from: string;
+  to: string;
+  description?: RTCSessionDescriptionInit;
+  candidate?: RTCIceCandidateInit | null;
+}
