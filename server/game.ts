@@ -1,0 +1,760 @@
+/**
+ * Spiel-Engine: reine Spiellogik ohne Netzwerk. Der Server hält pro Session eine Instanz.
+ * Alle Methoden liefern bei ungültigen Aktionen einen Fehlertext statt zu werfen.
+ */
+import type {
+  CountdownState,
+  FinalRow,
+  HistoryEntry,
+  HostField,
+  HostState,
+  LastEvent,
+  Phase,
+  PublicPlayer,
+  PublicState,
+  RoundResult,
+  RoundResultRow,
+  Settings,
+} from '../shared/types';
+import { CATEGORY_MAP, categorySummaries, imageUrl } from '../shared/categories/index';
+
+export const LIMITS = {
+  maxPlayers: 12,
+  minHearts: 1,
+  maxHearts: 10,
+  minGames: 1,
+  maxGames: 10,
+  minCountdown: 3,
+  maxCountdown: 120,
+  maxNameLength: 20,
+  maxUndo: 100,
+};
+
+export interface Player {
+  id: string;
+  token: string;
+  name: string;
+  hearts: number;
+  points: number;
+  eliminated: boolean;
+  /** Reihenfolge des Ausscheidens in der aktuellen Runde (für Tiebreak). */
+  eliminatedSeq: number | null;
+  connected: boolean;
+  ready: boolean;
+  hasCamera: boolean;
+  roundWins: number;
+  heartsTotal: number;
+  correctThisRound: number;
+}
+
+interface RoundState {
+  gameIndex: number;
+  categoryId: string;
+  used: Map<string, { playerId: string; at: number }>;
+  turnPlayerId: string | null;
+  turnNumber: number;
+  lastEvent: LastEvent | null;
+  history: HistoryEntry[];
+  countdown: CountdownState;
+}
+
+interface Snapshot {
+  phase: Phase;
+  players: Record<string, Pick<Player, 'hearts' | 'points' | 'eliminated' | 'eliminatedSeq' | 'roundWins' | 'heartsTotal' | 'correctThisRound'>>;
+  round: SerializedRound | null;
+  results: RoundResult[];
+  gamesPlayed: number;
+  eliminationCounter: number;
+}
+
+interface SerializedRound extends Omit<RoundState, 'used'> {
+  used: [string, { playerId: string; at: number }][];
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  heartsPerPlayer: 3,
+  totalGames: 5,
+  categoryPlan: ['mk8dx', 'smash', 'powerups', 'mkworld', 'mk8dx'],
+  countdownSeconds: 10,
+  showPoints: true,
+  endWhenOneLeft: false,
+  pointsPerCorrect: 0,
+  pointsForRoundWin: 0,
+  scoring: { roundWin: 3, heart: 1, point: 1 },
+  joinOpen: true,
+};
+
+const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && Math.floor(v) === v;
+
+export function sanitizeName(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  // Steuerzeichen entfernen, Whitespace normalisieren
+  const name = raw.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, LIMITS.maxNameLength);
+  return name.length >= 1 ? name : null;
+}
+
+export class Game {
+  readonly code: string;
+  phase: Phase = 'lobby';
+  paused = false;
+  settings: Settings = structuredClone(DEFAULT_SETTINGS);
+  players: Player[] = [];
+  hostName = 'Host';
+  hostHasCamera = false;
+  hostConnected = false;
+  round: RoundState | null = null;
+  results: RoundResult[] = [];
+  gamesPlayed = 0;
+  private eliminationCounter = 0;
+  private seq = 0;
+  private undoStack: Snapshot[] = [];
+  /** Zeitquelle (für Tests austauschbar). */
+  now: () => number = () => Date.now();
+
+  constructor(code: string) {
+    this.code = code;
+  }
+
+  // ---------- Teilnehmer ----------
+
+  addPlayer(id: string, token: string, rawName: string): Player | string {
+    const name = sanitizeName(rawName);
+    if (!name) return 'Bitte gib einen Namen ein.';
+    if (!this.settings.joinOpen) return 'Der Host hat den Beitritt geschlossen.';
+    if (this.players.length >= LIMITS.maxPlayers) return `Maximal ${LIMITS.maxPlayers} Teilnehmer.`;
+    if (this.players.some((p) => p.name.toLowerCase() === name.toLowerCase())) return 'Dieser Name ist schon vergeben.';
+    const inRound = this.phase === 'round';
+    const p: Player = {
+      id,
+      token,
+      name,
+      hearts: this.settings.heartsPerPlayer,
+      points: 0,
+      // Wer mitten in einer Runde beitritt, steigt erst in der nächsten Runde ein.
+      eliminated: inRound,
+      eliminatedSeq: inRound ? -1 : null,
+      connected: false,
+      ready: false,
+      hasCamera: false,
+      roundWins: 0,
+      heartsTotal: 0,
+      correctThisRound: 0,
+    };
+    if (inRound) p.hearts = 0;
+    this.players.push(p);
+    return p;
+  }
+
+  findByToken(token: string): Player | undefined {
+    return this.players.find((p) => p.token === token);
+  }
+
+  getPlayer(id: string): Player | undefined {
+    return this.players.find((p) => p.id === id);
+  }
+
+  removePlayer(id: string): string | null {
+    const idx = this.players.findIndex((p) => p.id === id);
+    if (idx < 0) return 'Spieler nicht gefunden.';
+    const wasTurn = this.round?.turnPlayerId === id;
+    if (wasTurn) this.advanceTurn();
+    this.players.splice(idx, 1);
+    if (this.round && this.round.turnPlayerId === id) this.round.turnPlayerId = null;
+    if (this.phase === 'round') this.checkRoundEnd();
+    return null;
+  }
+
+  // ---------- Einstellungen ----------
+
+  updateSettings(patch: Partial<Settings>): string | null {
+    const critical: (keyof Settings)[] = ['heartsPerPlayer', 'totalGames', 'scoring'];
+    const inRound = this.phase === 'round';
+    for (const key of Object.keys(patch) as (keyof Settings)[]) {
+      if (inRound && critical.includes(key)) return 'Diese Einstellung ist während einer laufenden Runde gesperrt.';
+    }
+    const s = structuredClone(this.settings);
+    if (patch.heartsPerPlayer !== undefined) {
+      if (!isInt(patch.heartsPerPlayer)) return 'Ungültige Herzanzahl.';
+      if (this.phase !== 'lobby') return 'Die Herzanzahl kann nur in der Lobby geändert werden.';
+      s.heartsPerPlayer = clamp(patch.heartsPerPlayer, LIMITS.minHearts, LIMITS.maxHearts);
+    }
+    if (patch.totalGames !== undefined) {
+      if (!isInt(patch.totalGames)) return 'Ungültige Spielanzahl.';
+      s.totalGames = clamp(patch.totalGames, Math.max(LIMITS.minGames, this.gamesPlayed + (this.phase === 'lobby' ? 0 : 1)), LIMITS.maxGames);
+    }
+    if (patch.categoryPlan !== undefined) {
+      if (!Array.isArray(patch.categoryPlan) || patch.categoryPlan.some((c) => typeof c !== 'string' || !CATEGORY_MAP[c]))
+        return 'Unbekannte Kategorie.';
+      // Bereits gespielte bzw. laufende Spiele dürfen nicht nachträglich geändert werden.
+      const locked = this.phase === 'lobby' ? 0 : this.gamesPlayed + (inRound ? 1 : 0);
+      const next = [...patch.categoryPlan];
+      for (let i = 0; i < locked && i < this.settings.categoryPlan.length; i++) next[i] = this.settings.categoryPlan[i];
+      s.categoryPlan = next;
+    }
+    if (patch.countdownSeconds !== undefined) {
+      if (!isInt(patch.countdownSeconds)) return 'Ungültige Countdown-Zeit.';
+      s.countdownSeconds = clamp(patch.countdownSeconds, LIMITS.minCountdown, LIMITS.maxCountdown);
+    }
+    if (patch.showPoints !== undefined) s.showPoints = !!patch.showPoints;
+    if (patch.endWhenOneLeft !== undefined) s.endWhenOneLeft = !!patch.endWhenOneLeft;
+    if (patch.joinOpen !== undefined) s.joinOpen = !!patch.joinOpen;
+    if (patch.pointsPerCorrect !== undefined) {
+      if (!isInt(patch.pointsPerCorrect)) return 'Ungültige Punktzahl.';
+      s.pointsPerCorrect = clamp(patch.pointsPerCorrect, 0, 100);
+    }
+    if (patch.pointsForRoundWin !== undefined) {
+      if (!isInt(patch.pointsForRoundWin)) return 'Ungültige Punktzahl.';
+      s.pointsForRoundWin = clamp(patch.pointsForRoundWin, 0, 100);
+    }
+    if (patch.scoring !== undefined) {
+      const sc = patch.scoring;
+      if (!sc || ![sc.roundWin, sc.heart, sc.point].every((v) => isInt(v))) return 'Ungültige Wertung.';
+      s.scoring = { roundWin: clamp(sc.roundWin, 0, 100), heart: clamp(sc.heart, 0, 100), point: clamp(sc.point, 0, 100) };
+    }
+    // Kategorieplan an Spielanzahl anpassen
+    while (s.categoryPlan.length < s.totalGames) s.categoryPlan.push(s.categoryPlan[s.categoryPlan.length - 1] ?? 'mk8dx');
+    s.categoryPlan = s.categoryPlan.slice(0, s.totalGames);
+    const countdownChanged = s.countdownSeconds !== this.settings.countdownSeconds;
+    this.settings = s;
+    if (countdownChanged && this.round && this.round.countdown.status === 'idle') {
+      this.round.countdown = this.freshCountdown();
+    }
+    return null;
+  }
+
+  // ---------- Ablauf ----------
+
+  startGame(): string | null {
+    if (this.phase !== 'lobby') return 'Das Spiel läuft bereits.';
+    if (this.players.length < 1) return 'Es ist noch kein Teilnehmer beigetreten.';
+    this.gamesPlayed = 0;
+    this.results = [];
+    for (const p of this.players) {
+      p.roundWins = 0;
+      p.heartsTotal = 0;
+    }
+    this.startRound(0);
+    return null;
+  }
+
+  startNextGame(): string | null {
+    if (this.phase !== 'roundResult') return 'Es gibt gerade kein abgeschlossenes Spiel.';
+    if (this.gamesPlayed >= this.settings.totalGames) return 'Alle Spiele sind gespielt. Zeige die Gesamtwertung.';
+    if (this.players.length < 1) return 'Es sind keine Teilnehmer mehr da.';
+    this.startRound(this.gamesPlayed);
+    return null;
+  }
+
+  private startRound(gameIndex: number) {
+    const categoryId = this.settings.categoryPlan[gameIndex] ?? this.settings.categoryPlan[0];
+    this.eliminationCounter = 0;
+    for (const p of this.players) {
+      p.hearts = this.settings.heartsPerPlayer;
+      p.eliminated = false;
+      p.eliminatedSeq = null;
+      p.correctThisRound = 0;
+    }
+    this.round = {
+      gameIndex,
+      categoryId,
+      used: new Map(),
+      turnPlayerId: this.players[0]?.id ?? null,
+      turnNumber: 1,
+      lastEvent: null,
+      history: [],
+      countdown: this.freshCountdown(),
+    };
+    this.undoStack = [];
+    this.phase = 'round';
+    this.paused = false;
+  }
+
+  endRound(reason: RoundResult['reason'] = 'host'): string | null {
+    if (this.phase !== 'round' || !this.round) return 'Es läuft keine Runde.';
+    this.pushUndo();
+    this.finishRound(reason);
+    return null;
+  }
+
+  private finishRound(reason: RoundResult['reason']) {
+    const round = this.round!;
+    const cat = CATEGORY_MAP[round.categoryId];
+    this.stopCountdownInternal();
+    const active = this.players.filter((p) => p.eliminatedSeq !== -1);
+    // Rangfolge: Herzen > später ausgeschieden > Punkte dieser Runde (richtige Antworten)
+    const sorted = [...active].sort((a, b) => {
+      if (b.hearts !== a.hearts) return b.hearts - a.hearts;
+      const ea = a.eliminatedSeq ?? Infinity;
+      const eb = b.eliminatedSeq ?? Infinity;
+      if (eb !== ea) return eb - ea;
+      return b.correctThisRound - a.correctThisRound;
+    });
+    const key = (p: Player) => `${p.hearts}|${p.eliminatedSeq ?? 'x'}|${p.correctThisRound}`;
+    const rows: RoundResultRow[] = [];
+    let rank = 0;
+    sorted.forEach((p, i) => {
+      if (i === 0 || key(p) !== key(sorted[i - 1])) rank = i + 1;
+      rows.push({
+        playerId: p.id,
+        name: p.name,
+        hearts: p.hearts,
+        maxHearts: this.settings.heartsPerPlayer,
+        eliminated: p.eliminated,
+        points: p.points,
+        correct: p.correctThisRound,
+        rank,
+      });
+    });
+    const winnerIds = rows.filter((r) => r.rank === 1).map((r) => r.playerId);
+    for (const id of winnerIds) {
+      const p = this.getPlayer(id)!;
+      p.roundWins += 1;
+      p.points += this.settings.pointsForRoundWin;
+      const row = rows.find((r) => r.playerId === id)!;
+      row.points = p.points;
+    }
+    for (const p of active) p.heartsTotal += p.hearts;
+    const result: RoundResult = {
+      gameIndex: round.gameIndex,
+      categoryId: round.categoryId,
+      categoryTitle: cat?.title ?? round.categoryId,
+      winnerIds,
+      rows,
+      reason,
+    };
+    this.results.push(result);
+    this.gamesPlayed = round.gameIndex + 1;
+    this.phase = 'roundResult';
+  }
+
+  showFinal(): string | null {
+    if (this.phase !== 'roundResult') return 'Die Gesamtwertung gibt es erst nach einem Spiel.';
+    this.phase = 'final';
+    return null;
+  }
+
+  finalRows(): FinalRow[] {
+    const w = this.settings.scoring;
+    const rows = this.players.map((p) => ({
+      playerId: p.id,
+      name: p.name,
+      roundWins: p.roundWins,
+      heartsTotal: p.heartsTotal,
+      points: p.points,
+      score: p.roundWins * w.roundWin + p.heartsTotal * w.heart + p.points * w.point,
+      rank: 0,
+    }));
+    rows.sort((a, b) => b.score - a.score || b.roundWins - a.roundWins || b.heartsTotal - a.heartsTotal);
+    rows.forEach((r, i) => {
+      r.rank = i > 0 && rows[i - 1].score === r.score && rows[i - 1].roundWins === r.roundWins && rows[i - 1].heartsTotal === r.heartsTotal ? rows[i - 1].rank : i + 1;
+    });
+    return rows;
+  }
+
+  resetSession() {
+    this.phase = 'lobby';
+    this.paused = false;
+    this.round = null;
+    this.results = [];
+    this.gamesPlayed = 0;
+    this.undoStack = [];
+    for (const p of this.players) {
+      p.hearts = this.settings.heartsPerPlayer;
+      p.points = 0;
+      p.eliminated = false;
+      p.eliminatedSeq = null;
+      p.roundWins = 0;
+      p.heartsTotal = 0;
+      p.correctThisRound = 0;
+      p.ready = false;
+    }
+  }
+
+  setPaused(paused: boolean): string | null {
+    if (this.phase !== 'round') return 'Pausieren geht nur während einer Runde.';
+    this.paused = paused;
+    if (paused && this.round?.countdown.status === 'running') this.stopCountdownInternal();
+    return null;
+  }
+
+  // ---------- Antworten ----------
+
+  private requireActiveTurn(): string | null {
+    if (this.phase !== 'round' || !this.round) return 'Es läuft keine Runde.';
+    if (this.paused) return 'Das Spiel ist pausiert.';
+    if (!this.round.turnPlayerId) return 'Kein Spieler ist am Zug.';
+    return null;
+  }
+
+  markCorrect(fieldId: string): string | null {
+    const err = this.requireActiveTurn();
+    if (err) return err;
+    const round = this.round!;
+    const cat = CATEGORY_MAP[round.categoryId];
+    const field = cat.fields.find((f) => f.id === fieldId);
+    if (!field) return 'Unbekanntes Feld.';
+    if (round.used.has(fieldId)) return `„${field.name}“ wurde bereits genannt.`;
+    const player = this.getPlayer(round.turnPlayerId!)!;
+    this.pushUndo();
+    const at = this.now();
+    round.used.set(fieldId, { playerId: player.id, at });
+    player.correctThisRound += 1;
+    player.points += this.settings.pointsPerCorrect;
+    const seq = ++this.seq;
+    round.lastEvent = { seq, type: 'correct', playerId: player.id, fieldId, at };
+    round.history.push({ seq, type: 'correct', playerId: player.id, playerName: player.name, fieldId, fieldName: field.name, at });
+    this.stopCountdownInternal(true);
+    if (round.used.size >= cat.fields.length) {
+      this.finishRound('allUsed');
+      return null;
+    }
+    this.advanceTurn();
+    return null;
+  }
+
+  markWrong(note?: string, type: 'wrong' | 'timeout' = 'wrong'): string | null {
+    const err = this.requireActiveTurn();
+    if (err) return err;
+    const round = this.round!;
+    const player = this.getPlayer(round.turnPlayerId!)!;
+    this.pushUndo();
+    const at = this.now();
+    player.hearts = Math.max(0, player.hearts - 1);
+    if (player.hearts === 0) this.eliminate(player);
+    const seq = ++this.seq;
+    const cleanNote = typeof note === 'string' ? note.slice(0, 60) : undefined;
+    round.lastEvent = { seq, type, playerId: player.id, at };
+    round.history.push({ seq, type: 'wrong', playerId: player.id, playerName: player.name, note: cleanNote || (type === 'timeout' ? 'Zeit abgelaufen' : undefined), at });
+    this.stopCountdownInternal(true);
+    this.advanceTurn();
+    this.checkRoundEnd();
+    return null;
+  }
+
+  skipTurn(): string | null {
+    const err = this.requireActiveTurn();
+    if (err) return err;
+    const round = this.round!;
+    const player = this.getPlayer(round.turnPlayerId!)!;
+    this.pushUndo();
+    const seq = ++this.seq;
+    const at = this.now();
+    round.lastEvent = { seq, type: 'skip', playerId: player.id, at };
+    round.history.push({ seq, type: 'skip', playerId: player.id, playerName: player.name, at });
+    this.stopCountdownInternal(true);
+    this.advanceTurn();
+    return null;
+  }
+
+  setTurn(playerId: string): string | null {
+    if (this.phase !== 'round' || !this.round) return 'Es läuft keine Runde.';
+    const p = this.getPlayer(playerId);
+    if (!p) return 'Spieler nicht gefunden.';
+    if (p.eliminated) return `${p.name} ist ausgeschieden.`;
+    this.pushUndo();
+    this.round.turnPlayerId = p.id;
+    this.round.turnNumber += 1;
+    this.stopCountdownInternal(true);
+    return null;
+  }
+
+  private eliminate(p: Player) {
+    if (p.eliminated) return;
+    p.eliminated = true;
+    p.eliminatedSeq = ++this.eliminationCounter;
+  }
+
+  /** Nächster nicht ausgeschiedener Spieler in Reihenfolge nach dem aktuellen. */
+  private advanceTurn() {
+    const round = this.round;
+    if (!round) return;
+    const n = this.players.length;
+    if (n === 0) {
+      round.turnPlayerId = null;
+      return;
+    }
+    const cur = this.players.findIndex((p) => p.id === round.turnPlayerId);
+    for (let step = 1; step <= n; step++) {
+      const cand = this.players[(Math.max(cur, -1) + step + n) % n];
+      if (!cand.eliminated) {
+        round.turnPlayerId = cand.id;
+        round.turnNumber += 1;
+        return;
+      }
+    }
+    round.turnPlayerId = null;
+  }
+
+  private checkRoundEnd() {
+    if (this.phase !== 'round') return;
+    const alive = this.players.filter((p) => !p.eliminated);
+    if (alive.length === 0) this.finishRound('allEliminated');
+    else if (this.settings.endWhenOneLeft && alive.length === 1 && this.players.filter((p) => p.eliminatedSeq !== -1).length > 1)
+      this.finishRound('oneLeft');
+  }
+
+  // ---------- Manuelle Korrekturen ----------
+
+  adjustHearts(playerId: string, delta: number): string | null {
+    const p = this.getPlayer(playerId);
+    if (!p) return 'Spieler nicht gefunden.';
+    if (!isInt(delta) || Math.abs(delta) > 10) return 'Ungültiger Wert.';
+    if (this.phase === 'round') this.pushUndo();
+    const max = LIMITS.maxHearts;
+    p.hearts = clamp(p.hearts + delta, 0, max);
+    if (this.phase === 'round') {
+      if (p.hearts === 0) {
+        const wasTurn = this.round?.turnPlayerId === p.id;
+        this.eliminate(p);
+        if (wasTurn) this.advanceTurn();
+        this.checkRoundEnd();
+      } else if (p.eliminated) {
+        p.eliminated = false;
+        p.eliminatedSeq = null;
+        if (this.round && !this.round.turnPlayerId) this.round.turnPlayerId = p.id;
+      }
+    }
+    return null;
+  }
+
+  adjustPoints(playerId: string, delta: number): string | null {
+    const p = this.getPlayer(playerId);
+    if (!p) return 'Spieler nicht gefunden.';
+    if (!isInt(delta) || Math.abs(delta) > 1000) return 'Ungültiger Wert.';
+    if (this.phase === 'round') this.pushUndo();
+    p.points = clamp(p.points + delta, -9999, 9999);
+    return null;
+  }
+
+  setPoints(playerId: string, points: number): string | null {
+    const p = this.getPlayer(playerId);
+    if (!p) return 'Spieler nicht gefunden.';
+    if (!isInt(points)) return 'Ungültiger Wert.';
+    if (this.phase === 'round') this.pushUndo();
+    p.points = clamp(points, -9999, 9999);
+    return null;
+  }
+
+  setEliminated(playerId: string, eliminated: boolean): string | null {
+    const p = this.getPlayer(playerId);
+    if (!p) return 'Spieler nicht gefunden.';
+    if (this.phase !== 'round' || !this.round) return 'Das geht nur während einer Runde.';
+    this.pushUndo();
+    if (eliminated) {
+      const wasTurn = this.round.turnPlayerId === p.id;
+      p.hearts = 0;
+      this.eliminate(p);
+      if (wasTurn) this.advanceTurn();
+      this.checkRoundEnd();
+    } else {
+      p.eliminated = false;
+      p.eliminatedSeq = null;
+      if (p.hearts === 0) p.hearts = 1;
+      if (!this.round.turnPlayerId) this.round.turnPlayerId = p.id;
+    }
+    return null;
+  }
+
+  movePlayer(playerId: string, direction: -1 | 1): string | null {
+    const idx = this.players.findIndex((p) => p.id === playerId);
+    if (idx < 0) return 'Spieler nicht gefunden.';
+    if (direction !== -1 && direction !== 1) return 'Ungültige Richtung.';
+    const target = idx + direction;
+    if (target < 0 || target >= this.players.length) return null;
+    [this.players[idx], this.players[target]] = [this.players[target], this.players[idx]];
+    return null;
+  }
+
+  shuffleOrder(): string | null {
+    if (this.phase === 'round') return 'Mischen geht nicht während einer Runde. Nutze die Pfeile.';
+    for (let i = this.players.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [this.players[i], this.players[j]] = [this.players[j], this.players[i]];
+    }
+    return null;
+  }
+
+  // ---------- Countdown ----------
+
+  private freshCountdown(): CountdownState {
+    const ms = this.settings.countdownSeconds * 1000;
+    return { status: 'idle', durationMs: ms, endsAt: null, remainingMs: ms };
+  }
+
+  countdownStart(): string | null {
+    if (this.phase !== 'round' || !this.round) return 'Es läuft keine Runde.';
+    if (this.paused) return 'Das Spiel ist pausiert.';
+    const cd = this.round.countdown;
+    if (cd.status === 'running') return null;
+    if (cd.status === 'expired' || cd.status === 'idle') this.round.countdown = this.freshCountdown();
+    const c = this.round.countdown;
+    const remaining = cd.status === 'paused' ? cd.remainingMs : c.durationMs;
+    this.round.countdown = { status: 'running', durationMs: c.durationMs, endsAt: this.now() + remaining, remainingMs: remaining };
+    return null;
+  }
+
+  countdownStop(): string | null {
+    if (!this.round) return 'Es läuft keine Runde.';
+    this.stopCountdownInternal();
+    return null;
+  }
+
+  countdownReset(): string | null {
+    if (!this.round) return 'Es läuft keine Runde.';
+    this.round.countdown = this.freshCountdown();
+    return null;
+  }
+
+  /** Stoppt (pausiert) einen laufenden Countdown, bzw. setzt ihn mit reset=true zurück. */
+  private stopCountdownInternal(reset = false) {
+    if (!this.round) return;
+    const cd = this.round.countdown;
+    if (reset) {
+      this.round.countdown = this.freshCountdown();
+      return;
+    }
+    if (cd.status === 'running' && cd.endsAt) {
+      const remaining = Math.max(0, cd.endsAt - this.now());
+      this.round.countdown = { status: 'paused', durationMs: cd.durationMs, endsAt: null, remainingMs: remaining };
+    }
+  }
+
+  /** Prüft, ob der Countdown abgelaufen ist. Gibt true zurück, wenn sich der Zustand geändert hat. */
+  tickCountdown(): boolean {
+    const cd = this.round?.countdown;
+    if (!cd || cd.status !== 'running' || !cd.endsAt) return false;
+    if (this.now() >= cd.endsAt) {
+      this.round!.countdown = { status: 'expired', durationMs: cd.durationMs, endsAt: null, remainingMs: 0 };
+      const seq = ++this.seq;
+      this.round!.lastEvent = { seq, type: 'timeout', playerId: this.round!.turnPlayerId, at: this.now() };
+      return true;
+    }
+    return false;
+  }
+
+  countdownEndsAt(): number | null {
+    const cd = this.round?.countdown;
+    return cd && cd.status === 'running' ? cd.endsAt : null;
+  }
+
+  // ---------- Undo ----------
+
+  private pushUndo() {
+    const snap: Snapshot = {
+      phase: this.phase,
+      players: Object.fromEntries(
+        this.players.map((p) => [
+          p.id,
+          { hearts: p.hearts, points: p.points, eliminated: p.eliminated, eliminatedSeq: p.eliminatedSeq, roundWins: p.roundWins, heartsTotal: p.heartsTotal, correctThisRound: p.correctThisRound },
+        ]),
+      ),
+      round: this.round ? { ...structuredClone({ ...this.round, used: undefined }), used: [...this.round.used.entries()] } as SerializedRound : null,
+      results: structuredClone(this.results),
+      gamesPlayed: this.gamesPlayed,
+      eliminationCounter: this.eliminationCounter,
+    };
+    this.undoStack.push(snap);
+    if (this.undoStack.length > LIMITS.maxUndo) this.undoStack.shift();
+  }
+
+  canUndo() {
+    return this.undoStack.length > 0 && (this.phase === 'round' || this.phase === 'roundResult');
+  }
+
+  undo(): string | null {
+    if (!this.canUndo()) return 'Nichts zum Rückgängigmachen.';
+    const snap = this.undoStack.pop()!;
+    this.phase = snap.phase;
+    for (const p of this.players) {
+      const s = snap.players[p.id];
+      if (s) Object.assign(p, s);
+    }
+    if (snap.round) {
+      const { used, ...rest } = snap.round;
+      this.round = { ...rest, used: new Map(used), countdown: this.freshCountdown() };
+      const seq = ++this.seq;
+      this.round.lastEvent = { seq, type: 'undo', playerId: this.round.turnPlayerId, at: this.now() };
+      if (this.round.turnPlayerId && !this.getPlayer(this.round.turnPlayerId)) this.round.turnPlayerId = null;
+    }
+    this.results = snap.results;
+    this.gamesPlayed = snap.gamesPlayed;
+    this.eliminationCounter = snap.eliminationCounter;
+    return null;
+  }
+
+  // ---------- Sichten ----------
+
+  publicState(): PublicState {
+    const players: PublicPlayer[] = this.players.map((p) => ({
+      id: p.id,
+      name: p.name,
+      hearts: p.hearts,
+      maxHearts: Math.max(this.settings.heartsPerPlayer, p.hearts),
+      points: p.points,
+      eliminated: p.eliminated,
+      connected: p.connected,
+      ready: p.ready,
+      hasCamera: p.hasCamera,
+      roundWins: p.roundWins,
+    }));
+    let round: PublicState['round'] = null;
+    if (this.round && (this.phase === 'round' || this.phase === 'roundResult')) {
+      const cat = CATEGORY_MAP[this.round.categoryId];
+      round = {
+        gameIndex: this.round.gameIndex,
+        categoryId: cat.id,
+        categoryTitle: cat.title,
+        assetDir: cat.assetDir,
+        // WICHTIG: Unbenutzte Felder verraten weder Namen noch Bild.
+        fields: cat.fields.map((f) => {
+          const u = this.round!.used.get(f.id);
+          return u ? { id: f.id, name: f.name, image: imageUrl(cat, f.id), usedBy: u.playerId } : { id: f.id };
+        }),
+        usedCount: this.round.used.size,
+        turnPlayerId: this.round.turnPlayerId,
+        turnNumber: this.round.turnNumber,
+        lastEvent: this.round.lastEvent,
+        history: this.round.history.slice(-30),
+        countdown: this.round.countdown,
+      };
+    }
+    return {
+      code: this.code,
+      phase: this.phase,
+      paused: this.paused,
+      players,
+      hostName: this.hostName,
+      hostHasCamera: this.hostHasCamera,
+      hostConnected: this.hostConnected,
+      totalGames: this.settings.totalGames,
+      gamesPlayed: this.gamesPlayed,
+      showPoints: this.settings.showPoints,
+      round,
+      lastResult: this.phase === 'roundResult' ? this.results[this.results.length - 1] ?? null : null,
+      finalRows: this.phase === 'final' || (this.phase === 'roundResult' && this.gamesPlayed >= this.settings.totalGames) ? this.finalRows() : null,
+      serverTime: this.now(),
+    };
+  }
+
+  hostState(streamKey: string): HostState {
+    let roundFields: HostField[] | null = null;
+    if (this.round) {
+      const cat = CATEGORY_MAP[this.round.categoryId];
+      roundFields = cat.fields.map((f) => {
+        const u = this.round!.used.get(f.id);
+        return { ...f, usedBy: u?.playerId, usedAt: u?.at };
+      });
+    }
+    return {
+      publicState: this.publicState(),
+      settings: this.settings,
+      categories: categorySummaries(),
+      roundFields,
+      canUndo: this.canUndo(),
+      inviteUrlPath: `/join/${this.code}`,
+      streamUrlPath: `/stream/${this.code}#k=${streamKey}`,
+      results: this.results,
+    };
+  }
+}

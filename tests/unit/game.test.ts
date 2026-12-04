@@ -1,0 +1,262 @@
+import { describe, expect, it, beforeEach } from 'vitest';
+import { Game } from '../../server/game';
+
+function setup(n = 4, hearts = 3) {
+  const g = new Game('TESTCODE');
+  let t = 1_000_000;
+  g.now = () => t;
+  const advance = (ms: number) => (t += ms);
+  g.updateSettings({ heartsPerPlayer: hearts, categoryPlan: ['mk8dx', 'smash', 'powerups', 'mkworld', 'mk8dx'] });
+  const ids: string[] = [];
+  for (let i = 0; i < n; i++) {
+    const p = g.addPlayer(`p${i}`, `tok${i}`, `Spieler ${i + 1}`);
+    if (typeof p === 'string') throw new Error(p);
+    ids.push(p.id);
+  }
+  return { g, ids, advance };
+}
+
+describe('Beitritt', () => {
+  it('lehnt doppelte und leere Namen ab', () => {
+    const { g } = setup(1);
+    expect(g.addPlayer('x', 't', 'spieler 1')).toBe('Dieser Name ist schon vergeben.');
+    expect(g.addPlayer('x', 't', '   ')).toBe('Bitte gib einen Namen ein.');
+  });
+  it('kürzt Namen und entfernt Steuerzeichen', () => {
+    const g = new Game('AAAAAAAA');
+    const p = g.addPlayer('x', 't', '  Max\u0000  Mustermann mit sehr langem Namen ');
+    expect(typeof p).toBe('object');
+    expect((p as any).name).toBe('Max Mustermann mit s');
+  });
+  it('respektiert geschlossenen Beitritt', () => {
+    const { g } = setup(1);
+    g.updateSettings({ joinOpen: false });
+    expect(g.addPlayer('y', 'ty', 'Neu')).toMatch(/geschlossen/);
+  });
+});
+
+describe('Spielablauf', () => {
+  let ctx: ReturnType<typeof setup>;
+  beforeEach(() => {
+    ctx = setup();
+    expect(ctx.g.startGame()).toBeNull();
+  });
+
+  it('startet mit Spieler 1 und voller Herzanzahl', () => {
+    const s = ctx.g.publicState();
+    expect(s.phase).toBe('round');
+    expect(s.round!.turnPlayerId).toBe(ctx.ids[0]);
+    expect(s.players.every((p) => p.hearts === 3)).toBe(true);
+    expect(s.round!.gameIndex).toBe(0);
+  });
+
+  it('richtige Antwort markiert Feld und wechselt zum nächsten Spieler', () => {
+    expect(ctx.g.markCorrect('mario')).toBeNull();
+    const s = ctx.g.publicState();
+    const f = s.round!.fields.find((x) => x.id === 'mario')!;
+    expect(f.name).toBe('Mario');
+    expect(f.usedBy).toBe(ctx.ids[0]);
+    expect(s.round!.turnPlayerId).toBe(ctx.ids[1]);
+    expect(s.round!.lastEvent!.type).toBe('correct');
+    expect(s.round!.history).toHaveLength(1);
+  });
+
+  it('verhindert doppelte Antworten', () => {
+    ctx.g.markCorrect('mario');
+    expect(ctx.g.markCorrect('mario')).toMatch(/bereits/);
+    expect(ctx.g.publicState().round!.turnPlayerId).toBe(ctx.ids[1]);
+  });
+
+  it('falsche Antwort kostet ein Herz und wechselt den Spieler', () => {
+    ctx.g.markWrong();
+    const s = ctx.g.publicState();
+    expect(s.players[0].hearts).toBe(2);
+    expect(s.round!.turnPlayerId).toBe(ctx.ids[1]);
+    expect(s.round!.lastEvent!.type).toBe('wrong');
+  });
+
+  it('überspringt ausgeschiedene Spieler', () => {
+    // Spieler 2 (Index 1) verliert alle Herzen
+    for (let i = 0; i < 3; i++) {
+      ctx.g.setTurn(ctx.ids[1]);
+      ctx.g.markWrong();
+    }
+    const p1 = ctx.g.getPlayer(ctx.ids[1])!;
+    expect(p1.eliminated).toBe(true);
+    ctx.g.setTurn(ctx.ids[0]);
+    ctx.g.markCorrect('luigi');
+    expect(ctx.g.publicState().round!.turnPlayerId).toBe(ctx.ids[2]);
+    ctx.g.markCorrect('peach');
+    ctx.g.markCorrect('daisy');
+    expect(ctx.g.publicState().round!.turnPlayerId).toBe(ctx.ids[0]);
+  });
+
+  it('beendet die Runde, wenn alle ausgeschieden sind, und kürt den letzten Überlebenden', () => {
+    // Reihum falsch: Reihenfolge des Ausscheidens 0,1,2,3 in der dritten Runde
+    for (let i = 0; i < 12; i++) ctx.g.markWrong();
+    const s = ctx.g.publicState();
+    expect(s.phase).toBe('roundResult');
+    expect(s.lastResult!.reason).toBe('allEliminated');
+    expect(s.lastResult!.winnerIds).toEqual([ctx.ids[3]]);
+    expect(s.gamesPlayed).toBe(1);
+  });
+
+  it('Option: Runde endet bei einem Überlebenden', () => {
+    const { g, ids } = setup(3, 1);
+    g.updateSettings({ endWhenOneLeft: true });
+    g.startGame();
+    g.markWrong();
+    expect(g.phase).toBe('round');
+    g.markWrong();
+    expect(g.phase).toBe('roundResult');
+    expect(g.results[0].reason).toBe('oneLeft');
+    expect(g.results[0].winnerIds).toEqual([ids[2]]);
+  });
+
+  it('beendet die Runde, wenn alle Felder verwendet sind', () => {
+    const fields = ctx.g.hostState('k').roundFields!;
+    for (const f of fields) expect(ctx.g.markCorrect(f.id)).toBeNull();
+    const s = ctx.g.publicState();
+    expect(s.phase).toBe('roundResult');
+    expect(s.lastResult!.reason).toBe('allUsed');
+  });
+
+  it('Rückgängig stellt Herzen, Feld und Zug wieder her', () => {
+    ctx.g.markCorrect('mario');
+    ctx.g.markWrong();
+    expect(ctx.g.getPlayer(ctx.ids[1])!.hearts).toBe(2);
+    ctx.g.undo();
+    expect(ctx.g.getPlayer(ctx.ids[1])!.hearts).toBe(3);
+    expect(ctx.g.publicState().round!.turnPlayerId).toBe(ctx.ids[1]);
+    ctx.g.undo();
+    expect(ctx.g.publicState().round!.fields.find((f) => f.id === 'mario')!.name).toBeUndefined();
+    expect(ctx.g.publicState().round!.turnPlayerId).toBe(ctx.ids[0]);
+    expect(ctx.g.undo()).not.toBeNull();
+  });
+
+  it('Rückgängig nach manuellem Rundenende öffnet die Runde wieder', () => {
+    ctx.g.endRound();
+    expect(ctx.g.phase).toBe('roundResult');
+    ctx.g.undo();
+    expect(ctx.g.phase).toBe('round');
+    expect(ctx.g.results).toHaveLength(0);
+    expect(ctx.g.getPlayer(ctx.ids[0])!.roundWins).toBe(0);
+  });
+
+  it('nächstes Spiel nutzt die nächste Kategorie und setzt Herzen zurück', () => {
+    ctx.g.markWrong();
+    ctx.g.endRound();
+    expect(ctx.g.startNextGame()).toBeNull();
+    const s = ctx.g.publicState();
+    expect(s.round!.categoryId).toBe('smash');
+    expect(s.round!.gameIndex).toBe(1);
+    expect(s.players.every((p) => p.hearts === 3 && !p.eliminated)).toBe(true);
+    expect(s.round!.usedCount).toBe(0);
+  });
+
+  it('Gesamtwertung nach allen Spielen nutzt konfigurierbare Gewichte', () => {
+    expect(ctx.g.updateSettings({ totalGames: 2 })).toMatch(/gesperrt/);
+    ctx.g.resetSession();
+    ctx.g.updateSettings({ totalGames: 2 });
+    ctx.g.startGame();
+    // Spiel 1: Spieler 1 verliert ein Herz → Gleichstand der anderen
+    ctx.g.markWrong();
+    ctx.g.endRound();
+    ctx.g.startNextGame();
+    ctx.g.adjustPoints(ctx.ids[0], 10);
+    ctx.g.endRound();
+    expect(ctx.g.startNextGame()).toMatch(/Alle Spiele/);
+    ctx.g.updateSettings({ scoring: { roundWin: 0, heart: 0, point: 1 } });
+    expect(ctx.g.showFinal()).toBeNull();
+    const rows = ctx.g.publicState().finalRows!;
+    expect(rows[0].playerId).toBe(ctx.ids[0]);
+    ctx.g.phase = 'roundResult';
+    ctx.g.updateSettings({ scoring: { roundWin: 5, heart: 1, point: 0 } });
+    const rows2 = ctx.g.finalRows();
+    expect(rows2[0].playerId).not.toBe(ctx.ids[0]);
+  });
+
+  it('Punkte und Herzen sind unabhängig', () => {
+    ctx.g.adjustPoints(ctx.ids[0], 5);
+    ctx.g.adjustHearts(ctx.ids[0], -1);
+    const p = ctx.g.getPlayer(ctx.ids[0])!;
+    expect(p.points).toBe(5);
+    expect(p.hearts).toBe(2);
+    ctx.g.setPoints(ctx.ids[0], 42);
+    expect(p.points).toBe(42);
+    expect(p.hearts).toBe(2);
+  });
+
+  it('Herz-Korrektur auf 0 eliminiert, Herz hinzufügen reaktiviert', () => {
+    ctx.g.adjustHearts(ctx.ids[0], -3);
+    expect(ctx.g.getPlayer(ctx.ids[0])!.eliminated).toBe(true);
+    expect(ctx.g.publicState().round!.turnPlayerId).toBe(ctx.ids[1]);
+    ctx.g.adjustHearts(ctx.ids[0], 1);
+    expect(ctx.g.getPlayer(ctx.ids[0])!.eliminated).toBe(false);
+  });
+
+  it('kritische Einstellungen sind während der Runde gesperrt', () => {
+    expect(ctx.g.updateSettings({ heartsPerPlayer: 5 })).toMatch(/gesperrt/);
+    expect(ctx.g.updateSettings({ countdownSeconds: 15 })).toBeNull();
+    // laufendes Spiel darf nicht umgeplant werden
+    ctx.g.updateSettings({ categoryPlan: ['powerups', 'powerups', 'powerups', 'powerups', 'powerups'] });
+    expect(ctx.g.settings.categoryPlan[0]).toBe('mk8dx');
+    expect(ctx.g.settings.categoryPlan[1]).toBe('powerups');
+  });
+
+  it('Reihenfolge ändern und Spieler überspringen', () => {
+    ctx.g.movePlayer(ctx.ids[2], -1);
+    expect(ctx.g.players.map((p) => p.id)).toEqual([ctx.ids[0], ctx.ids[2], ctx.ids[1], ctx.ids[3]]);
+    ctx.g.skipTurn();
+    expect(ctx.g.publicState().round!.turnPlayerId).toBe(ctx.ids[2]);
+  });
+
+  it('Pause blockiert Antworten', () => {
+    ctx.g.setPaused(true);
+    expect(ctx.g.markCorrect('mario')).toMatch(/pausiert/);
+    ctx.g.setPaused(false);
+    expect(ctx.g.markCorrect('mario')).toBeNull();
+  });
+});
+
+describe('Countdown', () => {
+  it('läuft serverseitig ab und kann gestoppt/zurückgesetzt werden', () => {
+    const { g, advance } = setup(2);
+    g.updateSettings({ countdownSeconds: 5 });
+    g.startGame();
+    g.countdownStart();
+    expect(g.publicState().round!.countdown.status).toBe('running');
+    advance(2000);
+    g.countdownStop();
+    const cd = g.publicState().round!.countdown;
+    expect(cd.status).toBe('paused');
+    expect(cd.remainingMs).toBe(3000);
+    g.countdownStart();
+    advance(2999);
+    expect(g.tickCountdown()).toBe(false);
+    advance(1);
+    expect(g.tickCountdown()).toBe(true);
+    expect(g.publicState().round!.countdown.status).toBe('expired');
+    expect(g.publicState().round!.lastEvent!.type).toBe('timeout');
+    // Host entscheidet: falsch
+    g.markWrong();
+    expect(g.publicState().round!.countdown.status).toBe('idle');
+    g.countdownStart();
+    g.countdownReset();
+    expect(g.publicState().round!.countdown.status).toBe('idle');
+  });
+});
+
+describe('Datenschutz der Streamview', () => {
+  it('verrät keine Namen unbenutzter Felder', () => {
+    const { g } = setup(2);
+    g.startGame();
+    g.markCorrect('mario');
+    const json = JSON.stringify(g.publicState());
+    expect(json).toContain('"Mario"');
+    expect(json).not.toContain('Luigi');
+    expect(json).not.toContain('Waluigi');
+    expect(json).not.toContain('tok0');
+    expect(json).not.toContain('categoryPlan');
+  });
+});

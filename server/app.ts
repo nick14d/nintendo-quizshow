@@ -1,0 +1,377 @@
+import express from 'express';
+import { createServer, type Server as HttpServer } from 'node:http';
+import path from 'node:path';
+import fs from 'node:fs';
+import { Server, type Socket } from 'socket.io';
+import { Game, sanitizeName } from './game';
+import { getIceServers } from './ice';
+import { RateLimiter, isValidCodeFormat, newSessionCode, newToken, safeEqual } from './security';
+import type { ClientRole, CommandResult, CreateSessionResponse, HostCommand, JoinResponse, RtcSignal } from '../shared/types';
+
+interface Session {
+  game: Game;
+  hostToken: string;
+  streamKey: string;
+  bannedTokens: Set<string>;
+  lastActivity: number;
+  countdownTimer: NodeJS.Timeout | null;
+}
+
+interface SocketData {
+  role: ClientRole;
+  code: string;
+  playerId?: string;
+  peerId: string;
+}
+
+type Sock = Socket<any, any, any, SocketData>;
+
+const SESSION_TTL_MS = 12 * 3600_000;
+
+export interface AppOptions {
+  port: number;
+  staticDir?: string;
+  /** Strengere Limits abschalten (nur für Tests). */
+  relaxedLimits?: boolean;
+}
+
+export function createApp(opts: AppOptions): { http: HttpServer; io: Server; sessions: Map<string, Session>; close: () => Promise<void> } {
+  const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1);
+  app.use(express.json({ limit: '10kb' }));
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('Permissions-Policy', 'camera=(self), microphone=()');
+    next();
+  });
+
+  const sessions = new Map<string, Session>();
+  const relaxed = !!opts.relaxedLimits;
+  const createLimiter = new RateLimiter(relaxed ? 1000 : 10, 60_000);
+  const joinLimiter = new RateLimiter(relaxed ? 1000 : 30, 60_000);
+  const authFailLimiter = new RateLimiter(relaxed ? 1000 : 30, 60_000);
+
+  const http = createServer(app);
+  const io = new Server(http, {
+    serveClient: false,
+    maxHttpBufferSize: 64 * 1024,
+    pingInterval: 10_000,
+    pingTimeout: 8_000,
+    connectionStateRecovery: undefined,
+  });
+
+  const room = (code: string) => `s:${code}`;
+  const hostRoom = (code: string) => `h:${code}`;
+
+  // ---------- Broadcasting ----------
+
+  function broadcast(s: Session) {
+    s.lastActivity = Date.now();
+    const code = s.game.code;
+    io.to(room(code)).emit('state', s.game.publicState());
+    io.to(hostRoom(code)).emit('hostState', s.game.hostState(s.streamKey));
+    scheduleCountdown(s);
+  }
+
+  function scheduleCountdown(s: Session) {
+    if (s.countdownTimer) clearTimeout(s.countdownTimer);
+    s.countdownTimer = null;
+    const endsAt = s.game.countdownEndsAt();
+    if (endsAt) {
+      s.countdownTimer = setTimeout(() => {
+        s.countdownTimer = null;
+        if (s.game.tickCountdown()) broadcast(s);
+        else scheduleCountdown(s);
+      }, Math.max(0, endsAt - Date.now()) + 5);
+    }
+  }
+
+  function peerList(code: string) {
+    const list: { peerId: string; kind: ClientRole; playerId?: string }[] = [];
+    for (const [, sock] of io.of('/').sockets) {
+      const d = (sock as Sock).data;
+      if (d?.code === code) list.push({ peerId: d.peerId, kind: d.role, playerId: d.playerId });
+    }
+    return list;
+  }
+
+  function broadcastPeers(code: string) {
+    io.to(room(code)).emit('rtc:peers', peerList(code));
+  }
+
+  function refreshConnections(s: Session) {
+    const code = s.game.code;
+    const connectedPlayers = new Set<string>();
+    let hostOnline = false;
+    for (const [, sock] of io.of('/').sockets) {
+      const d = (sock as Sock).data;
+      if (d?.code !== code) continue;
+      if (d.role === 'player' && d.playerId) connectedPlayers.add(d.playerId);
+      if (d.role === 'host') hostOnline = true;
+    }
+    for (const p of s.game.players) {
+      p.connected = connectedPlayers.has(p.id);
+      if (!p.connected) p.hasCamera = false;
+    }
+    s.game.hostConnected = hostOnline;
+    if (!hostOnline) s.game.hostHasCamera = false;
+  }
+
+  // ---------- HTTP-API ----------
+
+  app.get('/api/health', (_req, res) => {
+    res.json({ ok: true, sessions: sessions.size, time: Date.now() });
+  });
+
+  app.get('/api/ice-servers', async (_req, res) => {
+    res.json({ iceServers: await getIceServers() });
+  });
+
+  app.post('/api/sessions', (req, res) => {
+    if (!createLimiter.allow(req.ip ?? 'x')) return res.status(429).json({ error: 'Zu viele Sessions erstellt. Bitte kurz warten.' });
+    let code = newSessionCode();
+    while (sessions.has(code)) code = newSessionCode();
+    const game = new Game(code);
+    const hostName = sanitizeName(req.body?.hostName);
+    if (hostName) game.hostName = hostName;
+    const s: Session = { game, hostToken: newToken(), streamKey: newToken(12), bannedTokens: new Set(), lastActivity: Date.now(), countdownTimer: null };
+    sessions.set(code, s);
+    const body: CreateSessionResponse = { code, hostToken: s.hostToken, streamKey: s.streamKey };
+    res.status(201).json(body);
+  });
+
+  app.get('/api/sessions/:code', (req, res) => {
+    const code = String(req.params.code).toUpperCase();
+    if (!joinLimiter.allow(req.ip ?? 'x')) return res.status(429).json({ error: 'Zu viele Anfragen.' });
+    const s = isValidCodeFormat(code) ? sessions.get(code) : undefined;
+    if (!s) return res.status(404).json({ error: 'Diese Einladung ist ungültig oder abgelaufen.' });
+    res.json({ code, hostName: s.game.hostName, joinOpen: s.game.settings.joinOpen, playerCount: s.game.players.length, phase: s.game.phase });
+  });
+
+  app.post('/api/sessions/:code/join', (req, res) => {
+    if (!joinLimiter.allow(req.ip ?? 'x')) return res.status(429).json({ error: 'Zu viele Versuche. Bitte kurz warten.' });
+    const code = String(req.params.code).toUpperCase();
+    const s = isValidCodeFormat(code) ? sessions.get(code) : undefined;
+    if (!s) return res.status(404).json({ error: 'Diese Einladung ist ungültig oder abgelaufen.' });
+    const token = newToken();
+    const result = s.game.addPlayer(newToken(9), token, req.body?.name);
+    if (typeof result === 'string') return res.status(400).json({ error: result });
+    broadcast(s);
+    const body: JoinResponse = { playerId: result.id, playerToken: token };
+    res.status(201).json(body);
+  });
+
+  app.use('/api', (_req, res) => res.status(404).json({ error: 'Nicht gefunden.' }));
+
+  if (opts.staticDir && fs.existsSync(opts.staticDir)) {
+    app.use('/assets', express.static(path.join(opts.staticDir, 'assets'), { maxAge: '7d', fallthrough: true }));
+    app.use(express.static(opts.staticDir, { maxAge: '1h', index: false }));
+    app.get('*', (req, res, next) => {
+      if (req.path.startsWith('/socket.io')) return next();
+      // Fehlende Bilder nicht mit index.html beantworten
+      if (/\.(png|jpe?g|webp|svg|js|css|woff2?)$/.test(req.path)) return res.status(404).end();
+      res.sendFile(path.join(opts.staticDir!, 'index.html'));
+    });
+  }
+
+  // ---------- Socket-Authentifizierung ----------
+
+  io.use((socket, next) => {
+    const ip = socket.handshake.address;
+    const auth = socket.handshake.auth ?? {};
+    const code = typeof auth.code === 'string' ? auth.code.toUpperCase() : '';
+    const s = isValidCodeFormat(code) ? sessions.get(code) : undefined;
+    const fail = (msg: string) => {
+      authFailLimiter.allow(ip);
+      next(new Error(msg));
+    };
+    if (!relaxed && authFailLimiter.isBlocked(ip)) return next(new Error('rate_limited'));
+    if (!s) return fail('session_not_found');
+    const d = socket.data as SocketData;
+    d.code = code;
+    d.peerId = socket.id;
+    if (auth.role === 'host') {
+      if (!safeEqual(auth.token, s.hostToken)) return fail('unauthorized');
+      d.role = 'host';
+      return next();
+    }
+    if (auth.role === 'stream') {
+      if (!safeEqual(auth.streamKey, s.streamKey)) return fail('unauthorized');
+      d.role = 'stream';
+      return next();
+    }
+    if (auth.role === 'player') {
+      if (typeof auth.token !== 'string' || s.bannedTokens.has(auth.token)) return fail('kicked');
+      const p = s.game.findByToken(auth.token);
+      if (!p) return fail('unknown_player');
+      d.role = 'player';
+      d.playerId = p.id;
+      return next();
+    }
+    return fail('unauthorized');
+  });
+
+  io.on('connection', (socket: Sock) => {
+    const d = socket.data;
+    const s = sessions.get(d.code);
+    if (!s) return socket.disconnect(true);
+    socket.join(room(d.code));
+    if (d.role === 'host') socket.join(hostRoom(d.code));
+    socket.emit('hello', { role: d.role, peerId: d.peerId, playerId: d.playerId ?? null });
+    refreshConnections(s);
+    broadcast(s);
+    broadcastPeers(d.code);
+
+    socket.on('time', (_: unknown, ack?: (t: number) => void) => {
+      if (typeof ack === 'function') ack(Date.now());
+    });
+
+    // ----- Teilnehmer-Aktionen (nur eigener Status) -----
+    socket.on('player:ready', (ready: unknown) => {
+      if (d.role !== 'player' || !d.playerId) return;
+      const p = s.game.getPlayer(d.playerId);
+      if (!p) return;
+      p.ready = !!ready;
+      broadcast(s);
+    });
+
+    socket.on('camera', (on: unknown) => {
+      if (d.role === 'player' && d.playerId) {
+        const p = s.game.getPlayer(d.playerId);
+        if (p) p.hasCamera = !!on;
+      } else if (d.role === 'host') {
+        s.game.hostHasCamera = !!on;
+      } else return;
+      broadcast(s);
+    });
+
+    // ----- Host-Befehle: serverseitig geprüft -----
+    socket.on('host:cmd', (cmd: HostCommand, ack?: (r: CommandResult) => void) => {
+      const reply = (r: CommandResult) => typeof ack === 'function' && ack(r);
+      if (d.role !== 'host') return reply({ ok: false, error: 'Keine Berechtigung.' });
+      if (!cmd || typeof cmd !== 'object' || typeof (cmd as { type?: unknown }).type !== 'string') return reply({ ok: false, error: 'Ungültiger Befehl.' });
+      const err = runHostCommand(s, cmd);
+      if (err) return reply({ ok: false, error: err });
+      broadcast(s);
+      reply({ ok: true });
+    });
+
+    // ----- WebRTC-Signalisierung (nur innerhalb derselben Session) -----
+    socket.on('rtc:signal', (msg: RtcSignal) => {
+      if (!msg || typeof msg.to !== 'string') return;
+      const target = io.of('/').sockets.get(msg.to) as Sock | undefined;
+      if (!target || target.data.code !== d.code) return;
+      target.emit('rtc:signal', { from: d.peerId, to: msg.to, description: msg.description, candidate: msg.candidate });
+    });
+
+    socket.on('disconnect', () => {
+      const s2 = sessions.get(d.code);
+      if (!s2) return;
+      refreshConnections(s2);
+      broadcast(s2);
+      broadcastPeers(d.code);
+    });
+  });
+
+  function runHostCommand(s: Session, cmd: HostCommand): string | null {
+    const g = s.game;
+    switch (cmd.type) {
+      case 'updateSettings':
+        return g.updateSettings(cmd.settings ?? {});
+      case 'setHostName': {
+        const n = sanitizeName(cmd.name);
+        if (!n) return 'Ungültiger Name.';
+        g.hostName = n;
+        return null;
+      }
+      case 'startGame':
+        return g.startGame();
+      case 'startNextGame':
+        return g.startNextGame();
+      case 'endRound':
+        return g.endRound('host');
+      case 'pause':
+        return g.setPaused(!!cmd.paused);
+      case 'markCorrect':
+        return typeof cmd.fieldId === 'string' ? g.markCorrect(cmd.fieldId) : 'Ungültiges Feld.';
+      case 'markWrong':
+        return g.markWrong(cmd.note);
+      case 'skipTurn':
+        return g.skipTurn();
+      case 'setTurn':
+        return g.setTurn(String(cmd.playerId));
+      case 'undo':
+        return g.undo();
+      case 'countdownStart':
+        return g.countdownStart();
+      case 'countdownStop':
+        return g.countdownStop();
+      case 'countdownReset':
+        return g.countdownReset();
+      case 'adjustHearts':
+        return g.adjustHearts(String(cmd.playerId), cmd.delta);
+      case 'adjustPoints':
+        return g.adjustPoints(String(cmd.playerId), cmd.delta);
+      case 'setPoints':
+        return g.setPoints(String(cmd.playerId), cmd.points);
+      case 'setEliminated':
+        return g.setEliminated(String(cmd.playerId), !!cmd.eliminated);
+      case 'movePlayer':
+        return g.movePlayer(String(cmd.playerId), cmd.direction);
+      case 'shuffleOrder':
+        return g.shuffleOrder();
+      case 'kickPlayer': {
+        const p = g.getPlayer(String(cmd.playerId));
+        if (!p) return 'Spieler nicht gefunden.';
+        s.bannedTokens.add(p.token);
+        const err = g.removePlayer(p.id);
+        if (err) return err;
+        for (const [, sock] of io.of('/').sockets) {
+          const sd = (sock as Sock).data;
+          if (sd?.code === g.code && sd.playerId === p.id) {
+            sock.emit('kicked');
+            sock.disconnect(true);
+          }
+        }
+        return null;
+      }
+      case 'resetSession':
+        g.resetSession();
+        return null;
+      case 'showFinal':
+        return g.showFinal();
+      default:
+        return 'Unbekannter Befehl.';
+    }
+  }
+
+  // ---------- Aufräumen ----------
+  const cleanup = setInterval(() => {
+    createLimiter.prune();
+    joinLimiter.prune();
+    authFailLimiter.prune();
+    const now = Date.now();
+    for (const [code, s] of sessions) {
+      const anyone = io.sockets.adapter.rooms.get(room(code))?.size ?? 0;
+      if (anyone === 0 && now - s.lastActivity > SESSION_TTL_MS) {
+        if (s.countdownTimer) clearTimeout(s.countdownTimer);
+        sessions.delete(code);
+      } else if (anyone > 0) s.lastActivity = now;
+    }
+  }, 60_000);
+
+  return {
+    http,
+    io,
+    sessions,
+    close: () =>
+      new Promise<void>((resolve) => {
+        clearInterval(cleanup);
+        for (const s of sessions.values()) if (s.countdownTimer) clearTimeout(s.countdownTimer);
+        io.close();
+        http.close(() => resolve());
+      }),
+  };
+}
