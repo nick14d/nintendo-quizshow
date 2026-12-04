@@ -1,0 +1,1218 @@
+{
+  "mk8dx/baby-daisy": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Baby_Daisy_Icon.png",
+    "image": "https://mario.wiki.gallery/images/9/9a/MK8DX_Baby_Daisy_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/baby-luigi": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Baby_Luigi_Icon.png",
+    "image": "https://mario.wiki.gallery/images/7/75/MK8DX_Baby_Luigi_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/baby-mario": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Baby_Mario_Icon.png",
+    "image": "https://mario.wiki.gallery/images/5/51/MK8DX_Baby_Mario_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/baby-peach": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Baby_Peach_Icon.png",
+    "image": "https://mario.wiki.gallery/images/9/9c/MK8DX_Baby_Peach_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/baby-rosalina": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Baby_Rosalina_Icon.png",
+    "image": "https://mario.wiki.gallery/images/f/f7/MK8DX_Baby_Rosalina_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/birdo": {
+    "file": "https://www.mariowiki.com/File:MK8D_Birdo_Icon.png",
+    "image": "https://mario.wiki.gallery/images/f/f6/MK8D_Birdo_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/bowser": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Bowser_Icon.png",
+    "image": "https://mario.wiki.gallery/images/d/d9/MK8DX_Bowser_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/bowser-jr": {
+    "file": "https://www.mariowiki.com/File:MK8_Bowser_Jr_Icon.png",
+    "image": "https://mario.wiki.gallery/images/2/26/MK8_Bowser_Jr_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/cat-peach": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Cat_Peach_Icon.png",
+    "image": "https://mario.wiki.gallery/images/f/fc/MK8DX_Cat_Peach_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/daisy": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Daisy_Icon.png",
+    "image": "https://mario.wiki.gallery/images/6/6e/MK8DX_Daisy_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/diddy-kong": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Diddy_Kong_Icon.png",
+    "image": "https://mario.wiki.gallery/images/8/82/MK8DX_Diddy_Kong_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/donkey-kong": {
+    "file": "https://www.mariowiki.com/File:MK8DX_DK_Icon.png",
+    "image": "https://mario.wiki.gallery/images/9/9b/MK8DX_DK_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/dry-bones": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Dry_Bones_Icon.png",
+    "image": "https://mario.wiki.gallery/images/3/3f/MK8DX_Dry_Bones_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/dry-bowser": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Dry_Bowser_Icon.png",
+    "image": "https://mario.wiki.gallery/images/3/38/MK8DX_Dry_Bowser_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/funky-kong": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Funky_Kong_Icon.png",
+    "image": "https://mario.wiki.gallery/images/4/4a/MK8DX_Funky_Kong_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/iggy": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Iggy_Icon.png",
+    "image": "https://mario.wiki.gallery/images/d/d7/MK8DX_Iggy_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/inkling-boy": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Male_Inkling_Icon.png",
+    "image": "https://mario.wiki.gallery/images/3/3c/MK8DX_Male_Inkling_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/inkling-girl": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Female_Inkling_Icon.png",
+    "image": "https://mario.wiki.gallery/images/b/b9/MK8DX_Female_Inkling_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/isabelle": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Isabelle_Icon.png",
+    "image": "https://mario.wiki.gallery/images/5/59/MK8DX_Isabelle_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/kamek": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Kamek_Icon.png",
+    "image": "https://mario.wiki.gallery/images/0/00/MK8DX_Kamek_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/king-boo": {
+    "file": "https://www.mariowiki.com/File:MK8DX_King_Boo_Icon.png",
+    "image": "https://mario.wiki.gallery/images/1/1d/MK8DX_King_Boo_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/koopa-troopa": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Koopa_Troopa_Icon.png",
+    "image": "https://mario.wiki.gallery/images/2/24/MK8DX_Koopa_Troopa_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/lakitu": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Lakitu_Icon.png",
+    "image": "https://mario.wiki.gallery/images/6/6f/MK8DX_Lakitu_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/larry": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Larry_Icon.png",
+    "image": "https://mario.wiki.gallery/images/6/65/MK8DX_Larry_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/lemmy": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Lemmy_Icon.png",
+    "image": "https://mario.wiki.gallery/images/4/4f/MK8DX_Lemmy_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/link": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Link_Icon.png",
+    "image": "https://mario.wiki.gallery/images/c/ce/MK8DX_Link_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/ludwig": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Ludwig_Icon.png",
+    "image": "https://mario.wiki.gallery/images/7/7c/MK8DX_Ludwig_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/luigi": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Luigi_Icon.png",
+    "image": "https://mario.wiki.gallery/images/6/69/MK8DX_Luigi_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/mario": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Mario_Icon.png",
+    "image": "https://mario.wiki.gallery/images/4/4f/MK8DX_Mario_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/metal-mario": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Metal_Mario_Icon.png",
+    "image": "https://mario.wiki.gallery/images/e/eb/MK8DX_Metal_Mario_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/mii": {
+    "file": "https://www.mariowiki.com/File:Mii_MK8.png",
+    "image": "https://mario.wiki.gallery/images/b/bb/Mii_MK8.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/morton": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Morton_Icon.png",
+    "image": "https://mario.wiki.gallery/images/4/47/MK8DX_Morton_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/pauline": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Pauline_Icon.png",
+    "image": "https://mario.wiki.gallery/images/d/dd/MK8DX_Pauline_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/peach": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Peach_Icon.png",
+    "image": "https://mario.wiki.gallery/images/1/1f/MK8DX_Peach_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/peachette": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Peachette_Icon.png",
+    "image": "https://mario.wiki.gallery/images/f/fd/MK8DX_Peachette_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/petey-piranha": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Petey_Piranha_Icon.png",
+    "image": "https://mario.wiki.gallery/images/8/86/MK8DX_Petey_Piranha_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/pink-gold-peach": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Pink_Gold_Peach_Icon.png",
+    "image": "https://mario.wiki.gallery/images/2/2b/MK8DX_Pink_Gold_Peach_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/rosalina": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Rosalina_Icon.png",
+    "image": "https://mario.wiki.gallery/images/4/4b/MK8DX_Rosalina_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/roy": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Roy_Icon.png",
+    "image": "https://mario.wiki.gallery/images/3/36/MK8DX_Roy_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/shy-guy": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Shy_Guy_Icon.png",
+    "image": "https://mario.wiki.gallery/images/4/43/MK8DX_Shy_Guy_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/tanooki-mario": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Tanooki_Mario_Icon.png",
+    "image": "https://mario.wiki.gallery/images/f/f7/MK8DX_Tanooki_Mario_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/toad": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Toad_Icon.png",
+    "image": "https://mario.wiki.gallery/images/8/89/MK8DX_Toad_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/toadette": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Toadette_Icon.png",
+    "image": "https://mario.wiki.gallery/images/8/8c/MK8DX_Toadette_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/villager-female": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Female_Villager_Icon.png",
+    "image": "https://mario.wiki.gallery/images/0/00/MK8DX_Female_Villager_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/villager-male": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Male_Villager_Icon.png",
+    "image": "https://mario.wiki.gallery/images/d/d9/MK8DX_Male_Villager_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/waluigi": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Waluigi_Icon.png",
+    "image": "https://mario.wiki.gallery/images/5/51/MK8DX_Waluigi_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/wario": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Wario_Icon.png",
+    "image": "https://mario.wiki.gallery/images/c/cd/MK8DX_Wario_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/wendy": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Wendy_Icon.png",
+    "image": "https://mario.wiki.gallery/images/2/2c/MK8DX_Wendy_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/wiggler": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Wiggler_Icon.png",
+    "image": "https://mario.wiki.gallery/images/7/7e/MK8DX_Wiggler_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mk8dx/yoshi": {
+    "file": "https://www.mariowiki.com/File:MK8DX_Yoshi_Icon.png",
+    "image": "https://mario.wiki.gallery/images/3/38/MK8DX_Yoshi_Icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/baby-daisy": {
+    "file": "https://www.mariowiki.com/File:Babydaisymkworld.png",
+    "image": "https://mario.wiki.gallery/images/d/d5/Babydaisymkworld.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/baby-luigi": {
+    "file": "https://www.mariowiki.com/File:Babyluigimkworld.png",
+    "image": "https://mario.wiki.gallery/images/a/af/Babyluigimkworld.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/baby-mario": {
+    "file": "https://www.mariowiki.com/File:Babymariomkworld.png",
+    "image": "https://mario.wiki.gallery/images/0/0b/Babymariomkworld.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/baby-peach": {
+    "file": "https://www.mariowiki.com/File:Babypeachmkworld.png",
+    "image": "https://mario.wiki.gallery/images/8/82/Babypeachmkworld.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/baby-rosalina": {
+    "file": "https://www.mariowiki.com/File:Babyrosalinamkworld.png",
+    "image": "https://mario.wiki.gallery/images/a/aa/Babyrosalinamkworld.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/birdo": {
+    "file": "https://www.mariowiki.com/File:Birdomkworld.png",
+    "image": "https://mario.wiki.gallery/images/1/12/Birdomkworld.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/bowser": {
+    "file": "https://www.mariowiki.com/File:BowserMKworld.png",
+    "image": "https://mario.wiki.gallery/images/a/af/BowserMKworld.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/bowser-jr": {
+    "file": "https://www.mariowiki.com/File:Bowserjrmkworld.png",
+    "image": "https://mario.wiki.gallery/images/7/79/Bowserjrmkworld.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/cataquack": {
+    "file": "https://www.mariowiki.com/File:Cataquackmkworld.png",
+    "image": "https://mario.wiki.gallery/images/6/6b/Cataquackmkworld.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/chargin-chuck": {
+    "file": "https://www.mariowiki.com/File:Chargin%27_Chuck_MKWorld_Select.png",
+    "image": "https://mario.wiki.gallery/images/2/21/Chargin%27_Chuck_MKWorld_Select.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/cheep-cheep": {
+    "file": "https://www.mariowiki.com/File:Mario_Kart_World_Cheep_Cheep.png",
+    "image": "https://mario.wiki.gallery/images/2/29/Mario_Kart_World_Cheep_Cheep.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/coin-coffer": {
+    "file": "https://www.mariowiki.com/File:Coin_Coffer_MKWorld_Select.png",
+    "image": "https://mario.wiki.gallery/images/2/2c/Coin_Coffer_MKWorld_Select.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/conkdor": {
+    "file": "https://www.mariowiki.com/File:MKWorld_Conkdor_icon.png",
+    "image": "https://mario.wiki.gallery/images/2/22/MKWorld_Conkdor_icon.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/cow": {
+    "file": "https://www.mariowiki.com/File:Cow_MKWorld_Select.png",
+    "image": "https://mario.wiki.gallery/images/f/f4/Cow_MKWorld_Select.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/daisy": {
+    "file": "https://www.mariowiki.com/File:DaisyMKworld.png",
+    "image": "https://mario.wiki.gallery/images/c/cc/DaisyMKworld.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/dolphin": {
+    "file": "https://www.mariowiki.com/File:Dolphin_MKWorld_Select.png",
+    "image": "https://mario.wiki.gallery/images/6/69/Dolphin_MKWorld_Select.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/donkey-kong": {
+    "file": "https://www.mariowiki.com/File:Dkmkworld.png",
+    "image": "https://mario.wiki.gallery/images/3/31/Dkmkworld.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/dry-bones": {
+    "file": "https://www.mariowiki.com/File:MK_NS2_Dry_Bones.png",
+    "image": "https://mario.wiki.gallery/images/d/d3/MK_NS2_Dry_Bones.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/fish-bone": {
+    "file": "https://www.mariowiki.com/File:MKWorld_Fishbone_Select.png",
+    "image": "https://mario.wiki.gallery/images/4/4a/MKWorld_Fishbone_Select.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/goomba": {
+    "file": "https://www.mariowiki.com/File:MKworld_Goomba.png",
+    "image": "https://mario.wiki.gallery/images/a/a6/MKworld_Goomba.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/hammer-bro": {
+    "file": "https://www.mariowiki.com/File:Hammerbromkworld.png",
+    "image": "https://mario.wiki.gallery/images/8/8a/Hammerbromkworld.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/king-boo": {
+    "file": "https://www.mariowiki.com/File:Kingboomkworld.png",
+    "image": "https://mario.wiki.gallery/images/8/80/Kingboomkworld.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/koopa-troopa": {
+    "file": "https://www.mariowiki.com/File:KoopaMKworld.png",
+    "image": "https://mario.wiki.gallery/images/4/4e/KoopaMKworld.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/lakitu": {
+    "file": "https://www.mariowiki.com/File:Lakitumkworld.png",
+    "image": "https://mario.wiki.gallery/images/2/23/Lakitumkworld.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/luigi": {
+    "file": "https://www.mariowiki.com/File:LuigiMKworld.png",
+    "image": "https://mario.wiki.gallery/images/b/b5/LuigiMKworld.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/mario": {
+    "file": "https://www.mariowiki.com/File:MarioMKworld.png",
+    "image": "https://mario.wiki.gallery/images/5/51/MarioMKworld.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/monty-mole": {
+    "file": "https://www.mariowiki.com/File:Montymolemkworld.png",
+    "image": "https://mario.wiki.gallery/images/9/95/Montymolemkworld.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/nabbit": {
+    "file": "https://www.mariowiki.com/File:Nabbitmkworld.png",
+    "image": "https://mario.wiki.gallery/images/4/4d/Nabbitmkworld.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/para-biddybud": {
+    "file": "https://www.mariowiki.com/File:Bbmkworld.png",
+    "image": "https://mario.wiki.gallery/images/9/90/Bbmkworld.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/pauline": {
+    "file": "https://www.mariowiki.com/File:PaulineMKworld.png",
+    "image": "https://mario.wiki.gallery/images/d/d7/PaulineMKworld.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/peach": {
+    "file": "https://www.mariowiki.com/File:PeachMKworld.png",
+    "image": "https://mario.wiki.gallery/images/a/a1/PeachMKworld.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/peepa": {
+    "file": "https://www.mariowiki.com/File:Peepa_MKWorld_Select.png",
+    "image": "https://mario.wiki.gallery/images/4/42/Peepa_MKWorld_Select.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/penguin": {
+    "file": "https://www.mariowiki.com/File:PenguinSelect.png",
+    "image": "https://mario.wiki.gallery/images/9/90/PenguinSelect.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/pianta": {
+    "file": "https://www.mariowiki.com/File:Mario_Kart_World_Pianta.png",
+    "image": "https://mario.wiki.gallery/images/2/2f/Mario_Kart_World_Pianta.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/piranha-plant": {
+    "file": "https://www.mariowiki.com/File:MKWorld_Piranha_Plant_Racer.png",
+    "image": "https://mario.wiki.gallery/images/b/b1/MKWorld_Piranha_Plant_Racer.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/pokey": {
+    "file": "https://www.mariowiki.com/File:Pokey_MKWorld_Select.png",
+    "image": "https://mario.wiki.gallery/images/f/fc/Pokey_MKWorld_Select.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/rocky-wrench": {
+    "file": "https://www.mariowiki.com/File:Mario_Kart_World_Rocky_Wrench.png",
+    "image": "https://mario.wiki.gallery/images/e/e9/Mario_Kart_World_Rocky_Wrench.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/rosalina": {
+    "file": "https://www.mariowiki.com/File:RosalinaMKworld.png",
+    "image": "https://mario.wiki.gallery/images/0/06/RosalinaMKworld.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/shy-guy": {
+    "file": "https://www.mariowiki.com/File:Shyguymkworld.png",
+    "image": "https://mario.wiki.gallery/images/e/ea/Shyguymkworld.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/sidestepper": {
+    "file": "https://www.mariowiki.com/File:Mario_Kart_World_Sidestepper.png",
+    "image": "https://mario.wiki.gallery/images/3/33/Mario_Kart_World_Sidestepper.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/snowman": {
+    "file": "https://www.mariowiki.com/File:SnowmanSelect.png",
+    "image": "https://mario.wiki.gallery/images/8/8e/SnowmanSelect.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/spike": {
+    "file": "https://www.mariowiki.com/File:Spikemkworld.png",
+    "image": "https://mario.wiki.gallery/images/4/4d/Spikemkworld.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/stingby": {
+    "file": "https://www.mariowiki.com/File:Stingby_MKWorld_Select.png",
+    "image": "https://mario.wiki.gallery/images/5/50/Stingby_MKWorld_Select.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/swoop": {
+    "file": "https://www.mariowiki.com/File:Swoop_MKWorld_Select.png",
+    "image": "https://mario.wiki.gallery/images/2/27/Swoop_MKWorld_Select.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/toad": {
+    "file": "https://www.mariowiki.com/File:ToadMKworld.png",
+    "image": "https://mario.wiki.gallery/images/8/81/ToadMKworld.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/toadette": {
+    "file": "https://www.mariowiki.com/File:Toadettemkworld.png",
+    "image": "https://mario.wiki.gallery/images/6/6f/Toadettemkworld.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/waluigi": {
+    "file": "https://www.mariowiki.com/File:WaluigiMKworld.png",
+    "image": "https://mario.wiki.gallery/images/5/52/WaluigiMKworld.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/wario": {
+    "file": "https://www.mariowiki.com/File:WarioMKworld.png",
+    "image": "https://mario.wiki.gallery/images/3/3d/WarioMKworld.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/wiggler": {
+    "file": "https://www.mariowiki.com/File:MKWorld_Wiggler.png",
+    "image": "https://mario.wiki.gallery/images/9/93/MKWorld_Wiggler.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "mkworld/yoshi": {
+    "file": "https://www.mariowiki.com/File:YoshiMKworld.png",
+    "image": "https://mario.wiki.gallery/images/c/c9/YoshiMKworld.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/1-up-mushroom": {
+    "file": "https://www.mariowiki.com/File:PN_2024_1-Up_Mushroom_Artwork.png",
+    "image": "https://mario.wiki.gallery/images/4/4a/PN_2024_1-Up_Mushroom_Artwork.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/banana": {
+    "file": "https://www.mariowiki.com/File:BananaMK8.png",
+    "image": "https://mario.wiki.gallery/images/3/39/BananaMK8.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/bee-mushroom": {
+    "file": "https://www.mariowiki.com/File:SMG%2BSMG2BeeMushroom.png",
+    "image": "https://mario.wiki.gallery/images/e/eb/SMG%2BSMG2BeeMushroom.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/blooper": {
+    "file": "https://www.mariowiki.com/File:BlooperMK8.png",
+    "image": "https://mario.wiki.gallery/images/4/49/BlooperMK8.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/blue-shell-nsmb": {
+    "file": "https://www.mariowiki.com/File:ShellNSMB.png",
+    "image": "https://mario.wiki.gallery/images/1/1b/ShellNSMB.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/bob-omb": {
+    "file": "https://www.mariowiki.com/File:Bob-ombMK8.png",
+    "image": "https://mario.wiki.gallery/images/1/16/Bob-ombMK8.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/boo-mushroom": {
+    "file": "https://www.mariowiki.com/File:SMG%2BSMG2BooMushroom.png",
+    "image": "https://mario.wiki.gallery/images/9/92/SMG%2BSMG2BooMushroom.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/boomerang-flower": {
+    "file": "https://www.mariowiki.com/File:SM3DW_Boomerang_Flower_Artwork.png",
+    "image": "https://mario.wiki.gallery/images/9/9c/SM3DW_Boomerang_Flower_Artwork.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/bubble-flower": {
+    "file": "https://www.mariowiki.com/File:SMBW_Bubble_Flower.png",
+    "image": "https://mario.wiki.gallery/images/5/54/SMBW_Bubble_Flower.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/bullet-bill": {
+    "file": "https://www.mariowiki.com/File:BulletBillMK8.png",
+    "image": "https://mario.wiki.gallery/images/c/cd/BulletBillMK8.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/cape-feather": {
+    "file": "https://www.mariowiki.com/File:MK8_Deluxe_Art_-_Cape_Feather.png",
+    "image": "https://mario.wiki.gallery/images/b/bf/MK8_Deluxe_Art_-_Cape_Feather.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/cloud-flower": {
+    "file": "https://www.mariowiki.com/File:SMG%2BSMG2CloudFlower.png",
+    "image": "https://mario.wiki.gallery/images/5/57/SMG%2BSMG2CloudFlower.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/coin": {
+    "file": "https://www.mariowiki.com/File:NSMBU_Coin_Artwork.png",
+    "image": "https://mario.wiki.gallery/images/2/22/NSMBU_Coin_Artwork.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/double-cherry": {
+    "file": "https://www.mariowiki.com/File:Double_Cherry_Artwork_-_Super_Mario_3D_World.png",
+    "image": "https://mario.wiki.gallery/images/5/59/Double_Cherry_Artwork_-_Super_Mario_3D_World.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/drill-mushroom": {
+    "file": "https://www.mariowiki.com/File:SMBW_Drill_Mushroom.png",
+    "image": "https://mario.wiki.gallery/images/a/a1/SMBW_Drill_Mushroom.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/elephant-fruit": {
+    "file": "https://www.mariowiki.com/File:SMBW_Elephant_Fruit.png",
+    "image": "https://mario.wiki.gallery/images/0/0a/SMBW_Elephant_Fruit.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/fire-flower": {
+    "file": "https://www.mariowiki.com/File:NSMBU_Fire_Flower_Artwork.png",
+    "image": "https://mario.wiki.gallery/images/8/83/NSMBU_Fire_Flower_Artwork.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/gold-flower": {
+    "file": "https://www.mariowiki.com/File:GoldFlower.png",
+    "image": "https://mario.wiki.gallery/images/2/2a/GoldFlower.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/golden-mushroom": {
+    "file": "https://www.mariowiki.com/File:GoldenMushroomMK8.png",
+    "image": "https://mario.wiki.gallery/images/a/a4/GoldenMushroomMK8.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/goombas-shoe": {
+    "file": "https://www.mariowiki.com/File:Goomba%27s_Shoe_artwork.png",
+    "image": "https://mario.wiki.gallery/images/3/39/Goomba%27s_Shoe_artwork.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/green-shell": {
+    "file": "https://www.mariowiki.com/File:GreenShellMK8.png",
+    "image": "https://mario.wiki.gallery/images/b/b2/GreenShellMK8.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/ice-flower": {
+    "file": "https://www.mariowiki.com/File:New_Super_Mario_Bros._U_Deluxe_Ice_Flower.png",
+    "image": "https://mario.wiki.gallery/images/d/d0/New_Super_Mario_Bros._U_Deluxe_Ice_Flower.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/life-mushroom": {
+    "file": "https://www.mariowiki.com/File:SMG%2BSMG2LifeMushroom.png",
+    "image": "https://mario.wiki.gallery/images/1/1d/SMG%2BSMG2LifeMushroom.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/lightning": {
+    "file": "https://www.mariowiki.com/File:LightningBoltMK8.png",
+    "image": "https://mario.wiki.gallery/images/a/ad/LightningBoltMK8.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/lucky-bell": {
+    "file": "https://www.mariowiki.com/File:Lucky_Bell.png",
+    "image": "https://mario.wiki.gallery/images/9/99/Lucky_Bell.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/mega-mushroom": {
+    "file": "https://www.mariowiki.com/File:Mega_Mushroom_-_MTUS.png",
+    "image": "https://mario.wiki.gallery/images/e/e0/Mega_Mushroom_-_MTUS.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/metal-cap": {
+    "file": "https://www.mariowiki.com/File:SMO_Metal_Mario_Cap.png",
+    "image": "https://mario.wiki.gallery/images/0/00/SMO_Metal_Mario_Cap.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/mini-mushroom": {
+    "file": "https://www.mariowiki.com/File:NSMBU_Mini_Mushroom_Artwork.png",
+    "image": "https://mario.wiki.gallery/images/a/a2/NSMBU_Mini_Mushroom_Artwork.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/p-acorn": {
+    "file": "https://www.mariowiki.com/File:New_Super_Mario_Bros._U_Deluxe_P-Acorn.png",
+    "image": "https://mario.wiki.gallery/images/e/e0/New_Super_Mario_Bros._U_Deluxe_P-Acorn.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/p-switch": {
+    "file": "https://www.mariowiki.com/File:P-Switch_NSMB2.png",
+    "image": "https://mario.wiki.gallery/images/6/6d/P-Switch_NSMB2.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/p-wing": {
+    "file": "https://www.mariowiki.com/File:SM3DL_P-Wing.png",
+    "image": "https://mario.wiki.gallery/images/d/de/SM3DL_P-Wing.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/penguin-suit": {
+    "file": "https://www.mariowiki.com/File:Penguinsuit.png",
+    "image": "https://mario.wiki.gallery/images/e/e8/Penguinsuit.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/poison-mushroom": {
+    "file": "https://www.mariowiki.com/File:SMP_Poison_Mushroom.png",
+    "image": "https://mario.wiki.gallery/images/d/d4/SMP_Poison_Mushroom.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/pow-block": {
+    "file": "https://www.mariowiki.com/File:NSMBW_POW_Block_Artwork.png",
+    "image": "https://mario.wiki.gallery/images/2/28/NSMBW_POW_Block_Artwork.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/power-moon": {
+    "file": "https://www.mariowiki.com/File:SMO_Power_Moon_Yellow.png",
+    "image": "https://mario.wiki.gallery/images/7/73/SMO_Power_Moon_Yellow.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/power-star": {
+    "file": "https://www.mariowiki.com/File:Captain_toad_powerstar.png",
+    "image": "https://mario.wiki.gallery/images/d/d6/Captain_toad_powerstar.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/propeller-mushroom": {
+    "file": "https://www.mariowiki.com/File:NSMBW_Propeller_Mushroom_Artwork.png",
+    "image": "https://mario.wiki.gallery/images/c/ce/NSMBW_Propeller_Mushroom_Artwork.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/rainbow-star": {
+    "file": "https://www.mariowiki.com/File:SMG%2BSMG2RainbowStar.png",
+    "image": "https://mario.wiki.gallery/images/1/14/SMG%2BSMG2RainbowStar.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/red-shell": {
+    "file": "https://www.mariowiki.com/File:RedShellMK8.png",
+    "image": "https://mario.wiki.gallery/images/9/95/RedShellMK8.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/red-star": {
+    "file": "https://www.mariowiki.com/File:SMG_Asset_Model_Red_Star.png",
+    "image": "https://mario.wiki.gallery/images/1/1a/SMG_Asset_Model_Red_Star.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/rock-mushroom": {
+    "file": "https://www.mariowiki.com/File:SMG%2BSMG2RockMushroom.png",
+    "image": "https://mario.wiki.gallery/images/3/3a/SMG%2BSMG2RockMushroom.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/spin-drill": {
+    "file": "https://www.mariowiki.com/File:SpinDrill.png",
+    "image": "https://mario.wiki.gallery/images/9/9e/SpinDrill.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/spiny-shell": {
+    "file": "https://www.mariowiki.com/File:SpinyShellMK8.png",
+    "image": "https://mario.wiki.gallery/images/1/10/SpinyShellMK8.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/spring-mushroom": {
+    "file": "https://www.mariowiki.com/File:SMG%2BSMG2SpringMushroom.png",
+    "image": "https://mario.wiki.gallery/images/6/6e/SMG%2BSMG2SpringMushroom.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/super-acorn": {
+    "file": "https://www.mariowiki.com/File:New_Super_Mario_Bros._U_Deluxe_Super_Acorn.png",
+    "image": "https://mario.wiki.gallery/images/d/d2/New_Super_Mario_Bros._U_Deluxe_Super_Acorn.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/super-bell": {
+    "file": "https://www.mariowiki.com/File:Super_Bell_Artwork_-_Super_Mario_3D_World.png",
+    "image": "https://mario.wiki.gallery/images/3/3e/Super_Bell_Artwork_-_Super_Mario_3D_World.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/super-crown": {
+    "file": "https://www.mariowiki.com/File:SuperCrownNSMBUDeluxe.png",
+    "image": "https://mario.wiki.gallery/images/6/67/SuperCrownNSMBUDeluxe.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/super-horn": {
+    "file": "https://www.mariowiki.com/File:SuperHornMK8.png",
+    "image": "https://mario.wiki.gallery/images/9/95/SuperHornMK8.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/super-leaf": {
+    "file": "https://www.mariowiki.com/File:Super_Leaf_Artwork_-_Super_Mario_3D_World.png",
+    "image": "https://mario.wiki.gallery/images/c/cd/Super_Leaf_Artwork_-_Super_Mario_3D_World.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/super-mushroom": {
+    "file": "https://www.mariowiki.com/File:NSMBW_Super_Mushroom_Artwork.png",
+    "image": "https://mario.wiki.gallery/images/a/a6/NSMBW_Super_Mushroom_Artwork.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/super-star": {
+    "file": "https://www.mariowiki.com/File:NSMBU_Super_Star_Artwork.png",
+    "image": "https://mario.wiki.gallery/images/6/6a/NSMBU_Super_Star_Artwork.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/superball-flower": {
+    "file": "https://www.mariowiki.com/File:SML_Superball_Flower_Artwork.png",
+    "image": "https://mario.wiki.gallery/images/3/3e/SML_Superball_Flower_Artwork.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/tanooki-suit": {
+    "file": "https://www.mariowiki.com/File:Tanooki_Mario_SMB3_art.png",
+    "image": "https://mario.wiki.gallery/images/8/88/Tanooki_Mario_SMB3_art.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/vanish-cap": {
+    "file": "https://www.mariowiki.com/File:SM64_Vanish_Cap.png",
+    "image": "https://mario.wiki.gallery/images/f/fd/SM64_Vanish_Cap.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/wing-cap": {
+    "file": "https://www.mariowiki.com/File:WingCap_SM64.png",
+    "image": "https://mario.wiki.gallery/images/9/9b/WingCap_SM64.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "powerups/wonder-flower": {
+    "file": "https://www.mariowiki.com/File:SMBW_Wonder_Flower.png",
+    "image": "https://mario.wiki.gallery/images/c/c9/SMBW_Wonder_Flower.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "smash/banjo-and-kazooie": {
+    "file": "https://www.ssbwiki.com/File:Banjo_%26_Kazooie_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/9/97/Banjo_%26_Kazooie_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/bayonetta": {
+    "file": "https://www.ssbwiki.com/File:Bayonetta_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/7/7c/Bayonetta_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/bowser": {
+    "file": "https://www.ssbwiki.com/File:Bowser_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/4/49/Bowser_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/bowser-jr": {
+    "file": "https://www.ssbwiki.com/File:Bowser_Jr._SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/2/2b/Bowser_Jr._SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/byleth": {
+    "file": "https://www.ssbwiki.com/File:Byleth_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/3/3d/Byleth_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/captain-falcon": {
+    "file": "https://www.ssbwiki.com/File:Captain_Falcon_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/d/da/Captain_Falcon_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/chrom": {
+    "file": "https://www.ssbwiki.com/File:Chrom_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/5/57/Chrom_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/cloud": {
+    "file": "https://www.ssbwiki.com/File:Cloud_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/b/b3/Cloud_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/corrin": {
+    "file": "https://www.ssbwiki.com/File:Corrin_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/c/c4/Corrin_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/daisy": {
+    "file": "https://www.ssbwiki.com/File:Daisy_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/2/21/Daisy_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/dark-pit": {
+    "file": "https://www.ssbwiki.com/File:Dark_Pit_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/0/09/Dark_Pit_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/dark-samus": {
+    "file": "https://www.ssbwiki.com/File:Dark_Samus_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/a/a6/Dark_Samus_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/diddy-kong": {
+    "file": "https://www.ssbwiki.com/File:Diddy_Kong_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/a/a7/Diddy_Kong_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/donkey-kong": {
+    "file": "https://www.ssbwiki.com/File:Donkey_Kong_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/c/c9/Donkey_Kong_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/dr-mario": {
+    "file": "https://www.ssbwiki.com/File:Dr._Mario_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/3/3f/Dr._Mario_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/duck-hunt": {
+    "file": "https://www.ssbwiki.com/File:Duck_Hunt_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/d/d8/Duck_Hunt_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/falco": {
+    "file": "https://www.ssbwiki.com/File:Falco_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/8/80/Falco_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/fox": {
+    "file": "https://www.ssbwiki.com/File:Fox_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/2/2f/Fox_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/ganondorf": {
+    "file": "https://www.ssbwiki.com/File:Ganondorf_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/9/91/Ganondorf_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/greninja": {
+    "file": "https://www.ssbwiki.com/File:Greninja_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/d/da/Greninja_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/hero": {
+    "file": "https://www.ssbwiki.com/File:Hero_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/0/07/Hero_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/ice-climbers": {
+    "file": "https://www.ssbwiki.com/File:Ice_Climbers_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/1/12/Ice_Climbers_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/ike": {
+    "file": "https://www.ssbwiki.com/File:Ike_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/8/86/Ike_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/incineroar": {
+    "file": "https://www.ssbwiki.com/File:Incineroar_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/c/c4/Incineroar_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/inkling": {
+    "file": "https://www.ssbwiki.com/File:Inkling_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/2/2e/Inkling_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/isabelle": {
+    "file": "https://www.ssbwiki.com/File:Isabelle_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/2/2b/Isabelle_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/jigglypuff": {
+    "file": "https://www.ssbwiki.com/File:Jigglypuff_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/6/6a/Jigglypuff_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/joker": {
+    "file": "https://www.ssbwiki.com/File:Joker_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/5/5c/Joker_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/kazuya": {
+    "file": "https://www.ssbwiki.com/File:Kazuya_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/d/d9/Kazuya_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/ken": {
+    "file": "https://www.ssbwiki.com/File:Ken_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/f/f6/Ken_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/king-dedede": {
+    "file": "https://www.ssbwiki.com/File:King_Dedede_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/f/f5/King_Dedede_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/king-k-rool": {
+    "file": "https://www.ssbwiki.com/File:King_K._Rool_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/b/b6/King_K._Rool_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/kirby": {
+    "file": "https://www.ssbwiki.com/File:Kirby_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/0/07/Kirby_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/link": {
+    "file": "https://www.ssbwiki.com/File:Link_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/8/84/Link_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/little-mac": {
+    "file": "https://www.ssbwiki.com/File:Little_Mac_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/5/53/Little_Mac_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/lucario": {
+    "file": "https://www.ssbwiki.com/File:Lucario_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/0/08/Lucario_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/lucas": {
+    "file": "https://www.ssbwiki.com/File:Lucas_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/8/81/Lucas_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/lucina": {
+    "file": "https://www.ssbwiki.com/File:Lucina_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/d/dc/Lucina_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/luigi": {
+    "file": "https://www.ssbwiki.com/File:Luigi_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/b/bb/Luigi_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/mario": {
+    "file": "https://www.ssbwiki.com/File:Mario_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/4/44/Mario_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/marth": {
+    "file": "https://www.ssbwiki.com/File:Marth_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/e/e9/Marth_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/mega-man": {
+    "file": "https://www.ssbwiki.com/File:Mega_Man_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/4/46/Mega_Man_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/meta-knight": {
+    "file": "https://www.ssbwiki.com/File:Meta_Knight_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/0/00/Meta_Knight_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/mewtwo": {
+    "file": "https://www.ssbwiki.com/File:Mewtwo_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/d/de/Mewtwo_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/mii-brawler": {
+    "file": "https://www.ssbwiki.com/File:Mii_Brawler_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/e/e4/Mii_Brawler_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/mii-gunner": {
+    "file": "https://www.ssbwiki.com/File:Mii_Gunner_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/e/e5/Mii_Gunner_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/mii-swordfighter": {
+    "file": "https://www.ssbwiki.com/File:Mii_Swordfighter_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/f/fa/Mii_Swordfighter_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/min-min": {
+    "file": "https://www.ssbwiki.com/File:Min_Min_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/3/35/Min_Min_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/mr-game-and-watch": {
+    "file": "https://www.ssbwiki.com/File:Mr._Game_%26_Watch_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/c/cb/Mr._Game_%26_Watch_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/ness": {
+    "file": "https://www.ssbwiki.com/File:Ness_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/8/82/Ness_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/olimar": {
+    "file": "https://www.ssbwiki.com/File:Olimar_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/b/b3/Olimar_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/pac-man": {
+    "file": "https://www.ssbwiki.com/File:Pac-Man_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/0/03/Pac-Man_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/palutena": {
+    "file": "https://www.ssbwiki.com/File:Palutena_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/6/6b/Palutena_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/peach": {
+    "file": "https://www.ssbwiki.com/File:Peach_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/7/74/Peach_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/pichu": {
+    "file": "https://www.ssbwiki.com/File:Pichu_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/c/c1/Pichu_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/pikachu": {
+    "file": "https://www.ssbwiki.com/File:Pikachu_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/9/93/Pikachu_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/piranha-plant": {
+    "file": "https://www.ssbwiki.com/File:Piranha_Plant_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/f/f0/Piranha_Plant_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/pit": {
+    "file": "https://www.ssbwiki.com/File:Pit_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/3/38/Pit_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/pokemon-trainer": {
+    "file": "https://www.ssbwiki.com/File:Pok%C3%A9mon_Trainer_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/0/0f/Pok%C3%A9mon_Trainer_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/pyra-mythra": {
+    "file": "https://www.ssbwiki.com/File:Pyra_%26_Mythra_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/7/76/Pyra_%26_Mythra_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/richter": {
+    "file": "https://www.ssbwiki.com/File:Richter_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/c/c2/Richter_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/ridley": {
+    "file": "https://www.ssbwiki.com/File:Ridley_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/2/27/Ridley_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/rob": {
+    "file": "https://www.ssbwiki.com/File:R.O.B._SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/6/60/R.O.B._SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/robin": {
+    "file": "https://www.ssbwiki.com/File:Robin_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/8/82/Robin_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/rosalina-and-luma": {
+    "file": "https://www.ssbwiki.com/File:Rosalina_%26_Luma_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/1/16/Rosalina_%26_Luma_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/roy": {
+    "file": "https://www.ssbwiki.com/File:Roy_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/9/9d/Roy_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/ryu": {
+    "file": "https://www.ssbwiki.com/File:Ryu_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/6/61/Ryu_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/samus": {
+    "file": "https://www.ssbwiki.com/File:Samus_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/0/03/Samus_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/sephiroth": {
+    "file": "https://www.ssbwiki.com/File:Sephiroth_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/4/49/Sephiroth_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/sheik": {
+    "file": "https://www.ssbwiki.com/File:Sheik_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/0/00/Sheik_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/shulk": {
+    "file": "https://www.ssbwiki.com/File:Shulk_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/0/0f/Shulk_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/simon": {
+    "file": "https://www.ssbwiki.com/File:Simon_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/9/95/Simon_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/snake": {
+    "file": "https://www.ssbwiki.com/File:Snake_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/0/02/Snake_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/sonic": {
+    "file": "https://www.ssbwiki.com/File:Sonic_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/b/ba/Sonic_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/sora": {
+    "file": "https://www.ssbwiki.com/File:Sora_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/2/2d/Sora_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/steve": {
+    "file": "https://www.ssbwiki.com/File:Steve_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/3/3a/Steve_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/terry": {
+    "file": "https://www.ssbwiki.com/File:Terry_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/f/f5/Terry_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/toon-link": {
+    "file": "https://www.ssbwiki.com/File:Toon_Link_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/5/56/Toon_Link_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/villager": {
+    "file": "https://www.ssbwiki.com/File:Villager_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/a/ac/Villager_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/wario": {
+    "file": "https://www.ssbwiki.com/File:Wario_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/0/04/Wario_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/wii-fit-trainer": {
+    "file": "https://www.ssbwiki.com/File:Wii_Fit_Trainer_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/f/ff/Wii_Fit_Trainer_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/wolf": {
+    "file": "https://www.ssbwiki.com/File:Wolf_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/8/8a/Wolf_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/yoshi": {
+    "file": "https://www.ssbwiki.com/File:Yoshi_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/8/8d/Yoshi_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/young-link": {
+    "file": "https://www.ssbwiki.com/File:Young_Link_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/8/8a/Young_Link_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/zelda": {
+    "file": "https://www.ssbwiki.com/File:Zelda_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/c/c8/Zelda_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "smash/zero-suit-samus": {
+    "file": "https://www.ssbwiki.com/File:Zero_Suit_Samus_SSBU.png",
+    "image": "https://ssb.wiki.gallery/images/f/f0/Zero_Suit_Samus_SSBU.png",
+    "wiki": "SmashWiki"
+  },
+  "missing": [
+    "powerups/carrot",
+    "powerups/frog-suit",
+    "powerups/hammer-suit",
+    "powerups/p-balloon"
+  ]
+}
