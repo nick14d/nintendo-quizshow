@@ -50,7 +50,8 @@ export class MediaMesh {
     socket.on('rtc:peers', this.onPeers);
     void loadIceServers().then((s) => {
       this.iceServers = s;
-      this.syncPeers();
+      // Erst jetzt als empfangsbereit melden – vorher eintreffende Angebote würden verloren gehen.
+      if (!this.destroyed) socket.emit('rtc:ready');
     });
   }
 
@@ -260,6 +261,21 @@ export function useMediaMesh(socket: Socket | null, peerId: string | null, role:
     socket.emit('camera', !!localRef.current);
   }, [socket, peerId, role]);
 
+  // Nach einem Neuladen die Kamera automatisch wieder einschalten, wenn sie vorher an war
+  // und der Browser die Erlaubnis bereits erteilt hat (keine neue Abfrage ohne Nutzeraktion).
+  const camFlag = `lh:cam:${role}`;
+  useEffect(() => {
+    if (!socket || !peerId || role === 'stream' || localRef.current) return;
+    if (sessionStorage.getItem(camFlag) !== '1') return;
+    void navigator.permissions
+      ?.query({ name: 'camera' as PermissionName })
+      .then((p) => {
+        if (p.state === 'granted' && !localRef.current) void startCameraRef.current?.();
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [socket, peerId, role]);
+
   const startCamera = useCallback(async (existing?: MediaStream | null) => {
     setCameraError(null);
     try {
@@ -268,6 +284,7 @@ export function useMediaMesh(socket: Socket | null, peerId: string | null, role:
       setLocalStream(stream);
       meshRef.current?.setLocalStream(stream);
       socket?.emit('camera', true);
+      sessionStorage.setItem(camFlag, '1');
       stream.getVideoTracks()[0]?.addEventListener('ended', () => {
         localRef.current = null;
         setLocalStream(null);
@@ -279,15 +296,18 @@ export function useMediaMesh(socket: Socket | null, peerId: string | null, role:
       setCameraError(typeof e === 'string' ? (e as CameraError) : 'unknown');
       return false;
     }
-  }, [socket]);
+  }, [socket, camFlag]);
+  const startCameraRef = useRef<typeof startCamera | null>(null);
+  startCameraRef.current = startCamera;
 
   const stopCamera = useCallback(() => {
+    sessionStorage.removeItem(camFlag);
     localRef.current?.getTracks().forEach((t) => t.stop());
     localRef.current = null;
     setLocalStream(null);
     meshRef.current?.setLocalStream(null);
     socket?.emit('camera', false);
-  }, [socket]);
+  }, [socket, camFlag]);
 
   useEffect(() => () => localRef.current?.getTracks().forEach((t) => t.stop()), []);
 

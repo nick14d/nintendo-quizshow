@@ -87,7 +87,8 @@
 .last-player { font-size: 16px; font-weight: 700; color: var(--text-2); }
 @keyframes card-in { from { opacity: 0; transform: translateY(6px); } }
 
-.host-cam { position: relative; align-self: center; }
+.host-cam { position: relative; flex: none; }
+.cam-divider { width: 2px; align-self: center; margin-bottom: 46px; background: var(--line-strong); border-radius: 2px; flex: none; }
 .host-tag { position: absolute; top: 10px; left: 10px; background: var(--red); color: #fff; font-weight: 850; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; padding: 3px 10px; border-radius: 6px; }
 
 /* ---------- Felder ---------- */
@@ -103,7 +104,7 @@
   background: #1a2029;
   border: 1px solid #2c3642; box-shadow: inset 0 -4px 0 rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.04);
 }
-.field-q { color: #39434f; line-height: 1; transform: translateY(4%); }
+.field-q { color: #46515e; line-height: 1; transform: translateY(4%); }
 .field-tile.is-used {
   background: #232b35; border: 1px solid #3a4654;
   box-shadow: inset 0 -4px 0 rgba(0,0,0,.3);
@@ -211,3 +212,9 @@
 .rtag.out { background: #3a1716; color: #ff9b94; }
 .rpoints { text-align: right; color: var(--yellow); }
 .hearts { display: flex; gap: 4px; }
+
+.standings { display: flex; flex-direction: column; gap: 6px; margin-top: 22px; }
+.standing-row { display: grid; grid-template-columns: 1fr auto auto; gap: 14px; align-items: baseline; padding: 8px 12px; border-radius: 10px; background: var(--surface-2); font-size: 19px; font-weight: 800; }
+.standing-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.standing-wins { color: var(--text-2); font-size: 16px; }
+.standing-points { color: var(--yellow); font-size: 16px; min-width: 44px; text-align: right; }

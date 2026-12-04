@@ -23,6 +23,8 @@ interface SocketData {
   code: string;
   playerId?: string;
   peerId: string;
+  /** Erst wenn der Client seine WebRTC-Listener registriert hat, wird er anderen als Peer gemeldet. */
+  rtcReady?: boolean;
 }
 
 type Sock = Socket<any, any, any, SocketData>;
@@ -93,7 +95,7 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
     const list: { peerId: string; kind: ClientRole; playerId?: string }[] = [];
     for (const [, sock] of io.of('/').sockets) {
       const d = (sock as Sock).data;
-      if (d?.code === code) list.push({ peerId: d.peerId, kind: d.role, playerId: d.playerId });
+      if (d?.code === code && d.rtcReady) list.push({ peerId: d.peerId, kind: d.role, playerId: d.playerId });
     }
     return list;
   }
@@ -228,7 +230,11 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
     socket.emit('hello', { role: d.role, peerId: d.peerId, playerId: d.playerId ?? null });
     refreshConnections(s);
     broadcast(s);
-    broadcastPeers(d.code);
+
+    socket.on('rtc:ready', () => {
+      d.rtcReady = true;
+      broadcastPeers(d.code);
+    });
 
     socket.on('time', (_: unknown, ack?: (t: number) => void) => {
       if (typeof ack === 'function') ack(Date.now());

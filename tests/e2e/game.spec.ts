@@ -62,8 +62,7 @@ test('kompletter Ablauf: Session, Beitritt, Antworten, Herzen, Countdown, Spielw
   await host.getByTestId('dupe-wrong').click();
   await expect(stream.getByTestId('cam-Ben').locator('.cam-hearts svg')).toHaveCount(2);
   await expect(stream.getByTestId('turn-card')).toContainText('Cem');
-  const benHeartsFull = await host.getByTestId('pm-Ben').locator('.hearts').getAttribute('aria-label');
-  expect(benHeartsFull).toBe('1 von 2 Herzen');
+  await expect(host.getByTestId('pm-Ben').locator('.hearts')).toHaveAttribute('aria-label', '1 von 2 Herzen');
 
   // Cem: Countdown synchron
   await host.getByTestId('countdown-toggle').click();

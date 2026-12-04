@@ -30,7 +30,8 @@ function camTileWidth(n: number) {
 /** Die öffentliche Spieloberfläche (Streamview). Enthält ausschließlich öffentliche Informationen. */
 export function Stage({ state, clockOffset, streams, selfId, localStream }: Props) {
   const n = state.players.length;
-  const { width: tileW, gap: camGap } = camTileWidth(n);
+  // Host-Kamera steht links in der Kamerareihe, abgesetzt von den Teilnehmern.
+  const { width: tileW, gap: camGap } = camTileWidth(n + 1);
   const camRowH = Math.round(tileW * 0.75) + NAME_H;
   const mainW = STAGE_W - PAD * 2 - SIDEBAR_W - GAP;
   const mainH = STAGE_H - PAD * 2 - GAP - camRowH;
@@ -42,8 +43,8 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
   return (
     <StageScaler>
       <div className={`stage-root phase-${state.phase}`} data-testid="stage" data-phase={state.phase}>
-        <aside className="stage-sidebar" style={{ left: PAD, top: PAD, width: SIDEBAR_W, height: STAGE_H - PAD * 3 - camRowH }}>
-          <Sidebar state={state} clockOffset={clockOffset} hostStream={streams.get('host') ?? null} />
+        <aside className="stage-sidebar" style={{ left: PAD, top: PAD, width: SIDEBAR_W, height: mainH }}>
+          <Sidebar state={state} clockOffset={clockOffset} />
         </aside>
 
         <main className="stage-main" style={{ left: PAD + SIDEBAR_W + GAP, top: PAD, width: mainW, height: mainH }}>
@@ -61,6 +62,11 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
         </main>
 
         <footer className="stage-cams" style={{ left: PAD, right: PAD, bottom: PAD, height: camRowH, gap: camGap }}>
+          <div className="host-cam">
+            <CameraTile name={state.hostName} width={tileW} stream={streams.get('host') ?? null} showVideo={state.hostHasCamera} isHost connected={state.hostConnected} />
+            <span className="host-tag">Host</span>
+          </div>
+          <div className="cam-divider" style={{ height: Math.round(tileW * 0.75) * 0.6 }} />
           {state.players.map((p) => (
             <CameraTile
               key={p.id}
@@ -89,7 +95,7 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
   );
 }
 
-function Sidebar({ state, clockOffset, hostStream }: { state: PublicState; clockOffset: number; hostStream: MediaStream | null }) {
+function Sidebar({ state, clockOffset }: { state: PublicState; clockOffset: number }) {
   const round = state.round;
   const turnPlayer = state.players.find((p) => p.id === round?.turnPlayerId);
   const ev = round?.lastEvent ?? null;
@@ -135,6 +141,7 @@ function Sidebar({ state, clockOffset, hostStream }: { state: PublicState; clock
             {state.phase === 'roundResult' && (state.gamesPlayed >= state.totalGames ? 'Alle Spiele gespielt' : 'Spiel beendet')}
             {state.phase === 'final' && 'Gesamtwertung'}
           </span>
+          {state.phase !== 'lobby' && <Standings state={state} />}
           {state.phase === 'lobby' && (
             <span className="status-sub">
               {state.players.length} {state.players.length === 1 ? 'Teilnehmer' : 'Teilnehmer'} · {state.players.filter((p) => p.ready).length} bereit
@@ -143,12 +150,24 @@ function Sidebar({ state, clockOffset, hostStream }: { state: PublicState; clock
         </div>
       )}
 
-      <div className="sidebar-spacer" />
-      <div className="host-cam">
-        <CameraTile name={state.hostName} width={SIDEBAR_W - 40} stream={hostStream} showVideo={state.hostHasCamera} isHost connected={state.hostConnected} />
-        <span className="host-tag">Host</span>
-      </div>
       {ev && <span className="sr-only" aria-live="polite">{ev.type}</span>}
+    </div>
+  );
+}
+
+/** Zwischenstand zwischen den Spielen: Spielsiege (und Punkte, falls eingeblendet). */
+function Standings({ state }: { state: PublicState }) {
+  const rows = [...state.players].sort((a, b) => b.roundWins - a.roundWins || b.points - a.points);
+  return (
+    <div className="standings">
+      <span className="status-label">Zwischenstand</span>
+      {rows.map((p) => (
+        <div key={p.id} className="standing-row">
+          <span className="standing-name">{p.name}</span>
+          <span className="standing-wins">{p.roundWins} {p.roundWins === 1 ? 'Sieg' : 'Siege'}</span>
+          {state.showPoints && <span className="standing-points">{p.points} P</span>}
+        </div>
+      ))}
     </div>
   );
 }
@@ -174,7 +193,7 @@ function CountdownDisplay({ state, clockOffset }: { state: PublicState; clockOff
         ) : (
           <>
             <span className="cd-secs display" data-testid="countdown-secs">{secs}</span>
-            <span className="cd-label">{cd.status === 'paused' ? 'angehalten' : 'Sekunden'}</span>
+            <span className="cd-label">{cd.status === 'paused' ? 'Halt' : 'Sek.'}</span>
           </>
         )}
       </div>
@@ -236,7 +255,13 @@ function ResultMain({ result, state }: { result: RoundResult; state: PublicState
       <div className="result-head">
         <span className="eyebrow">Spiel {result.gameIndex + 1} · {result.categoryTitle}</span>
         <h1 className="result-title">
-          {winners.length === 1 ? `${winners[0].name} gewinnt!` : winners.length > 1 ? `Unentschieden: ${winners.map((w) => w.name).join(' & ')}` : 'Spiel beendet'}
+          {winners.length === 1
+            ? `${winners[0].name} gewinnt!`
+            : winners.length === 2
+              ? `Unentschieden: ${winners[0].name} & ${winners[1].name}`
+              : winners.length > 2
+                ? `Unentschieden zwischen ${winners.length} Spielern`
+                : 'Spiel beendet'}
         </h1>
         <span className="muted result-reason">{reasonText}</span>
       </div>
