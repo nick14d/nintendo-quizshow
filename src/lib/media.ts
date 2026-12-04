@@ -54,14 +54,19 @@ export interface NetworkProbe {
   srflx: boolean;
   relay: boolean;
   turnConfigured: boolean;
+  /** Hostnamen der konfigurierten TURN-Server (ohne Zugangsdaten). */
+  turnHosts: string[];
+  /** Fehler beim Erreichen von STUN/TURN (z. B. 401 = falsche Zugangsdaten, 701 = nicht erreichbar). */
+  candidateErrors: string[];
   error?: string;
 }
 
 /** Prüft, welche Verbindungswege dieser Browser nutzen kann (lokal, über STUN, über TURN-Vermittler). */
 export async function probeNetwork(timeoutMs = 7000): Promise<NetworkProbe> {
   const iceServers = await loadIceServers();
-  const turnConfigured = iceServers.some((s) => [s.urls].flat().some((u) => String(u).startsWith('turn')));
-  const res: NetworkProbe = { host: false, srflx: false, relay: false, turnConfigured };
+  const turnUrls = iceServers.flatMap((s) => [s.urls].flat().map(String)).filter((u) => /^turns?:/.test(u));
+  const turnHosts = [...new Set(turnUrls.map((u) => u.replace(/^turns?:/, '').split('?')[0]))];
+  const res: NetworkProbe = { host: false, srflx: false, relay: false, turnConfigured: turnUrls.length > 0, turnHosts, candidateErrors: [] };
   try {
     const pc = new RTCPeerConnection({ iceServers });
     pc.createDataChannel('probe');
@@ -78,7 +83,12 @@ export async function probeNetwork(timeoutMs = 7000): Promise<NetworkProbe> {
         if (type === 'srflx' || type === 'prflx') res.srflx = true;
         if (type === 'relay') res.relay = true;
       };
-      pc.onicecandidateerror = () => {};
+      pc.onicecandidateerror = (ev) => {
+        const e = ev as RTCPeerConnectionIceErrorEvent;
+        if (!e.url || !/^turns?:/.test(e.url)) return;
+        const msg = `${e.url.replace(/^turns?:/, '')}: ${e.errorCode}${e.errorText ? ` ${e.errorText}` : ''}`;
+        if (!res.candidateErrors.includes(msg)) res.candidateErrors.push(msg);
+      };
       void pc.createOffer().then((o) => pc.setLocalDescription(o));
     });
     pc.close();

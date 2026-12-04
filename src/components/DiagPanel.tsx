@@ -53,8 +53,17 @@ export function DiagPanel({ peers, names, diagnostics, onClose }: Props) {
         <span className={probe?.srflx ? 'good' : probe ? 'bad' : ''}>{ok(probe?.srflx)} öffentlich (STUN)</span>
         <span className={probe?.relay ? 'good' : probe ? 'bad' : ''}>{ok(probe?.relay)} Vermittler (TURN)</span>
       </div>
+      {probe && (
+        <p className="diag-hint muted small" data-testid="diag-turn">
+          Vermittler: {probe.turnHosts.length ? probe.turnHosts.join(', ') : 'keiner eingerichtet'}
+        </p>
+      )}
       {probe && !probe.relay && (
-        <p className="diag-hint">Der Vermittler-Server ist von hier nicht erreichbar. Bei strengen Netzen (DS-Lite, Mobilfunk) kommen Kameras dann nicht an.</p>
+        <p className="diag-hint">
+          Der Vermittler-Server ist von hier nicht erreichbar. Bei strengen Netzen (DS-Lite, Mobilfunk) kommen Kameras dann nicht an.
+          {probe.candidateErrors.length > 0 && <><br />Fehler: {probe.candidateErrors.slice(0, 4).join(' · ')}</>}
+          {probe.error && <><br />{probe.error}</>}
+        </p>
       )}
       <table className="diag-table">
         <thead><tr><th>Mit</th><th>Status</th><th>Weg</th><th>Empfangen</th><th>Bilder</th><th>Gesendet</th></tr></thead>
