@@ -19,7 +19,7 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   webServer: {
-    command: `npm run build && PORT=${PORT} RELAXED_LIMITS=1 NODE_ENV=production npx tsx server/index.ts`,
+    command: `npm run build && npx cross-env PORT=${PORT} RELAXED_LIMITS=1 tsx server/index.ts`,
     url: `http://localhost:${PORT}/api/health`,
     reuseExistingServer: false,
     timeout: 120_000,

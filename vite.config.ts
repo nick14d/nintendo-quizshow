@@ -1,3 +1,4 @@
+/// <reference types="vitest" />
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -11,4 +12,5 @@ export default defineConfig({
     },
   },
   build: { outDir: 'dist', assetsDir: 'static', sourcemap: false },
+  test: { include: ['tests/unit/**/*.test.ts'] },
 });
