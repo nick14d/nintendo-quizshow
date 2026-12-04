@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createSession, joinAs } from './helpers';
+import { createSession, joinAs, openMenu } from './helpers';
 
 async function videoPlaying(page: import('@playwright/test').Page, testId: string) {
   await expect
@@ -27,19 +27,19 @@ test('Kameras werden per WebRTC zwischen Host, Teilnehmern und Streamview übert
   await expect(stream.getByTestId('cam-Ben').locator('.cam-placeholder')).toBeVisible();
 
   // Ben schaltet die Kamera nachträglich ein → kommt bei allen an
-  await ben.page.mouse.move(20, 20);
+  await openMenu(ben.page);
   await ben.page.getByTestId('camera-on').click();
   await videoPlaying(stream, 'cam-Ben');
   await videoPlaying(anna.page, 'cam-Ben');
 
   // Spiegeln: Anna spiegelt ihr Bild für alle
-  await anna.page.mouse.move(30, 30);
+  await openMenu(anna.page);
   await anna.page.getByTestId('mirror-toggle').click();
   await expect(stream.getByTestId('cam-Anna').locator('video')).toHaveClass(/mirrored/);
   await expect(ben.page.getByTestId('cam-Anna').locator('video')).toHaveClass(/mirrored/);
 
   // Verbindungstest zeigt eine aktive Verbindung mit empfangenen Bildern
-  await anna.page.mouse.move(40, 40);
+  await openMenu(anna.page);
   await anna.page.getByTestId('diag-open').click();
   await expect(anna.page.getByTestId('diag-panel')).toContainText('verbunden');
 

@@ -28,3 +28,9 @@ export async function joinAs(browser: Browser, invite: string, name: string, cam
   await page.getByTestId('stage').waitFor();
   return { ctx, page };
 }
+
+/** Öffnet das V-Menü oben rechts (falls noch zu). */
+export async function openMenu(page: Page) {
+  const t = page.getByTestId('menu-toggle');
+  if ((await t.getAttribute('aria-expanded')) !== 'true') await t.click();
+}

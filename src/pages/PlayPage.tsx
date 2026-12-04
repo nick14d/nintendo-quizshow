@@ -17,7 +17,8 @@ export function PlayPage() {
   const conn = useGameConnection(creds ? { role: 'player', code, token: creds.playerToken } : null);
   const media = useMediaMesh(conn.socket, conn.peerId, 'player');
   const adopted = useRef(false);
-  const [barVisible, setBarVisible] = useState(true);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
   const [diagOpen, setDiagOpen] = useState(false);
 
   useEffect(() => {
@@ -27,22 +28,20 @@ export function PlayPage() {
     if (s) void media.startCamera(s);
   }, [conn.peerId, media]);
 
+  // Menü schließt bei Klick außerhalb oder Escape.
   useEffect(() => {
-    let t: ReturnType<typeof setTimeout>;
-    const show = () => {
-      setBarVisible(true);
-      clearTimeout(t);
-      t = setTimeout(() => setBarVisible(false), 3500);
+    if (!menuOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
     };
-    show();
-    window.addEventListener('mousemove', show);
-    window.addEventListener('touchstart', show);
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpen(false);
+    window.addEventListener('pointerdown', onDown);
+    window.addEventListener('keydown', onKey);
     return () => {
-      clearTimeout(t);
-      window.removeEventListener('mousemove', show);
-      window.removeEventListener('touchstart', show);
+      window.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('keydown', onKey);
     };
-  }, []);
+  }, [menuOpen]);
 
   if (!creds) return <Navigate to={`/join/${code}`} replace />;
   if (conn.status === 'kicked') {
@@ -61,7 +60,21 @@ export function PlayPage() {
     <>
       <Stage state={conn.state} clockOffset={conn.clockOffset} streams={media.streams} selfId={conn.playerId} localStream={media.localStream} />
       <ConnectionBanner status={conn.status} />
-      <div className={`self-bar ${barVisible ? 'visible' : ''}`} data-testid="self-bar">
+      <div className={`self-menu ${menuOpen ? 'open' : ''}`} ref={menuRef}>
+      <button
+        type="button"
+        className="self-menu-toggle"
+        aria-expanded={menuOpen}
+        aria-label={menuOpen ? 'Menü schließen' : 'Menü öffnen'}
+        onClick={() => setMenuOpen((v) => !v)}
+        data-testid="menu-toggle"
+      >
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        {conn.state.phase === 'lobby' && me && !me.ready && <span className="self-menu-dot" title="Noch nicht bereit" />}
+      </button>
+      <div className="self-bar" data-testid="self-bar" hidden={!menuOpen}>
         <span className="self-name">{me?.name}</span>
         {media.localStream ? (
           <button className="btn btn-sm" onClick={media.stopCamera}>Kamera aus</button>
@@ -108,6 +121,7 @@ export function PlayPage() {
           </div>
         )}
         {media.cameraError && <span className="error-text small">{describeCameraError(media.cameraError)}</span>}
+      </div>
       </div>
       {diagOpen && (
         <DiagPanel

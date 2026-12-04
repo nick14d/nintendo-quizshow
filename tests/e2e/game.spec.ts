@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createSession, joinAs } from './helpers';
+import { createSession, joinAs, openMenu } from './helpers';
 
 test('kompletter Ablauf: Session, Beitritt, Antworten, Herzen, Countdown, Spielwechsel, Gesamtwertung', async ({ browser }) => {
   const { host, invite, streamHref } = await createSession(browser);
@@ -26,11 +26,12 @@ test('kompletter Ablauf: Session, Beitritt, Antworten, Herzen, Countdown, Spielw
   await expect(stream.getByTestId('cam-Ben')).toBeVisible();
 
   // Bereitschaft
-  await anna.page.mouse.move(10, 10);
+  await expect(anna.page.getByTestId('self-bar')).toBeHidden();
+  await openMenu(anna.page);
   await anna.page.getByTestId('ready-toggle').click();
 
   // Farbwahl: Anna nimmt Pink, Bens Farbe (Orange) ist für Anna gesperrt
-  await anna.page.mouse.move(12, 12);
+  await openMenu(anna.page);
   await anna.page.getByTestId('color-7').click();
   await expect(anna.page.getByTestId('color-7')).toHaveAttribute('aria-checked', 'true');
   await expect(anna.page.getByTestId('color-1')).toBeDisabled();
