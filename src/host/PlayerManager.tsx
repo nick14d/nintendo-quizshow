@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { colorFor } from '../../shared/colors';
 import type { HostCommand, HostState } from '../../shared/types';
 import { Hearts } from '../components/Heart';
 
@@ -38,6 +39,7 @@ export function PlayerManager({ hs, send, rtc = {} }: Props) {
             <div className="pm-main">
               <div className="pm-name-line">
                 <span className={`dot ${p.connected ? 'on' : 'off'}`} title={p.connected ? 'Verbunden' : 'Getrennt'} />
+                <span className="pm-dot" style={{ background: colorFor(p.color).hex }} aria-hidden="true" />
                 <span className="pm-name">{p.name}</span>
                 {isTurn && <span className="pm-tag turn">Am Zug</span>}
                 {st.phase === 'lobby' && <span className={`pm-tag ${p.ready ? 'ready' : ''}`}>{p.ready ? 'Bereit' : 'Wartet'}</span>}

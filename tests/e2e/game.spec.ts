@@ -28,6 +28,13 @@ test('kompletter Ablauf: Session, Beitritt, Antworten, Herzen, Countdown, Spielw
   // Bereitschaft
   await anna.page.mouse.move(10, 10);
   await anna.page.getByTestId('ready-toggle').click();
+
+  // Farbwahl: Anna nimmt Pink, Bens Farbe (Orange) ist für Anna gesperrt
+  await anna.page.mouse.move(12, 12);
+  await anna.page.getByTestId('color-7').click();
+  await expect(anna.page.getByTestId('color-7')).toHaveAttribute('aria-checked', 'true');
+  await expect(anna.page.getByTestId('color-1')).toBeDisabled();
+  await expect(stream.getByTestId('cam-Anna')).toHaveAttribute('style', /--pc: #e5528f/);
   await expect(host.getByTestId('pm-Anna')).toContainText('Bereit');
 
   // Einstellungen: 2 Herzen, 2 Spiele

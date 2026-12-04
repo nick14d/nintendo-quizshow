@@ -2,6 +2,7 @@
  * Spiel-Engine: reine Spiellogik ohne Netzwerk. Der Server hält pro Session eine Instanz.
  * Alle Methoden liefern bei ungültigen Aktionen einen Fehlertext statt zu werfen.
  */
+import { PLAYER_COLORS } from '../shared/colors';
 import type {
   CountdownState,
   FinalRow,
@@ -43,6 +44,7 @@ export interface Player {
   ready: boolean;
   hasCamera: boolean;
   mirrored: boolean;
+  color: number | null;
   roundWins: number;
   heartsTotal: number;
   correctThisRound: number;
@@ -51,6 +53,8 @@ export interface Player {
 interface RoundState {
   gameIndex: number;
   categoryId: string;
+  /** Zufällige Anzeigereihenfolge der Felder in der Streamview (pro Spiel neu gemischt). */
+  order: string[];
   used: Map<string, { playerId: string; at: number }>;
   turnPlayerId: string | null;
   turnNumber: number;
@@ -140,6 +144,7 @@ export class Game {
       ready: false,
       hasCamera: false,
       mirrored: false,
+      color: this.freeColor(),
       roundWins: 0,
       heartsTotal: 0,
       correctThisRound: 0,
@@ -147,6 +152,23 @@ export class Game {
     if (inRound) p.hearts = 0;
     this.players.push(p);
     return p;
+  }
+
+  /** Erste Farbe, die noch niemand hat (null, wenn alle 8 vergeben sind). */
+  private freeColor(): number | null {
+    for (let i = 0; i < PLAYER_COLORS.length; i++) if (!this.players.some((p) => p.color === i)) return i;
+    return null;
+  }
+
+  /** Spieler wählt eine Farbe. Nur außerhalb einer laufenden Runde; jede Farbe nur einmal. */
+  setColor(playerId: string, color: unknown): string | null {
+    const p = this.getPlayer(playerId);
+    if (!p) return 'Unbekannter Spieler.';
+    if (this.phase === 'round') return 'Farbe kann nur vor oder zwischen den Runden geändert werden.';
+    if (typeof color !== 'number' || !Number.isInteger(color) || color < 0 || color >= PLAYER_COLORS.length) return 'Ungültige Farbe.';
+    if (this.players.some((o) => o.id !== p.id && o.color === color)) return 'Diese Farbe ist schon vergeben.';
+    p.color = color;
+    return null;
   }
 
   /**
@@ -271,9 +293,15 @@ export class Game {
       p.eliminatedSeq = null;
       p.correctThisRound = 0;
     }
+    const ids = CATEGORY_MAP[categoryId].fields.map((f) => f.id);
+    for (let i = ids.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [ids[i], ids[j]] = [ids[j], ids[i]];
+    }
     this.round = {
       gameIndex,
       categoryId,
+      order: ids,
       used: new Map(),
       turnPlayerId: this.players[0]?.id ?? null,
       turnNumber: 1,
@@ -713,6 +741,7 @@ export class Game {
       ready: p.ready,
       hasCamera: p.hasCamera,
       mirrored: p.mirrored,
+      color: p.color,
       roundWins: p.roundWins,
     }));
     let round: PublicState['round'] = null;
@@ -723,8 +752,8 @@ export class Game {
         categoryId: cat.id,
         categoryTitle: cat.title,
         assetDir: cat.assetDir,
-        // WICHTIG: Unbenutzte Felder verraten weder Namen noch Bild.
-        fields: cat.fields.map((f) => {
+        // WICHTIG: Unbenutzte Felder verraten weder Namen noch Bild. Reihenfolge ist zufällig gemischt.
+        fields: this.round.order.map((id) => cat.fields.find((f) => f.id === id)!).map((f) => {
           const u = this.round!.used.get(f.id);
           return u ? { id: f.id, name: f.name, image: imageUrl(cat, f.id), usedBy: u.playerId } : { id: f.id };
         }),

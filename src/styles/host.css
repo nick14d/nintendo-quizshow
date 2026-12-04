@@ -138,3 +138,4 @@
 .diag-table { width: 100%; border-collapse: collapse; }
 .diag-table th { text-align: left; font-size: 11px; text-transform: uppercase; color: var(--muted); padding: 4px 6px; }
 .diag-table td { padding: 5px 6px; border-top: 1px solid var(--line); font-weight: 650; }
+.pm-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; flex: none; }

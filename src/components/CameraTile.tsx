@@ -23,6 +23,8 @@ interface Props {
   isHost?: boolean;
   /** Spielerfarbe für Rahmen und Namensschild. */
   color?: string;
+  /** Textfarbe auf der Spielerfarbe. */
+  ink?: string;
 }
 
 function initials(name: string) {
@@ -56,7 +58,7 @@ export function CameraTile(p: Props) {
     .filter(Boolean)
     .join(' ');
   return (
-    <div className={cls} style={{ width: p.width, ['--pc' as string]: p.color ?? '#36507d' }} data-testid={p.isHost ? 'cam-host' : `cam-${p.name}`}>
+    <div className={cls} style={{ width: p.width, ['--pc' as string]: p.color ?? '#34507f', ['--pc-ink' as string]: p.ink ?? '#fff' }} data-testid={p.isHost ? 'cam-host' : `cam-${p.name}`}>
       <div className="cam-frame" style={{ height: videoH }}>
         {p.showVideo && p.stream ? (
           <Video stream={p.stream} mirrored={p.mirrored} />

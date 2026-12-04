@@ -7,6 +7,7 @@ import { storage } from '../lib/storage';
 import { NotFoundPage } from './NotFoundPage';
 import { ConnectionBanner } from '../components/ConnectionBanner';
 import { DiagPanel } from '../components/DiagPanel';
+import { PLAYER_COLORS } from '../../shared/colors';
 
 /** Teilnehmeransicht: exakt die Streamview plus eine kleine, ausblendbare Leiste für die eigene Kamera. */
 export function PlayPage() {
@@ -83,6 +84,29 @@ export function PlayPage() {
         )}
         <button className="btn btn-sm btn-ghost" onClick={() => setDiagOpen((v) => !v)} data-testid="diag-open">Verbindungstest</button>
         <FullscreenButton />
+        {me && conn.state.phase !== 'round' && (
+          <div className="color-pick" role="radiogroup" aria-label="Deine Farbe" data-testid="color-pick">
+            <span className="small muted">Deine Farbe</span>
+            {PLAYER_COLORS.map((c) => {
+              const takenBy = conn.state!.players.find((o) => o.id !== me.id && o.color === c.id);
+              const mine = me.color === c.id;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={mine}
+                  className={`swatch ${mine ? 'is-mine' : ''}`}
+                  style={{ background: c.hex }}
+                  disabled={!!takenBy}
+                  title={takenBy ? `${c.name} (vergeben an ${takenBy.name})` : c.name}
+                  onClick={() => conn.socket?.emit('player:color', c.id)}
+                  data-testid={`color-${c.id}`}
+                />
+              );
+            })}
+          </div>
+        )}
         {media.cameraError && <span className="error-text small">{describeCameraError(media.cameraError)}</span>}
       </div>
       {diagOpen && (

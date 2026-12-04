@@ -63,6 +63,8 @@ export interface PublicPlayer {
   hasCamera: boolean;
   /** Kamerabild für alle gespiegelt anzeigen. */
   mirrored: boolean;
+  /** Gewählte Spielerfarbe (Index in PLAYER_COLORS) oder null. */
+  color: number | null;
   roundWins: number;
 }
 

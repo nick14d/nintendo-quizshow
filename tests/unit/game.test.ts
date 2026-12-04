@@ -35,6 +35,26 @@ describe('Beitritt', () => {
   });
 });
 
+describe('Spielerfarben', () => {
+  it('vergibt beim Beitritt freie Farben und erlaubt eindeutige Wahl vor der Runde', () => {
+    const { g, ids } = setup(3);
+    expect(g.publicState().players.map((p) => p.color)).toEqual([0, 1, 2]);
+    expect(g.setColor(ids[0], 1)).toMatch(/vergeben/);
+    expect(g.setColor(ids[0], 9)).toMatch(/Ungültig/);
+    expect(g.setColor(ids[0], 1.5)).toMatch(/Ungültig/);
+    expect(g.setColor(ids[0], 7)).toBeNull();
+    expect(g.getPlayer(ids[0])!.color).toBe(7);
+    // freigewordene Farbe 0 bekommt der nächste Neue
+    const n = g.addPlayer('n', 'tn', 'Neu');
+    expect((n as any).color).toBe(0);
+  });
+  it('sperrt Farbwechsel während einer Runde', () => {
+    const { g, ids } = setup(2);
+    expect(g.startGame()).toBeNull();
+    expect(g.setColor(ids[0], 5)).toMatch(/vor oder zwischen/);
+  });
+});
+
 describe('Spielablauf', () => {
   let ctx: ReturnType<typeof setup>;
   beforeEach(() => {
@@ -277,5 +297,17 @@ describe('Wiedereinstieg', () => {
     expect(r.hearts).toBe(2);
     expect(g.findByToken('tok0')).toBeUndefined();
     expect(g.findByToken('neu')!.id).toBe(ids[0]);
+  });
+});
+
+describe('Zufällige Anordnung', () => {
+  it('mischt die Felder pro Spiel, Host-Liste bleibt geordnet', () => {
+    const { g } = setup(2);
+    g.startGame();
+    const pub = g.publicState().round!.fields.map((f) => f.id);
+    const host = g.hostState('k').roundFields!.map((f) => f.id);
+    expect([...pub].sort()).toEqual([...host].sort());
+    expect(pub).not.toEqual(host); // 50! Möglichkeiten – Gleichheit praktisch ausgeschlossen
+    expect(host[0]).toBe('mario');
   });
 });

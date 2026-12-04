@@ -4,11 +4,9 @@ import { StageScaler, STAGE_H, STAGE_W } from './StageScaler';
 import { CameraTile } from './CameraTile';
 import { FieldGrid } from './FieldGrid';
 import { Logo } from './Logo';
+import { colorFor } from '../../shared/colors';
 import { Hearts } from './Heart';
 import { useCountdownRemaining } from './useCountdown';
-
-/** Feste Spielerfarben (Reihenfolge), bewusst ohne Lila. */
-export const PLAYER_COLORS = ['#e4312b', '#1f7be0', '#2fb85f', '#f8c537', '#ff8a1f', '#ff5fa2', '#19c6b0', '#9bd13b', '#46b4ff', '#ffb020', '#f2564b', '#36d1a0'];
 
 const PAD = 24;
 const GAP = 24;
@@ -67,10 +65,11 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
         </main>
 
         <footer className="stage-cams" style={{ left: PAD, right: PAD, bottom: PAD, height: camRowH, gap: camGap }}>
-          {state.players.map((p, i) => (
+          {state.players.map((p) => (
             <CameraTile
               key={p.id}
-              color={PLAYER_COLORS[i % PLAYER_COLORS.length]}
+              color={colorFor(p.color).hex}
+              ink={colorFor(p.color).ink}
               name={p.name}
               width={tileW}
               stream={streamFor(p.id)}

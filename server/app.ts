@@ -257,6 +257,15 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
       broadcast(s);
     });
 
+    socket.on('player:color', (color: unknown, ack?: (r: CommandResult) => void) => {
+      const reply = (r: CommandResult) => typeof ack === 'function' && ack(r);
+      if (d.role !== 'player' || !d.playerId) return reply({ ok: false, error: 'Keine Berechtigung.' });
+      const err = s.game.setColor(d.playerId, color);
+      if (err) return reply({ ok: false, error: err });
+      broadcast(s);
+      reply({ ok: true });
+    });
+
     socket.on('camera', (on: unknown) => {
       if (d.role === 'player' && d.playerId) {
         const p = s.game.getPlayer(d.playerId);
