@@ -122,3 +122,7 @@ Technische Details: [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md).
 
 Inoffizielles Fan-Projekt ohne Verbindung zu Nintendo. Namen und Bilder von Nintendo-Figuren und -Items sind Eigentum ihrer
 jeweiligen Rechteinhaber und werden hier nur für eine private, nicht-kommerzielle Spielrunde verwendet.
+
+## Kategorie-Designs
+
+Jede Kategorie hat in der Streamview einen eigenen Farbton (Hintergrund, Kopfband, verdeckte Felder). Die Themes stehen in `src/styles/stage.css` unter `.stage-root[data-theme="<kategorie-id>"]` und setzen nur die `--t-*`-Variablen. Für eine neue Kategorie (z. B. Zelda) reicht ein weiterer Block mit derselben ID; ohne Block gilt das Standard-Design.

@@ -42,7 +42,12 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
 
   return (
     <StageScaler>
-      <div className={`stage-root phase-${state.phase}`} data-testid="stage" data-phase={state.phase}>
+      <div
+        className={`stage-root phase-${state.phase}`}
+        data-testid="stage"
+        data-phase={state.phase}
+        data-theme={state.round && (state.phase === 'round' || state.phase === 'roundResult') ? state.round.categoryId : 'default'}
+      >
         <aside className="stage-sidebar" style={{ left: PAD, top: PAD, width: SIDEBAR_W, height: mainH }}>
           <Sidebar state={state} clockOffset={clockOffset} hostStream={streams.get('host') ?? null} />
         </aside>

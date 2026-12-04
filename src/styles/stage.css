@@ -3,7 +3,35 @@
 .stage { position: absolute; left: 50%; top: 50%; transform-origin: center center; }
 .stage-root {
   position: absolute; inset: 0; overflow: hidden;
-  background: var(--bg);
+  /* Kategorie-Themes: jede Kategorie setzt nur diese Variablen. */
+  --t-bg: var(--bg); --t-surface: var(--surface); --t-line: var(--line);
+  --t-band: var(--red); --t-band-deep: var(--red-deep); --t-band-ink: #ffe1dd;
+  --t-tile: #1e3360; --t-tile-line: #2c4a83; --t-tile-deep: #13234a; --t-q: rgba(255,255,255,.42);
+  background: var(--t-bg);
+  transition: background-color .6s var(--ease);
+}
+/* Mario Kart 8 Deluxe: Asphalt und Rennrot */
+.stage-root[data-theme="mk8dx"] {
+  --t-bg: #101216; --t-surface: #1a1d23; --t-line: #2c313a;
+  --t-tile: #272c35; --t-tile-line: #3a414d; --t-tile-deep: #15181d;
+}
+/* Mario Kart World: Himmel und Sonne */
+.stage-root[data-theme="mkworld"] {
+  --t-bg: #0a1b2e; --t-surface: #10263f; --t-line: #1f3f63;
+  --t-band: #2a8fd8; --t-band-deep: #1a5f96; --t-band-ink: #dff1ff;
+  --t-tile: #1b5287; --t-tile-line: #2b6fae; --t-tile-deep: #0f3358;
+}
+/* Smash Ultimate: dunkle Arena mit Feuer */
+.stage-root[data-theme="smash"] {
+  --t-bg: #120d0b; --t-surface: #1d1512; --t-line: #3a2820;
+  --t-band: #e0601a; --t-band-deep: #9a3c0a; --t-band-ink: #ffe6d6;
+  --t-tile: #3a2219; --t-tile-line: #5a3526; --t-tile-deep: #22130d;
+}
+/* Power-ups & Items: grüne Hügel und Fragezeichen-Blöcke */
+.stage-root[data-theme="powerups"] {
+  --t-bg: #0b1a11; --t-surface: #12271a; --t-line: #1f3f2a;
+  --t-band: #2a9e4f; --t-band-deep: #186b33; --t-band-ink: #dcf7e5;
+  --t-tile: #c48a1c; --t-tile-line: #e3ac3e; --t-tile-deep: #7d530a; --t-q: rgba(255,255,255,.85);
 }
 .stage-sidebar, .stage-main, .stage-cams { position: absolute; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -21,14 +49,16 @@
 /* ---------- Sidebar ---------- */
 .sidebar-inner {
   height: 100%; display: flex; flex-direction: column; overflow: hidden;
-  background: var(--surface); border: 2px solid var(--line); border-radius: 20px;
+  background: var(--t-surface); border: 2px solid var(--t-line); border-radius: 20px;
+  transition: background-color .6s var(--ease), border-color .6s var(--ease);
 }
 .sidebar-band {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 14px 18px; background: var(--red); box-shadow: inset 0 -5px 0 var(--red-deep);
+  padding: 14px 18px; background: var(--t-band); box-shadow: inset 0 -5px 0 var(--t-band-deep);
+  transition: background-color .6s var(--ease), box-shadow .6s var(--ease);
 }
-.sidebar-band .logo-top { color: #ffe1dd; }
-.sidebar-band .logo svg path { stroke: #5a0a06; }
+.sidebar-band .logo-top { color: var(--t-band-ink); }
+.sidebar-band .logo svg path { stroke: rgba(0,0,0,.55); }
 .sidebar-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; padding: 16px 18px 18px; }
 .sidebar-spacer { flex: 1; }
 .game-progress { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
@@ -77,7 +107,7 @@
 @keyframes expired-pulse { 50% { transform: scale(1.12); } }
 
 /* Letzte Antwort */
-.last-card { padding: 12px 14px; border-radius: 14px; background: var(--bg-2); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; animation: card-in .35s var(--ease); }
+.last-card { padding: 12px 14px; border-radius: 14px; background: rgba(0,0,0,.22); border: 1px solid var(--t-line); display: flex; flex-direction: column; gap: 8px; animation: card-in .35s var(--ease); }
 .last-card.empty { color: var(--muted); }
 .last-card.correct { border-color: rgba(53,196,111,.55); }
 .last-card.wrong { border-color: rgba(228,49,43,.55); }
@@ -107,10 +137,10 @@
   overflow: hidden; user-select: none;
 }
 .field-tile.is-hidden {
-  background: #1e3360;
-  border: 2px solid #2c4a83; box-shadow: inset 0 -6px 0 #13234a, inset 0 2px 0 rgba(255,255,255,.07);
+  background: var(--t-tile);
+  border: 2px solid var(--t-tile-line); box-shadow: inset 0 -6px 0 var(--t-tile-deep), inset 0 2px 0 rgba(255,255,255,.07);
 }
-.field-q { color: rgba(255,255,255,.42); line-height: 1; transform: translateY(2%); }
+.field-q { color: var(--t-q); line-height: 1; transform: translateY(2%); }
 .field-tile.is-used {
   background: #f3f5fa; border: 2px solid #ffffff;
   box-shadow: inset 0 -6px 0 #c5cfe0;
@@ -154,7 +184,7 @@
 .cam-tile.is-offline .cam-frame { opacity: .6; }
 .video { width: 100%; height: 100%; object-fit: cover; display: block; background: #0f1318; }
 .video.mirrored { transform: scaleX(-1); }
-.cam-placeholder { position: absolute; inset: 0; display: grid; place-items: center; background: #15223f; }
+.cam-placeholder { position: absolute; inset: 0; display: grid; place-items: center; background: var(--t-surface); }
 .cam-initials { font-size: 64px; color: #3b5486; }
 .cam-hearts { position: absolute; top: 8px; right: 8px; display: flex; gap: 3px; padding: 5px 7px; border-radius: 9px; background: rgba(8,10,13,.72); }
 .heart-slot { display: inline-flex; }
