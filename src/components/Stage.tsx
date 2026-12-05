@@ -45,6 +45,8 @@ const NAME_H = 42;
 const CAM_MAX_W = 310;
 /** Namensschild der großen Spotlight-Kamera (muss zu .cam-tile.is-big passen). */
 const SPOT_NAME_H = 64;
+/** Anteil der Spotlight-Kamera an der Breite des Hauptfelds, wenn daneben das Brett steht. */
+const SPOT_SHARE = 0.56;
 
 interface Props {
   state: PublicState;
@@ -63,11 +65,17 @@ function camTileWidth(n: number) {
 
 /** Die öffentliche Spieloberfläche (Streamview). Enthält ausschließlich öffentliche Informationen. */
 export function Stage({ state, clockOffset, streams, selfId, localStream }: Props) {
-  const n = state.players.length;
+  // Spotlight: die Person wandert aus der Kamerareihe (bzw. der Seitenleiste) nach oben ins Hauptfeld
+  const spot = state.spotlight;
+  const spotPlayer = spot && spot !== 'host' ? state.players.find((p) => p.id === spot) ?? null : null;
+  const showSpot = spot === 'host' || !!spotPlayer;
+  const rowPlayers = spotPlayer ? state.players.filter((p) => p.id !== spotPlayer.id) : state.players;
+  const n = rowPlayers.length;
   const { width: tileW, gap: camGap } = camTileWidth(n);
-  const camRowH = Math.round(tileW * 0.75) + NAME_H;
+  // Ist niemand mehr unten (nur eine Person, die oben steht), bekommt das Hauptfeld die ganze Höhe
+  const camRowH = n === 0 && showSpot ? 0 : Math.round(tileW * 0.75) + NAME_H;
   const mainW = STAGE_W - PAD * 2 - SIDEBAR_W - GAP;
-  const mainH = STAGE_H - PAD * 2 - GAP - camRowH;
+  const mainH = STAGE_H - PAD * 2 - (camRowH ? GAP + camRowH : 0);
   const round = state.round;
   const ev = round?.lastEvent ?? null;
 
@@ -94,11 +102,26 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
     wrongSeq: ev && (ev.type === 'wrong' || ev.type === 'timeout') && ev.playerId === p.id ? ev.seq : null,
     correctSeq: ev && ev.type === 'correct' && ev.playerId === p.id ? ev.seq : null,
   });
-  // Spotlight: große Kamera einer Person statt Spielbrett/Lobby/Ergebnis
-  const spot = state.spotlight;
-  const spotPlayer = spot && spot !== 'host' ? state.players.find((p) => p.id === spot) ?? null : null;
-  const showSpot = spot === 'host' || !!spotPlayer;
-  const spotW = Math.floor(Math.min(mainW - 40, (mainH - SPOT_NAME_H) / 0.75));
+  // Während einer Runde stehen Kamera und (kleineres) Spielbrett nebeneinander, sonst die Kamera allein
+  const spotWithBoard = showSpot && state.phase === 'round' && !!round;
+  const spotW = Math.floor(Math.min(spotWithBoard ? mainW * SPOT_SHARE : mainW - 40, (mainH - SPOT_NAME_H) / 0.75));
+  const boardW = mainW - spotW - GAP;
+  const spotCam = !showSpot ? null : spotPlayer ? (
+    <CameraTile {...tileProps(spotPlayer)} width={spotW} big testId="spotlight-cam" />
+  ) : (
+    <CameraTile
+      name={state.hostName}
+      width={spotW}
+      stream={streams.get('host') ?? null}
+      showVideo={state.hostHasCamera}
+      mirrored={state.hostMirrored}
+      isHost
+      connected={state.hostConnected}
+      color="#e4312b"
+      big
+      testId="spotlight-cam"
+    />
+  );
   const stageTheme = state.round && (state.phase === 'round' || state.phase === 'roundResult') ? state.round.theme : 'default';
 
   return (
@@ -111,30 +134,31 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
         style={themeVars(stageTheme) as CSSProperties}
       >
         <aside className="stage-sidebar" style={{ left: PAD, top: PAD, width: SIDEBAR_W, height: mainH }}>
-          <Sidebar state={state} clockOffset={clockOffset} hostStream={streams.get('host') ?? null} revealDelay={intro ? intro.plan.catStart - intro.at : null} />
+          <Sidebar state={state} clockOffset={clockOffset} hostStream={streams.get('host') ?? null} hideHost={spot === 'host'} revealDelay={intro ? intro.plan.catStart - intro.at : null} />
         </aside>
 
         <main className="stage-main" style={{ left: PAD + SIDEBAR_W + GAP, top: PAD, width: mainW, height: mainH }}>
-          {showSpot ? (
+          {showSpot && !spotWithBoard && (
             <div className="spotlight" key={spot!} data-testid="spotlight">
-              {spotPlayer ? (
-                <CameraTile {...tileProps(spotPlayer)} width={spotW} big testId="spotlight-cam" />
-              ) : (
-                <CameraTile
-                  name={state.hostName}
-                  width={spotW}
-                  stream={streams.get('host') ?? null}
-                  showVideo={state.hostHasCamera}
-                  mirrored={state.hostMirrored}
-                  isHost
-                  connected={state.hostConnected}
-                  color="#e4312b"
-                  big
-                  testId="spotlight-cam"
-                />
-              )}
+              {spotCam}
             </div>
-          ) : (
+          )}
+          {spotWithBoard && round && (
+            <div className="spotlight spotlight-split" data-testid="spotlight">
+              <div className="spotlight-cam" key={spot!}>{spotCam}</div>
+              <div className="spotlight-board" style={{ width: boardW }}>
+                <FieldGrid
+                  fields={round.fields}
+                  width={boardW}
+                  height={mainH}
+                  lastEvent={ev}
+                  roundKey={`${round.gameIndex}-${round.categoryId}`}
+                  wave={null}
+                />
+              </div>
+            </div>
+          )}
+          {!showSpot && (
             <>
             {state.phase === 'lobby' && <LobbyMain state={state} />}
             {state.phase === 'round' && round && (
@@ -165,24 +189,24 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
           <RoundIntro plan={intro.plan} at={intro.at} gameNo={round.gameIndex + 1} total={state.totalGames} categoryTitle={round.categoryTitle} />
         )}
 
-        <footer className="stage-cams" style={{ left: PAD, right: PAD, bottom: PAD, height: camRowH, gap: camGap }}>
-          {state.players.map((p) => (
-            <CameraTile key={p.id} {...tileProps(p)} width={tileW} spotlit={spot === p.id} />
+        <footer className={`stage-cams ${camRowH ? '' : 'is-empty'}`} style={{ left: PAD, right: PAD, bottom: PAD, height: camRowH, gap: camGap }}>
+          {rowPlayers.map((p) => (
+            <CameraTile key={p.id} {...tileProps(p)} width={tileW} />
           ))}
-          {n === 0 && <div className="cams-empty">Noch keine Teilnehmer in der Lobby</div>}
+          {state.players.length === 0 && <div className="cams-empty">Noch keine Teilnehmer in der Lobby</div>}
         </footer>
       </div>
     </StageScaler>
   );
 }
 
-function Sidebar({ state, clockOffset, hostStream, revealDelay }: { state: PublicState; clockOffset: number; hostStream: MediaStream | null; revealDelay: number | null }) {
+function Sidebar({ state, clockOffset, hostStream, revealDelay, hideHost }: { state: PublicState; clockOffset: number; hostStream: MediaStream | null; revealDelay: number | null; hideHost?: boolean }) {
   const round = state.round;
   const turnPlayer = state.players.find((p) => p.id === round?.turnPlayerId);
   const ev = round?.lastEvent ?? null;
   const gameNo = state.phase === 'lobby' ? 1 : state.phase === 'final' ? state.totalGames : (round?.gameIndex ?? state.gamesPlayed) + 1;
   const { ref: bodyRef, fit } = useSidebarFit([
-    state.phase, round?.gameIndex, round?.speed, round?.double, round?.categoryTitle, ev?.type, ev?.seq, state.players.length, state.hostHasCamera, state.gamesPlayed,
+    state.phase, round?.gameIndex, round?.speed, round?.double, round?.categoryTitle, ev?.type, ev?.seq, state.players.length, state.hostHasCamera, state.gamesPlayed, hideHost,
   ]);
 
   return (
@@ -201,9 +225,11 @@ function Sidebar({ state, clockOffset, hostStream, revealDelay }: { state: Publi
         </div>
       </div>
       <div className={`sidebar-body fit-${fit}`} ref={bodyRef} data-fit={fit}>
+      {!hideHost && (
       <div className="host-cam">
         <CameraTile name={state.hostName} width={fit >= 3 ? HOST_CAM_TIGHT_W : CAM_MAX_W} stream={hostStream} showVideo={state.hostHasCamera} mirrored={state.hostMirrored} isHost connected={state.hostConnected} color="#e4312b" />
       </div>
+      )}
 
       {state.phase === 'round' && round ? (
         <>

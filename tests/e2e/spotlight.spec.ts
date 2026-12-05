@@ -13,11 +13,13 @@ test('Spotlight: Host zeigt eine Person groß in der Streamview', async ({ brows
   await host.getByTestId('spot-Ben').click();
   await expect(stream.getByTestId('spotlight-cam')).toBeVisible();
   await expect(stream.getByTestId('spotlight-cam')).toContainText('Ben');
-  await expect(stream.getByTestId('field-grid')).toHaveCount(0);
+  // Ben wandert aus der Kamerareihe nach oben, das Brett bleibt (kleiner) daneben sichtbar
+  await expect(stream.getByTestId('cam-Ben')).toHaveCount(0);
+  await expect(stream.getByTestId('cam-Anna')).toBeVisible();
+  await expect(stream.getByTestId('field-grid')).toBeVisible();
   await expect(anna.page.getByTestId('spotlight-cam')).toContainText('Ben');
-  // Groß: deutlich breiter als die Kamera in der Reihe
   const big = (await stream.getByTestId('spotlight-cam').boundingBox())!.width;
-  const small = (await stream.getByTestId('cam-Ben').boundingBox())!.width;
+  const small = (await stream.getByTestId('cam-Anna').boundingBox())!.width;
   expect(big).toBeGreaterThan(small * 2);
 
   // Spiel läuft im Hintergrund weiter
@@ -26,10 +28,13 @@ test('Spotlight: Host zeigt eine Person groß in der Streamview', async ({ brows
 
   await host.getByTestId('spot-host').click();
   await expect(stream.getByTestId('spotlight-cam')).toContainText('Nick');
+  await expect(stream.getByTestId('cam-host')).toHaveCount(0);
+  await expect(stream.getByTestId('cam-Ben')).toBeVisible();
   // Nochmal klicken = aus
   await host.getByTestId('spot-host').click();
   await expect(stream.getByTestId('spotlight')).toHaveCount(0);
   await expect(stream.getByTestId('field-grid')).toBeVisible();
+  await expect(stream.getByTestId('cam-host')).toBeVisible();
 
   await host.getByTestId('spot-Anna').click();
   await expect(stream.getByTestId('spotlight-cam')).toContainText('Anna');

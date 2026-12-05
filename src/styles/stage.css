@@ -394,5 +394,8 @@
 .cam-tile.is-big .turn-badge svg { width: 24px; height: 24px; }
 .cam-tile.is-big .eliminated-label { font-size: 48px; bottom: 28px; }
 .cam-tile.is-big .offline-label { left: 16px; bottom: 16px; font-size: 16px; }
-/* Wer gerade groß zu sehen ist, ist in der Reihe dezent markiert */
-.cam-tile.is-spotlit:not(.is-active) { box-shadow: 0 0 0 3px rgba(255,255,255,.55), var(--lift); }
+.spotlight-split { display: flex; align-items: center; justify-content: space-between; gap: 24px; animation: none; }
+.spotlight-cam { flex: none; animation: spot-in .45s var(--ease); }
+.spotlight-board { flex: none; height: 100%; display: flex; align-items: center; justify-content: center; animation: spot-board-in .45s var(--ease); }
+@keyframes spot-board-in { from { opacity: 0; transform: translateX(24px); } }
+.stage-cams.is-empty { display: none; }

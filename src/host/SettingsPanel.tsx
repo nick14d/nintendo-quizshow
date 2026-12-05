@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import type { HostCommand, HostState, Settings } from '../../shared/types';
 
 interface Props {
@@ -9,10 +10,18 @@ const COUNTDOWN_PRESETS = [5, 10, 15, 20, 30];
 
 /** Einstellungen vor Spielbeginn bzw. zwischen den Spielen. Kritisches ist während einer Runde gesperrt. */
 export function SettingsPanel({ hs, send }: Props) {
+  // Schnelle Änderungen nacheinander (z. B. zwei Kategorien) bauen auf dem eigenen letzten Stand auf,
+  // nicht auf dem noch nicht bestätigten Serverstand – sonst überschreibt die zweite Änderung die erste.
+  const latest = useRef<{ server: Settings; local: Settings }>({ server: hs.settings, local: hs.settings });
+  if (latest.current.server !== hs.settings) latest.current = { server: hs.settings, local: hs.settings };
   const s = hs.settings;
+  const l = () => latest.current.local;
   const phase = hs.publicState.phase;
   const lobby = phase === 'lobby';
-  const update = (patch: Partial<Settings>) => send({ type: 'updateSettings', settings: patch });
+  const update = (patch: Partial<Settings>) => {
+    latest.current.local = { ...latest.current.local, ...patch };
+    send({ type: 'updateSettings', settings: patch });
+  };
   const lockedGames = lobby ? 0 : hs.publicState.gamesPlayed;
 
   return (
@@ -47,7 +56,7 @@ export function SettingsPanel({ hs, send }: Props) {
                 value={catId}
                 disabled={i < lockedGames}
                 onChange={(e) => {
-                  const next = [...s.categoryPlan];
+                  const next = [...l().categoryPlan];
                   next[i] = e.target.value;
                   update({ categoryPlan: next });
                 }}
@@ -71,7 +80,7 @@ export function SettingsPanel({ hs, send }: Props) {
                   checked={!!s.speedPlan?.[i]}
                   disabled={i < lockedGames}
                   onChange={(e) => {
-                    const next = s.categoryPlan.map((_, j) => !!s.speedPlan?.[j]);
+                    const next = l().categoryPlan.map((_, j) => !!l().speedPlan?.[j]);
                     next[i] = e.target.checked;
                     update({ speedPlan: next });
                   }}
@@ -85,7 +94,7 @@ export function SettingsPanel({ hs, send }: Props) {
                   checked={!!s.doublePlan?.[i]}
                   disabled={i < lockedGames}
                   onChange={(e) => {
-                    const next = s.categoryPlan.map((_, j) => !!s.doublePlan?.[j]);
+                    const next = l().categoryPlan.map((_, j) => !!l().doublePlan?.[j]);
                     next[i] = e.target.checked;
                     update({ doublePlan: next });
                   }}
