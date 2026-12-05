@@ -15,7 +15,9 @@ const AUDIO = path.resolve('public/sounds/correct.mp3');
 const SHOTS = process.env.JEOPARDY_SHOTS; // Ordner für Screenshots (optional)
 
 async function shot(page: Page, name: string) {
-  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
+  if (!SHOTS) return;
+  await page.waitForTimeout(1200); // Einblend-Animationen abwarten
+  await page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
 }
 
 /** Board über dieselbe API anlegen, die der Editor benutzt (für Spielablauf-Tests). */
