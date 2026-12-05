@@ -70,7 +70,7 @@ interface RoundState {
 }
 
 /** Dauer des Rundenintros in ms (muss zu src/components/RoundIntro.tsx passen). */
-export const INTRO_MS = 4200;
+export const INTRO_MS = 6000;
 /** Zusätzliche Intro-Zeit je Sondertafel („Speedrunde“, „Doppelte Punkte“). */
 export const EXTRA_INTRO_MS = 1600;
 export const SPEED_SECONDS = 10;

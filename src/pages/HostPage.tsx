@@ -162,6 +162,12 @@ export function HostPage() {
           )}
           {st.phase !== 'round' && (
             <>
+              {st.phase !== 'lobby' && st.round && (
+                <>
+                  <div className="col-head"><h2>Verlauf</h2></div>
+                  <History hs={hs} />
+                </>
+              )}
               <div className="col-head"><h2>Session</h2></div>
               <p className="muted small">Code <b className="code">{st.code}</b>. Die Streamview kannst du als Browserquelle in OBS einbinden (1920 × 1080). Sie zeigt keine Lösungen und keine Host-Steuerung.</p>
               {st.phase !== 'lobby' && (

@@ -4,10 +4,10 @@ import type { PublicRound } from '../../shared/types';
 export const INTRO = {
   dimIn: 0,
   roundIn: 250,
-  roundOut: 1450,
+  roundOut: 2350,
   /** Dauer je Sondertafel („Speedrunde“, „Doppelte Punkte“). Muss zu EXTRA_INTRO_MS auf dem Server passen. */
   extra: 1600,
-  catHold: 1300,
+  catHold: 2200,
   /** Pro Diagonale (Zeile + Spalte) so viel später. */
   waveStep: 38,
   tileDur: 460,
@@ -24,7 +24,7 @@ export interface IntroPlan {
 
 export function introPlan(round: Pick<PublicRound, 'speed' | 'double'>): IntroPlan {
   const specials: IntroPlan['specials'] = [];
-  let t = 1650;
+  let t = INTRO.roundOut + 200;
   if (round.speed) {
     specials.push({ key: 'speed', label: 'Speedrunde', start: t });
     t += INTRO.extra;

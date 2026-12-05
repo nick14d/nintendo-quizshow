@@ -79,6 +79,22 @@
 .sidebar-band .logo svg path { stroke: rgba(0,0,0,.55); }
 .sidebar-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 14px 18px 14px; }
 .sidebar-spacer { flex: 1; }
+/* Kompaktstufen, falls der Inhalt nicht in die Seitenleiste passt (siehe useSidebarFit) */
+.sidebar-body.fit-1, .sidebar-body.fit-2, .sidebar-body.fit-3 { gap: 8px; padding-top: 10px; padding-bottom: 10px; }
+.sidebar-body:is(.fit-1, .fit-2, .fit-3) .category-title { font-size: 24px; }
+.sidebar-body:is(.fit-1, .fit-2, .fit-3) .count-now { font-size: 38px; }
+.sidebar-body:is(.fit-1, .fit-2, .fit-3) .count-total { font-size: 28px; }
+.sidebar-body:is(.fit-1, .fit-2, .fit-3) .turn-card { padding: 8px 14px; }
+.sidebar-body:is(.fit-1, .fit-2, .fit-3) .turn-card-name { font-size: 28px; }
+.sidebar-body:is(.fit-1, .fit-2, .fit-3) .last-card { padding: 8px 12px; gap: 4px; }
+.sidebar-body:is(.fit-2, .fit-3) .countdown { height: 84px; }
+.sidebar-body:is(.fit-2, .fit-3) .countdown svg { width: 84px; height: 84px; }
+.sidebar-body:is(.fit-2, .fit-3) .cd-text { width: 84px; height: 84px; }
+.sidebar-body:is(.fit-2, .fit-3) .cd-secs { font-size: 32px; }
+.sidebar-body:is(.fit-2, .fit-3) .last-img { width: 44px; height: 44px; }
+.sidebar-body:is(.fit-2, .fit-3) .last-icon { width: 48px; height: 48px; font-size: 26px; }
+.sidebar-body:is(.fit-2, .fit-3) .status-text { font-size: 36px; }
+.sidebar-body:is(.fit-2, .fit-3) .category-block { gap: 3px; }
 .game-progress { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .game-progress-label { font-weight: 900; font-size: 15px; text-transform: uppercase; letter-spacing: .1em; color: #fff; }
 .game-pips { display: flex; gap: 6px; }
@@ -306,10 +322,10 @@
 .intro-round { font-size: 96px; letter-spacing: .01em; }
 .intro-cat { font-size: 84px; padding: 0 120px; }
 @keyframes intro-text {
-  0% { opacity: 0; transform: translateY(18px) scale(.98); }
-  22% { opacity: 1; transform: none; }
-  80% { opacity: 1; transform: none; }
-  100% { opacity: 0; transform: translateY(-14px); }
+  0% { opacity: 0; transform: scale(.82); }
+  24% { opacity: 1; transform: scale(1); }
+  82% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.03); }
 }
 /* Sondertafeln: kursiv, von links nach rechts eingewischt */
 .intro-special {

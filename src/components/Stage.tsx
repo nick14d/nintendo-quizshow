@@ -10,7 +10,7 @@ import { useCountdownRemaining } from './useCountdown';
 import { useStageSounds } from './useStageSounds';
 import { RoundIntro } from './RoundIntro';
 import { introPlan, type IntroPlan } from './roundIntro';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 /** Liefert den Intro-Zustand der aktuellen Runde: Plan + vergangene Zeit beim Einblenden, solange das Intro läuft. */
 function useIntro(state: PublicState, clockOffset: number): { plan: IntroPlan; at: number } | null {
@@ -148,6 +148,9 @@ function Sidebar({ state, clockOffset, hostStream, revealDelay }: { state: Publi
   const turnPlayer = state.players.find((p) => p.id === round?.turnPlayerId);
   const ev = round?.lastEvent ?? null;
   const gameNo = state.phase === 'lobby' ? 1 : state.phase === 'final' ? state.totalGames : (round?.gameIndex ?? state.gamesPlayed) + 1;
+  const { ref: bodyRef, fit } = useSidebarFit([
+    state.phase, round?.gameIndex, round?.speed, round?.double, round?.categoryTitle, ev?.type, ev?.seq, state.players.length, state.hostHasCamera, state.gamesPlayed,
+  ]);
 
   return (
     <div className="sidebar-inner">
@@ -164,9 +167,9 @@ function Sidebar({ state, clockOffset, hostStream, revealDelay }: { state: Publi
           </div>
         </div>
       </div>
-      <div className="sidebar-body">
+      <div className={`sidebar-body fit-${fit}`} ref={bodyRef} data-fit={fit}>
       <div className="host-cam">
-        <CameraTile name={state.hostName} width={CAM_MAX_W} stream={hostStream} showVideo={state.hostHasCamera} mirrored={state.hostMirrored} isHost connected={state.hostConnected} color="#e4312b" />
+        <CameraTile name={state.hostName} width={fit >= 3 ? HOST_CAM_TIGHT_W : CAM_MAX_W} stream={hostStream} showVideo={state.hostHasCamera} mirrored={state.hostMirrored} isHost connected={state.hostConnected} color="#e4312b" />
         <span className="host-tag">Host</span>
       </div>
 
@@ -220,6 +223,29 @@ function Sidebar({ state, clockOffset, hostStream, revealDelay }: { state: Publi
       {ev && <span className="sr-only" aria-live="polite">{ev.type}</span>}
     </div>
   );
+}
+
+const HOST_CAM_TIGHT_W = 250;
+const MAX_FIT = 3;
+
+/**
+ * Die Seitenleiste hat eine feste Höhe. Passt der Inhalt nicht hinein (z. B. mit Rundenabzeichen und
+ * „Zuletzt falsch“-Karte), wird sie stufenweise kompakter: kleinere Schrift/Abstände, zuletzt kleinere Host-Kamera.
+ */
+function useSidebarFit(deps: unknown[]) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState(0);
+  const key = JSON.stringify(deps);
+  const lastKey = useRef(key);
+  useLayoutEffect(() => {
+    if (lastKey.current !== key) {
+      lastKey.current = key;
+      if (fit !== 0) { setFit(0); return; }
+    }
+    const el = ref.current;
+    if (el && fit < MAX_FIT && el.scrollHeight > el.clientHeight + 1) setFit(fit + 1);
+  });
+  return { ref, fit };
 }
 
 /** Zwischenstand zwischen den Spielen: Spielsiege (und Punkte, falls eingeblendet). */
