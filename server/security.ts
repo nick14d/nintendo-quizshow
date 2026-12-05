@@ -31,13 +31,15 @@ export class RateLimiter {
   private hits = new Map<string, number[]>();
   constructor(private readonly max: number, private readonly windowMs: number) {}
 
-  allow(key: string): boolean {
+  /** record = false: nur prüfen, ohne einen Versuch zu zählen. */
+  allow(key: string, record = true): boolean {
     const now = Date.now();
     const list = (this.hits.get(key) ?? []).filter((t) => now - t < this.windowMs);
     if (list.length >= this.max) {
       this.hits.set(key, list);
       return false;
     }
+    if (!record) return true;
     list.push(now);
     this.hits.set(key, list);
     return true;

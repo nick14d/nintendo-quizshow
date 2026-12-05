@@ -17,7 +17,7 @@ import type {
   RoundResultRow,
   Settings,
 } from '../shared/types';
-import { CATEGORY_MAP, categorySummaries, imageUrl } from '../shared/categories/index';
+import { categorySummaries, getCategory, imageUrl, isSelectableCategory } from '../shared/categories/index';
 
 export const LIMITS = {
   maxPlayers: 12,
@@ -237,7 +237,7 @@ export class Game {
       s.totalGames = clamp(patch.totalGames, Math.max(LIMITS.minGames, this.gamesPlayed), LIMITS.maxGames);
     }
     if (patch.categoryPlan !== undefined) {
-      if (!Array.isArray(patch.categoryPlan) || patch.categoryPlan.some((c) => typeof c !== 'string' || !CATEGORY_MAP[c]))
+      if (!Array.isArray(patch.categoryPlan) || patch.categoryPlan.some((c, i) => typeof c !== 'string' || (!isSelectableCategory(c) && c !== this.settings.categoryPlan[i])))
         return 'Unbekannte Kategorie.';
       // Bereits gespielte bzw. laufende Spiele dürfen nicht nachträglich geändert werden.
       const locked = this.phase === 'lobby' ? 0 : this.gamesPlayed + (inRound ? 1 : 0);
@@ -329,7 +329,7 @@ export class Game {
       p.eliminatedSeq = null;
       p.correctThisRound = 0;
     }
-    const ids = CATEGORY_MAP[categoryId].fields.map((f) => f.id);
+    const ids = getCategory(categoryId)!.fields.map((f) => f.id);
     for (let i = ids.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [ids[i], ids[j]] = [ids[j], ids[i]];
@@ -376,7 +376,7 @@ export class Game {
 
   private finishRound(reason: RoundResult['reason']) {
     const round = this.round!;
-    const cat = CATEGORY_MAP[round.categoryId];
+    const cat = getCategory(round.categoryId)!;
     this.stopCountdownInternal();
     const active = this.players.filter((p) => p.eliminatedSeq !== -1);
     // Rangfolge: Herzen > später ausgeschieden > Punkte dieser Runde (richtige Antworten)
@@ -492,7 +492,7 @@ export class Game {
     const err = this.requireActiveTurn();
     if (err) return err;
     const round = this.round!;
-    const cat = CATEGORY_MAP[round.categoryId];
+    const cat = getCategory(round.categoryId)!;
     const field = cat.fields.find((f) => f.id === fieldId);
     if (!field) return 'Unbekanntes Feld.';
     if (round.used.has(fieldId)) return `„${field.name}“ wurde bereits genannt.`;
@@ -813,11 +813,12 @@ export class Game {
     }));
     let round: PublicState['round'] = null;
     if (this.round && (this.phase === 'round' || this.phase === 'roundResult')) {
-      const cat = CATEGORY_MAP[this.round.categoryId];
+      const cat = getCategory(this.round.categoryId)!;
       round = {
         gameIndex: this.round.gameIndex,
         categoryId: cat.id,
         categoryTitle: cat.title,
+        theme: cat.theme ?? cat.id,
         assetDir: cat.assetDir,
         // WICHTIG: Unbenutzte Felder verraten weder Namen noch Bild. Reihenfolge ist zufällig gemischt.
         fields: this.round.order.map((id) => cat.fields.find((f) => f.id === id)!).map((f) => {
@@ -858,7 +859,7 @@ export class Game {
   hostState(streamKey: string): HostState {
     let roundFields: HostField[] | null = null;
     if (this.round) {
-      const cat = CATEGORY_MAP[this.round.categoryId];
+      const cat = getCategory(this.round.categoryId)!;
       roundFields = cat.fields.map((f) => {
         const u = this.round!.used.get(f.id);
         return { ...f, usedBy: u?.playerId, usedAt: u?.at };

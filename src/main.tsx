@@ -14,6 +14,7 @@ import { PlayPage } from './pages/PlayPage';
 import { StreamPage } from './pages/StreamPage';
 import { HostPage } from './pages/HostPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { AdminPage } from './pages/AdminPage';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
@@ -25,6 +26,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           <Route path="/play/:code" element={<PlayPage />} />
           <Route path="/stream/:code" element={<StreamPage />} />
           <Route path="/host/:code" element={<HostPage />} />
+          <Route path="/admin" element={<AdminPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </BrowserRouter>

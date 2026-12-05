@@ -53,9 +53,17 @@ export function SettingsPanel({ hs, send }: Props) {
                 }}
                 data-testid={`plan-${i}`}
               >
-                {hs.categories.map((c) => (
+                {hs.categories.filter((c) => !c.custom).map((c) => (
                   <option key={c.id} value={c.id}>{c.title} ({c.count})</option>
                 ))}
+                {hs.categories.some((c) => c.custom) && (
+                  <optgroup label="Eigene Kategorien">
+                    {hs.categories.filter((c) => c.custom).map((c) => (
+                      <option key={c.id} value={c.id}>{c.title} ({c.count})</option>
+                    ))}
+                  </optgroup>
+                )}
+                {!hs.categories.some((c) => c.id === s.categoryPlan[i]) && <option value={s.categoryPlan[i]}>(gelöschte Kategorie)</option>}
               </select>
               <label className="plan-speed" title="Speedrunde: bei jedem Zug läuft automatisch ein 10-Sekunden-Countdown">
                 <input

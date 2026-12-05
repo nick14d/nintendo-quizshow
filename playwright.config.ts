@@ -1,6 +1,10 @@
 import { defineConfig } from '@playwright/test';
+import os from 'node:os';
+import path from 'node:path';
 
 const PORT = Number(process.env.E2E_PORT ?? 4310);
+// Eigene Kategorien der Tests landen in einem frischen Temp-Ordner
+const CUSTOM_DIR = path.join(os.tmpdir(), `lh-e2e-${Date.now()}`);
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -19,7 +23,7 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   webServer: {
-    command: `npm run build && npx cross-env PORT=${PORT} RELAXED_LIMITS=1 tsx server/index.ts`,
+    command: `npm run build && npx cross-env PORT=${PORT} RELAXED_LIMITS=1 ADMIN_KEY=e2e-admin-schluessel CUSTOM_DIR=${CUSTOM_DIR} GITHUB_TOKEN= tsx server/index.ts`,
     url: `http://localhost:${PORT}/api/health`,
     reuseExistingServer: false,
     timeout: 120_000,

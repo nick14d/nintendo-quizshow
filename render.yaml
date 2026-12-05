@@ -20,3 +20,9 @@ services:
         sync: false
       - key: METERED_API_KEY
         sync: false
+      # Private Seite für eigene Kategorien: /admin#key=<ADMIN_KEY>
+      - key: ADMIN_KEY
+        sync: false
+      # Speichert eigene Kategorien dauerhaft im Branch "eigene-kategorien" (Fine-grained Token: Contents read/write)
+      - key: GITHUB_TOKEN
+        sync: false

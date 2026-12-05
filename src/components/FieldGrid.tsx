@@ -15,9 +15,9 @@ export function fitGrid(n: number, W: number, H: number, gap: number, aspect = 1
   return { cols: best.cols, tileW: Math.floor(best.w), tileH: Math.floor(best.h) };
 }
 
-function FieldImage({ src, name }: { src: string; name: string }) {
+function FieldImage({ src, name }: { src?: string; name: string }) {
   const [failed, setFailed] = useState(false);
-  if (failed) return <div className="field-img-missing" aria-label="Bild fehlt">{name.slice(0, 1)}</div>;
+  if (failed || !src) return <div className="field-img-missing" aria-label="Bild fehlt">{name.slice(0, 1)}</div>;
   return <img className="field-img" src={src} alt="" draggable={false} onError={() => setFailed(true)} />;
 }
 
@@ -66,7 +66,7 @@ export function FieldGrid({ fields, width, height, lastEvent, roundKey, wave }: 
             {used ? (
               <>
                 <div className="field-img-wrap">
-                  <FieldImage src={f.image!} name={f.name!} />
+                  <FieldImage src={f.image} name={f.name!} />
                 </div>
                 <div className="field-label" style={{ fontSize: labelSize }}>{f.name}</div>
               </>

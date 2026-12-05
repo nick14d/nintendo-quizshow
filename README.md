@@ -135,3 +135,20 @@ Klappt die direkte Verbindung nicht, läuft das Video über einen TURN-Server. Z
 - **Cloudflare Realtime TURN**: Im Cloudflare-Dashboard unter *Realtime → TURN* einen Schlüssel anlegen und `CF_TURN_KEY_ID` und `CF_TURN_API_TOKEN` eintragen.
 
 Danach im Spiel über das V-Menü „Verbindungstest“ öffnen: „Vermittler (TURN)“ sollte ✓ zeigen.
+
+## Eigene Kategorien (private Seite)
+
+Unter `/admin#key=<ADMIN_KEY>` lassen sich eigene Kategorien anlegen: Name, Farbton und beliebig viele Felder mit Namen,
+optionalen Alternativen (nur für den Host) und Bild. Bilder werden im Browser auf höchstens 480 px verkleinert.
+Die Kategorien erscheinen im Host-Panel unter „Eigene Kategorien“. Der Schlüssel wird nach dem Öffnen aus der Adresszeile entfernt
+und nur auf dem Gerät gespeichert.
+
+Umgebungsvariablen (Render → Environment):
+
+| Variable | Zweck |
+| --- | --- |
+| `ADMIN_KEY` | Pflicht. Langes, zufälliges Passwort für die Admin-Seite. Ohne ist die Seite gesperrt. |
+| `GITHUB_TOKEN` | Empfohlen. Fine-grained Personal Access Token nur für dieses Repo mit „Contents: Read and write“. Die Kategorien landen im Branch `eigene-kategorien` (nicht `main`, also kein Neu-Deploy beim Speichern) und werden beim Start von dort geladen. |
+| `GITHUB_REPO` | Optional, Standard `nick14d/nintendo-quizshow`. |
+| `CUSTOM_BRANCH` | Optional, Standard `eigene-kategorien`. |
+| `CUSTOM_DIR` | Ohne Token: lokaler Ordner (Standard `./data`). Auf Render geht er bei jedem Neustart verloren. |

@@ -19,12 +19,43 @@ export interface Category {
   /** Quelle/Stand der Liste (Dokumentation). */
   source: string;
   fields: QuizField[];
+  /** Farbschema der Bühne (data-theme). Standard: die Kategorie-ID. */
+  theme?: string;
+  /** Eigene Kategorien: Bild-URL je Feld-ID (statt assetDir/<id>.png). */
+  images?: Record<string, string>;
+  /** Über die Admin-Seite angelegt. */
+  custom?: boolean;
 }
 
 export interface CategorySummary {
   id: string;
   title: string;
   count: number;
+  custom?: boolean;
+}
+
+/** Eigene Kategorie, wie die Admin-Seite sie sieht. */
+export interface AdminCategory {
+  id: string;
+  title: string;
+  theme: string;
+  fields: { id: string; name: string; alt: string[]; image: string | null }[];
+  updatedAt: number;
+}
+
+/** Feld beim Speichern: image = neue Bild-Daten-URL, 'keep' = bisheriges Bild behalten, null = kein Bild. */
+export interface AdminFieldInput {
+  id?: string;
+  name: string;
+  alt?: string[];
+  image: string | null | 'keep';
+}
+
+export interface AdminCategoryInput {
+  id?: string;
+  title: string;
+  theme: string;
+  fields: AdminFieldInput[];
 }
 
 export interface ScoringWeights {
@@ -146,6 +177,8 @@ export interface PublicRound {
   gameIndex: number; // 0-basiert
   categoryId: string;
   categoryTitle: string;
+  /** Farbschema der Bühne. */
+  theme: string;
   assetDir: string;
   fields: PublicField[];
   usedCount: number;

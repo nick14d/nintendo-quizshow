@@ -78,7 +78,7 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
         className={`stage-root phase-${state.phase}`}
         data-testid="stage"
         data-phase={state.phase}
-        data-theme={state.round && (state.phase === 'round' || state.phase === 'roundResult') ? state.round.categoryId : 'default'}
+        data-theme={state.round && (state.phase === 'round' || state.phase === 'roundResult') ? state.round.theme : 'default'}
       >
         <aside className="stage-sidebar" style={{ left: PAD, top: PAD, width: SIDEBAR_W, height: mainH }}>
           <Sidebar state={state} clockOffset={clockOffset} hostStream={streams.get('host') ?? null} revealDelay={intro ? intro.plan.catStart - intro.at : null} />

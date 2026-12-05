@@ -6,6 +6,7 @@ import { Server, type Socket } from 'socket.io';
 import { Game, sanitizeName } from './game';
 import { getIceServers } from './ice';
 import { categorySummaries } from '../shared/categories/index';
+import { createCustomCategories, UserError } from './customCategories';
 import { RateLimiter, isValidCodeFormat, newSessionCode, newToken, safeEqual } from './security';
 import type { ClientRole, CommandResult, CreateSessionResponse, HostCommand, JoinResponse, RtcSignal } from '../shared/types';
 
@@ -42,7 +43,9 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
-  app.use(express.json({ limit: '10kb' }));
+  const smallJson = express.json({ limit: '10kb' });
+  // Die Admin-Seite schickt Bilder mit, alle anderen Anfragen bleiben klein
+  app.use((req, res, next) => (req.path.startsWith('/api/admin/') ? express.json({ limit: '40mb' })(req, res, next) : smallJson(req, res, next)));
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
@@ -177,6 +180,58 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
     broadcast(s);
     const body: JoinResponse = { playerId: result.id, playerToken: token };
     res.status(201).json(body);
+  });
+
+  // ---------- Eigene Kategorien (private Admin-Seite) ----------
+
+  const custom = createCustomCategories(() => {
+    for (const s of sessions.values()) broadcast(s);
+  });
+  const adminKey = () => process.env.ADMIN_KEY?.trim() ?? '';
+
+  app.use('/api/admin', (req, res, next) => {
+    if (!adminKey()) return res.status(503).json({ error: 'Die Admin-Seite ist noch nicht eingerichtet: ADMIN_KEY fehlt in den Umgebungsvariablen.' });
+    if (!authFailLimiter.allow('admin:' + (req.ip ?? 'x'), false)) return res.status(429).json({ error: 'Zu viele falsche Versuche. Bitte kurz warten.' });
+    if (!safeEqual(req.get('x-admin-key'), adminKey())) {
+      authFailLimiter.allow('admin:' + (req.ip ?? 'x'));
+      return res.status(401).json({ error: 'Falscher Schlüssel.' });
+    }
+    next();
+  });
+
+  app.get('/api/admin/categories', async (_req, res) => {
+    await custom.ready;
+    res.json({ storage: custom.storageKind, loadError: custom.loadError, categories: custom.list() });
+  });
+
+  app.post('/api/admin/categories', async (req, res) => {
+    try {
+      res.json(await custom.save(req.body));
+    } catch (e) {
+      if (e instanceof UserError) return res.status(400).json({ error: e.message });
+      console.error('[eigene Kategorien] Speichern fehlgeschlagen:', (e as Error).message);
+      res.status(500).json({ error: 'Speichern fehlgeschlagen. Ist GITHUB_TOKEN gültig und darf in das Repo schreiben?' });
+    }
+  });
+
+  app.delete('/api/admin/categories/:id', async (req, res) => {
+    try {
+      await custom.remove(String(req.params.id));
+      res.json({ ok: true });
+    } catch (e) {
+      if (e instanceof UserError) return res.status(400).json({ error: e.message });
+      console.error('[eigene Kategorien] Löschen fehlgeschlagen:', (e as Error).message);
+      res.status(500).json({ error: 'Löschen fehlgeschlagen.' });
+    }
+  });
+
+  app.get('/custom-assets/:cat/:file', (req, res) => {
+    const img = custom.image(String(req.params.cat), String(req.params.file));
+    if (!img) return res.status(404).end();
+    res.setHeader('Content-Type', img.mime);
+    // Dateinamen sind einmalig, ein neues Bild bekommt einen neuen Namen
+    res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+    res.end(img.buf);
   });
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Nicht gefunden.' }));
