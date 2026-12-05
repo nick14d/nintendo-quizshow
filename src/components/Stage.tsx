@@ -13,6 +13,8 @@ const PAD = 24;
 const GAP = 24;
 const SIDEBAR_W = 400;
 const NAME_H = 58;
+/** Volle Kachelbreite; Host-Kamera ist genauso groß wie die Spielerkameras (bei vielen Spielern bleibt sie bei dieser Größe). */
+const CAM_MAX_W = 310;
 
 interface Props {
   state: PublicState;
@@ -26,7 +28,7 @@ interface Props {
 function camTileWidth(n: number) {
   const avail = STAGE_W - PAD * 2;
   const gap = n > 8 ? 12 : 16;
-  return { width: Math.floor(Math.min(310, (avail - gap * Math.max(0, n - 1)) / Math.max(1, n))), gap };
+  return { width: Math.floor(Math.min(CAM_MAX_W, (avail - gap * Math.max(0, n - 1)) / Math.max(1, n))), gap };
 }
 
 /** Die öffentliche Spieloberfläche (Streamview). Enthält ausschließlich öffentliche Informationen. */
@@ -126,7 +128,7 @@ function Sidebar({ state, clockOffset, hostStream }: { state: PublicState; clock
       </div>
       <div className="sidebar-body">
       <div className="host-cam">
-        <CameraTile name={state.hostName} width={SIDEBAR_W - 150} stream={hostStream} showVideo={state.hostHasCamera} mirrored={state.hostMirrored} isHost connected={state.hostConnected} color="#e4312b" />
+        <CameraTile name={state.hostName} width={CAM_MAX_W} stream={hostStream} showVideo={state.hostHasCamera} mirrored={state.hostMirrored} isHost connected={state.hostConnected} color="#e4312b" />
         <span className="host-tag">Host</span>
       </div>
 

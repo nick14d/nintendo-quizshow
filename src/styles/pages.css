@@ -64,3 +64,8 @@
 .sound-ctl .is-muted { color: var(--red); }
 .sound-ctl input[type="range"] { width: 96px; accent-color: var(--yellow); }
 .sound-ctl input[type="range"]:disabled { opacity: .35; }
+/* V-Menü im Host-Kopf (nicht fixiert, klappt unter dem V auf) */
+.self-menu-inline { position: relative; top: auto; right: auto; z-index: 40; }
+.self-menu-inline .self-menu-toggle { margin-top: 0; padding-top: 0; height: 40px; border-radius: 10px; border-top: 1px solid var(--line-strong); opacity: .85; }
+.self-menu-inline .self-bar { position: absolute; top: calc(100% + 8px); right: 0; width: max-content; max-width: 420px; }
+.sound-note { flex-basis: 100%; text-align: right; }

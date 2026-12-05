@@ -59,7 +59,7 @@
 }
 .sidebar-band .logo-top { color: var(--t-band-ink); }
 .sidebar-band .logo svg path { stroke: rgba(0,0,0,.55); }
-.sidebar-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px 18px 18px; }
+.sidebar-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 14px 18px 14px; }
 .sidebar-spacer { flex: 1; }
 .game-progress { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .game-progress-label { font-weight: 900; font-size: 15px; text-transform: uppercase; letter-spacing: .1em; color: #fff; }
@@ -69,11 +69,11 @@
 .pip.current { background: #fff; border: 2px solid #fff; }
 
 .category-block { display: flex; flex-direction: column; gap: 6px; }
-.category-title { font-size: 30px; line-height: 1.05; color: #fff; }
+.category-title { font-size: 27px; line-height: 1.05; color: #fff; }
 .category-count { display: flex; align-items: baseline; gap: 8px; }
-.count-now { font-size: 54px; color: var(--yellow); line-height: 1; }
-.count-sep { font-size: 34px; color: var(--muted); }
-.count-total { font-size: 40px; color: var(--text-2); }
+.count-now { font-size: 46px; color: var(--yellow); line-height: 1; }
+.count-sep { font-size: 30px; color: var(--muted); }
+.count-total { font-size: 34px; color: var(--text-2); }
 .count-label { font-size: 17px; color: var(--muted); font-weight: 750; margin-left: 4px; }
 
 .turn-row { display: flex; align-items: center; gap: 12px; }
@@ -83,7 +83,7 @@
   animation: turn-in .35s var(--ease);
 }
 .turn-card-label { font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: .12em; color: #6b4a00; }
-.turn-card-name { font-size: 36px; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.turn-card-name { font-size: 32px; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @keyframes turn-in { from { opacity: 0; transform: translateX(-10px); } }
 
 .sidebar-status { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
@@ -270,3 +270,4 @@
 
 .cam-tile.is-host .cam-frame { border-color: var(--red); }
 .cam-tile.is-host .cam-name-text { background: var(--red); }
+.cam-tile.is-host .cam-name { height: 46px; padding-top: 8px; }

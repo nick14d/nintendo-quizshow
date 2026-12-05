@@ -15,6 +15,8 @@ import { History } from '../host/History';
 import { ResultPanel } from '../host/ResultPanel';
 import { NotFoundPage } from './NotFoundPage';
 import { DiagPanel } from '../components/DiagPanel';
+import { DropMenu } from '../components/DropMenu';
+import { SoundControls } from '../components/SoundControls';
 
 /** Privates Host-Control-Panel. Nur mit Host-Token (aus dem Browser, der die Session erstellt hat) nutzbar. */
 export function HostPage() {
@@ -87,13 +89,17 @@ export function HostPage() {
           ) : (
             <button className="btn btn-success" onClick={() => void media.startCamera()} data-testid="host-camera">Meine Kamera an</button>
           )}
-          {media.localStream && (
-            <button className="btn" onClick={() => conn.socket?.emit('camera:mirror', !st.hostMirrored)} data-testid="host-mirror">
-              {st.hostMirrored ? 'Spiegeln aus' : 'Spiegeln'}
-            </button>
-          )}
-          <button className="btn btn-ghost" onClick={() => setDiagOpen((v) => !v)} data-testid="host-diag">Verbindungstest</button>
           <div className="host-selfcam">{media.localStream ? <Video stream={media.localStream} mirrored={st.hostMirrored} /> : <span>Keine Kamera</span>}</div>
+          <DropMenu inline>
+            {media.localStream && (
+              <button className="btn btn-sm" onClick={() => conn.socket?.emit('camera:mirror', !st.hostMirrored)} data-testid="host-mirror">
+                {st.hostMirrored ? 'Spiegeln aus' : 'Spiegeln'}
+              </button>
+            )}
+            <button className="btn btn-sm btn-ghost" onClick={() => setDiagOpen((v) => !v)} data-testid="host-diag">Verbindungstest</button>
+            <SoundControls />
+            <span className="small muted sound-note">Sounds hörst du über die Streamview. Der Regler gilt für alle Tabs in diesem Browser.</span>
+          </DropMenu>
         </div>
       </header>
       {diagOpen && (
