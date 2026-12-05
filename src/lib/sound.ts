@@ -1,5 +1,5 @@
 /**
- * Dezente Soundeffekte aus Kenneys „Interface Sounds“ (CC0), abgespielt über Web Audio.
+ * Dezente Soundeffekte (Ocarina-of-Time-Sounds, von Nick ausgewählt), abgespielt über Web Audio.
  * Ein/Aus und Lautstärke werden pro Gerät gespeichert und zwischen Tabs synchronisiert
  * (z. B. Regler im Host-Panel steuert die Streamview im selben Browser).
  */
@@ -8,8 +8,8 @@ import { useEffect, useState } from 'react';
 const KEY = 'lh:sound';
 const VOL_KEY = 'lh:volume';
 /** Maximale Gesamtlautstärke bei Regler 100 %. */
-const MASTER = 0.9;
-const DEFAULT_VOLUME = 70;
+const MASTER = 0.7;
+const DEFAULT_VOLUME = 60;
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -35,7 +35,7 @@ export function setSoundEnabled(on: boolean) {
 
 const volListeners = new Set<(v: number) => void>();
 
-/** Lautstärke 0–100 (Standard 70). */
+/** Lautstärke 0–100 (Standard 60). */
 export function soundVolume(): number {
   try {
     const v = Number(localStorage.getItem(VOL_KEY));
@@ -99,6 +99,11 @@ if (typeof window !== 'undefined') {
   const once = () => unlock();
   window.addEventListener('pointerdown', once, { passive: true });
   window.addEventListener('keydown', once);
+  // Sounds schon beim Laden dekodieren (geht auch, solange der Ton noch gesperrt ist), damit der erste Effekt nicht fehlt
+  setTimeout(() => {
+    const a = audio();
+    if (a) preload(a);
+  }, 0);
   // Änderungen aus anderen Tabs übernehmen
   window.addEventListener('storage', (e) => {
     if (e.key === KEY) listeners.forEach((l) => l(soundEnabled()));
@@ -109,14 +114,14 @@ if (typeof window !== 'undefined') {
   });
 }
 
-type SfxName = 'correct' | 'eliminated' | 'tick' | 'roundStart' | 'roundEnd';
+type SfxName = 'correct' | 'wrong' | 'final' | 'eliminated' | 'tick' | 'roundStart' | 'roundEnd';
 const buffers = new Map<SfxName, AudioBuffer>();
 let loading: Promise<void> | null = null;
 
 /** Lädt die Sounddateien (CC0, siehe docs/SOUNDS.md) einmalig. */
 function preload(a: AudioContext) {
   loading ??= Promise.all(
-    (['correct', 'eliminated', 'tick', 'roundStart', 'roundEnd'] as SfxName[]).map(async (n) => {
+    (['correct', 'wrong', 'eliminated', 'final', 'tick', 'roundStart', 'roundEnd'] as SfxName[]).map(async (n) => {
       try {
         const res = await fetch(`/sounds/${n}.mp3`);
         buffers.set(n, await a.decodeAudioData(await res.arrayBuffer()));
@@ -140,38 +145,12 @@ function play(name: SfxName) {
   src.start();
 }
 
-/** Falsch-Sound: gedämpfter, tiefer Zwei-Ton abwärts (selbst erzeugt, auf Nicks Wunsch beibehalten). */
-function synthWrong() {
-  if (!soundEnabled() || soundVolume() === 0) return;
-  const a = audio();
-  if (!a || !master || a.state !== 'running') return;
-  const now = a.currentTime + 0.01;
-  const notes = [
-    { f: 329.63, t: 0, d: 0.16, to: 0 },
-    { f: 246.94, t: 0.13, d: 0.3, to: 246.94 * 0.97 },
-  ];
-  for (const n of notes) {
-    const o = a.createOscillator();
-    const g = a.createGain();
-    o.type = 'triangle';
-    o.frequency.setValueAtTime(n.f, now + n.t);
-    if (n.to) o.frequency.exponentialRampToValueAtTime(n.to, now + n.t + n.d);
-    // gleiche Lautheit wie früher (damals Master 0.16 bei Standardlautstärke)
-    const v = 0.75 * 0.33;
-    g.gain.setValueAtTime(0.0001, now + n.t);
-    g.gain.exponentialRampToValueAtTime(v, now + n.t + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + n.t + n.d);
-    o.connect(g).connect(master);
-    o.start(now + n.t);
-    o.stop(now + n.t + n.d + 0.05);
-  }
-}
-
 export const sfx = {
   correct: () => play('correct'),
-  wrong: () => synthWrong(),
+  wrong: () => play('wrong'),
   eliminated: () => play('eliminated'),
   tick: () => play('tick'),
   roundStart: () => play('roundStart'),
   roundEnd: () => play('roundEnd'),
+  final: () => play('final'),
 };

@@ -16,7 +16,8 @@ export function useStageSounds(state: PublicState, clockOffset: number) {
 
     if (p.phase !== state.phase) {
       if (state.phase === 'round') sfx.roundStart();
-      else if (state.phase === 'roundResult' || state.phase === 'final') sfx.roundEnd();
+      else if (state.phase === 'roundResult') sfx.roundEnd();
+      else if (state.phase === 'final') sfx.final();
       return;
     }
     if (state.phase !== 'round') return;
