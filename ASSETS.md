@@ -349,6 +349,7 @@ Fehlende Bilder werden in der App als Platzhalter angezeigt.
 | minish-cap | [File:TMC_English_Logo.png](https://zeldawiki.wiki/wiki/File%3ATMC_English_Logo.png) (Zelda Wiki) |
 | ocarina-of-time | [File:OoT_English_Logo.png](https://zeldawiki.wiki/wiki/File%3AOoT_English_Logo.png) (Zelda Wiki) |
 | ocarina-of-time-3d | [File:OoT3D_English_Logo.png](https://zeldawiki.wiki/wiki/File%3AOoT3D_English_Logo.png) (Zelda Wiki) |
+| ocarina-of-time-switch-2 | [File:OoTNS2_English_Logo.png](https://zeldawiki.wiki/wiki/File%3AOoTNS2_English_Logo.png) (Zelda Wiki) |
 | oracle-of-ages | [File:OoA_English_Logo.png](https://zeldawiki.wiki/wiki/File%3AOoA_English_Logo.png) (Zelda Wiki) |
 | oracle-of-seasons | [File:OoS_English_Logo.png](https://zeldawiki.wiki/wiki/File%3AOoS_English_Logo.png) (Zelda Wiki) |
 | phantom-hourglass | [File:PH_English_Logo.png](https://zeldawiki.wiki/wiki/File%3APH_English_Logo.png) (Zelda Wiki) |
