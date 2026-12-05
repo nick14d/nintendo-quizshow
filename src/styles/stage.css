@@ -28,6 +28,24 @@
   --t-tile: #3a2219; --t-tile-line: #5a3526; --t-tile-deep: #22130d;
 }
 /* Power-ups & Items: grüne Hügel und Fragezeichen-Blöcke */
+/* Zelda: Waldgrün und Triforce-Gold */
+.stage-root[data-theme="zelda"] {
+  --t-bg: #0b1a12; --t-surface: #11261a; --t-line: #20402b;
+  --t-band: #2f7d46; --t-band-deep: #1c5230; --t-band-ink: #f3e4b0;
+  --t-tile: #1d4a30; --t-tile-line: #2f6b45; --t-tile-deep: #10301e; --t-q: rgba(232,201,106,.7);
+}
+/* Switch-Bestseller: Switch-Rot auf Anthrazit */
+.stage-root[data-theme="switchtop20"] {
+  --t-bg: #141416; --t-surface: #1e1e22; --t-line: #34343a;
+  --t-band: #e60012; --t-band-deep: #9c000c; --t-band-ink: #ffe3e5;
+  --t-tile: #2b2b31; --t-tile-line: #45454d; --t-tile-deep: #17171a;
+}
+/* Konsolen: Retro-Grau wie alte Konsolengehäuse */
+.stage-root[data-theme="consoles"] {
+  --t-bg: #121417; --t-surface: #1b1e23; --t-line: #30353d;
+  --t-band: #55606e; --t-band-deep: #363d47; --t-band-ink: #e8ecf1;
+  --t-tile: #9aa1ab; --t-tile-line: #b8bec6; --t-tile-deep: #6b727c; --t-q: rgba(30,34,40,.6);
+}
 .stage-root[data-theme="powerups"] {
   --t-bg: #0b1a11; --t-surface: #12271a; --t-line: #1f3f2a;
   --t-band: #2a9e4f; --t-band-deep: #186b33; --t-band-ink: #dcf7e5;
@@ -271,3 +289,53 @@
 .cam-tile.is-host .cam-frame { border-color: var(--red); }
 .cam-tile.is-host .cam-name-text { background: var(--red); }
 .cam-tile.is-host .cam-name { height: 46px; padding-top: 8px; }
+
+/* ---------- Rundenintro ---------- */
+.intro { position: absolute; inset: 0; z-index: 40; pointer-events: none; display: grid; place-items: center; }
+.intro-dim {
+  position: absolute; inset: 0; background: rgba(4, 7, 14, .62);
+  animation: intro-dim-in .35s var(--ease) var(--dim-in) both, intro-dim-out .45s var(--ease) var(--dim-out) forwards;
+}
+@keyframes intro-dim-in { from { opacity: 0; } }
+@keyframes intro-dim-out { to { opacity: 0; } }
+.intro-text {
+  position: absolute; left: 0; right: 0; text-align: center; color: #fff; line-height: 1.05;
+  text-shadow: 0 4px 24px rgba(0,0,0,.55); opacity: 0;
+  animation: intro-text var(--dur) var(--ease) both;
+}
+.intro-round { font-size: 96px; letter-spacing: .01em; }
+.intro-cat { font-size: 84px; padding: 0 120px; }
+@keyframes intro-text {
+  0% { opacity: 0; transform: translateY(18px) scale(.98); }
+  22% { opacity: 1; transform: none; }
+  80% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-14px); }
+}
+/* Sondertafeln: kursiv, von links nach rechts eingewischt */
+.intro-special {
+  font-size: 120px; font-style: italic; transform: skewX(-6deg);
+  animation-name: intro-wipe;
+}
+.intro-speed { color: var(--yellow); }
+.intro-double { color: #ffffff; }
+@keyframes intro-wipe {
+  0% { opacity: 1; clip-path: inset(0 100% 0 0); transform: skewX(-6deg) translateX(-60px); }
+  30% { opacity: 1; clip-path: inset(0 0 0 0); transform: skewX(-6deg) translateX(0); }
+  82% { opacity: 1; clip-path: inset(0 0 0 0); transform: skewX(-6deg) translateX(0); }
+  100% { opacity: 0; clip-path: inset(0 0 0 100%); transform: skewX(-6deg) translateX(60px); }
+}
+/* Felder: diagonale Welle */
+.field-tile.wave-in { animation-name: tile-in; animation-timing-function: cubic-bezier(.2,.8,.25,1.08); animation-fill-mode: both; }
+@keyframes tile-in {
+  from { opacity: 0; transform: translateY(10px) scale(.86); }
+  to { opacity: 1; transform: none; }
+}
+.intro-reveal { animation: reveal .4s var(--ease) both; }
+@keyframes reveal { from { opacity: 0; transform: translateY(6px); } }
+.round-badges { display: flex; gap: 6px; margin-bottom: 2px; }
+.round-badge { font-weight: 900; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; padding: 3px 10px; border-radius: 6px; font-style: italic; }
+.round-badge.speed { background: var(--yellow); color: #2a1d00; }
+.round-badge.double { background: #fff; color: #1a1a1a; }
+@media (prefers-reduced-motion: reduce) {
+  .field-tile.wave-in { animation-duration: 1ms !important; }
+}

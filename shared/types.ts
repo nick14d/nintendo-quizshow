@@ -38,6 +38,10 @@ export interface Settings {
   totalGames: number;
   /** Kategorie-ID pro Spiel (Länge = totalGames). */
   categoryPlan: string[];
+  /** Speedrunde pro Spiel (Länge = totalGames): immer laufender 10-Sekunden-Countdown. */
+  speedPlan: boolean[];
+  /** Doppelte Punkte pro Spiel: Punkte, Rundensieg und Herzen zählen in diesem Spiel doppelt. */
+  doublePlan: boolean[];
   countdownSeconds: number;
   showPoints: boolean;
   /** Optionale Regel: Runde endet, sobald nur noch ein Spieler Herzen hat. */
@@ -150,6 +154,13 @@ export interface PublicRound {
   lastEvent: LastEvent | null;
   history: HistoryEntry[];
   countdown: CountdownState;
+  /** Speedrunde: Countdown läuft automatisch bei jedem Zug. */
+  speed: boolean;
+  /** Doppelte Punkte in diesem Spiel. */
+  double: boolean;
+  /** Server-Zeit, zu der das Rundenintro (Abdunkeln, „Runde x von y“, Kategorie, Felder) endet. */
+  introStartedAt: number;
+  introEndsAt: number;
 }
 
 export interface PublicState {

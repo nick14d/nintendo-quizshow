@@ -5,7 +5,7 @@ import type { CountdownState } from '../../shared/types';
 export function useCountdownRemaining(cd: CountdownState | undefined | null, clockOffset: number): number {
   const calc = () => {
     if (!cd) return 0;
-    if (cd.status === 'running' && cd.endsAt) return Math.max(0, cd.endsAt - (Date.now() + clockOffset));
+    if (cd.status === 'running' && cd.endsAt) return Math.min(cd.durationMs, Math.max(0, cd.endsAt - (Date.now() + clockOffset)));
     return cd.remainingMs;
   };
   const [remaining, setRemaining] = useState(calc);

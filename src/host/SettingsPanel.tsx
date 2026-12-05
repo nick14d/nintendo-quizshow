@@ -57,6 +57,34 @@ export function SettingsPanel({ hs, send }: Props) {
                   <option key={c.id} value={c.id}>{c.title} ({c.count})</option>
                 ))}
               </select>
+              <label className="plan-speed" title="Speedrunde: bei jedem Zug läuft automatisch ein 10-Sekunden-Countdown">
+                <input
+                  type="checkbox"
+                  checked={!!s.speedPlan?.[i]}
+                  disabled={i < lockedGames}
+                  onChange={(e) => {
+                    const next = s.categoryPlan.map((_, j) => !!s.speedPlan?.[j]);
+                    next[i] = e.target.checked;
+                    update({ speedPlan: next });
+                  }}
+                  data-testid={`speed-${i}`}
+                />
+                <span>Speed</span>
+              </label>
+              <label className="plan-speed" title="Doppelte Punkte: Punkte, Rundensieg und Herzen zählen in diesem Spiel doppelt">
+                <input
+                  type="checkbox"
+                  checked={!!s.doublePlan?.[i]}
+                  disabled={i < lockedGames}
+                  onChange={(e) => {
+                    const next = s.categoryPlan.map((_, j) => !!s.doublePlan?.[j]);
+                    next[i] = e.target.checked;
+                    update({ doublePlan: next });
+                  }}
+                  data-testid={`double-${i}`}
+                />
+                <span>2× Punkte</span>
+              </label>
             </div>
           ))}
         </div>

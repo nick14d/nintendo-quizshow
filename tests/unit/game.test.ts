@@ -311,3 +311,54 @@ describe('Zufällige Anordnung', () => {
     expect(host[0]).toBe('mario');
   });
 });
+
+describe('Speedrunde und doppelte Punkte', () => {
+  it('startet den 10-Sekunden-Countdown nach dem Intro automatisch und wertet Zeitablauf als falsch', () => {
+    const { g, ids, advance } = setup(2);
+    g.updateSettings({ speedPlan: [true, false, false, false, false] });
+    expect(g.startGame()).toBeNull();
+    const r = g.publicState().round!;
+    expect(r.speed).toBe(true);
+    expect(r.countdown.status).toBe('running');
+    expect(r.countdown.durationMs).toBe(10_000);
+    expect(r.countdown.endsAt).toBe(r.introEndsAt + 10_000);
+    // nach richtiger Antwort läuft sofort ein neuer Countdown für den Nächsten
+    advance(r.introEndsAt - g.now() + 3000);
+    expect(g.markCorrect('mario')).toBeNull();
+    const r2 = g.publicState().round!;
+    expect(r2.turnPlayerId).toBe(ids[1]);
+    expect(r2.countdown.status).toBe('running');
+    expect(r2.countdown.endsAt).toBe(g.now() + 10_000);
+    // Zeit läuft ab -> Herz weg, nächster Spieler, neuer Countdown
+    advance(10_001);
+    expect(g.tickCountdown()).toBe(true);
+    const r3 = g.publicState().round!;
+    expect(g.getPlayer(ids[1])!.hearts).toBe(2);
+    expect(r3.lastEvent?.type).toBe('timeout');
+    expect(r3.turnPlayerId).toBe(ids[0]);
+    expect(r3.countdown.status).toBe('running');
+  });
+  it('normale Runde startet keinen Countdown von selbst', () => {
+    const { g } = setup(2);
+    g.startGame();
+    expect(g.publicState().round!.countdown.status).toBe('idle');
+    expect(g.publicState().round!.speed).toBe(false);
+  });
+  it('doppelte Punkte verdoppeln Punkte, Rundensieg und Herzen in der Gesamtwertung', () => {
+    const { g, ids } = setup(2, 1);
+    g.updateSettings({ pointsPerCorrect: 1, doublePlan: [true, false, false, false, false] });
+    g.startGame();
+    expect(g.publicState().round!.double).toBe(true);
+    g.markCorrect('mario'); // Spieler 1: +2
+    g.markWrong(); // Spieler 2 raus
+    expect(g.phase).toBe('round');
+    g.markWrong(); // Spieler 1 raus -> Runde vorbei, Spieler 1 gewinnt (später ausgeschieden)
+    expect(g.phase).toBe('roundResult');
+    const p1 = g.getPlayer(ids[0])!;
+    expect(p1.points).toBe(2);
+    expect(p1.roundWins).toBe(1);
+    const row = g.finalRows().find((r) => r.playerId === ids[0])!;
+    // Gewichte 3/1/1: Sieg zählt doppelt (2*3) + Punkte 2
+    expect(row.score).toBe(2 * 3 + 0 + 2);
+  });
+});

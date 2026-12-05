@@ -46,6 +46,8 @@ export interface Player {
   mirrored: boolean;
   color: number | null;
   roundWins: number;
+  /** Rundensiege gewichtet (Doppelte-Punkte-Spiel zählt 2) – fließt in die Gesamtwertung. */
+  winScore: number;
   heartsTotal: number;
   correctThisRound: number;
 }
@@ -61,11 +63,21 @@ interface RoundState {
   lastEvent: LastEvent | null;
   history: HistoryEntry[];
   countdown: CountdownState;
+  speed: boolean;
+  double: boolean;
+  introStartedAt: number;
+  introEndsAt: number;
 }
+
+/** Dauer des Rundenintros in ms (muss zu src/components/RoundIntro.tsx passen). */
+export const INTRO_MS = 4200;
+/** Zusätzliche Intro-Zeit je Sondertafel („Speedrunde“, „Doppelte Punkte“). */
+export const EXTRA_INTRO_MS = 1600;
+export const SPEED_SECONDS = 10;
 
 interface Snapshot {
   phase: Phase;
-  players: Record<string, Pick<Player, 'hearts' | 'points' | 'eliminated' | 'eliminatedSeq' | 'roundWins' | 'heartsTotal' | 'correctThisRound'>>;
+  players: Record<string, Pick<Player, 'hearts' | 'points' | 'eliminated' | 'eliminatedSeq' | 'roundWins' | 'winScore' | 'heartsTotal' | 'correctThisRound'>>;
   round: SerializedRound | null;
   results: RoundResult[];
   gamesPlayed: number;
@@ -80,6 +92,8 @@ export const DEFAULT_SETTINGS: Settings = {
   heartsPerPlayer: 3,
   totalGames: 5,
   categoryPlan: ['mk8dx', 'smash', 'powerups', 'mkworld', 'mk8dx'],
+  speedPlan: [false, false, false, false, false],
+  doublePlan: [false, false, false, false, false],
   countdownSeconds: 10,
   showPoints: true,
   endWhenOneLeft: false,
@@ -146,6 +160,7 @@ export class Game {
       mirrored: false,
       color: this.freeColor(),
       roundWins: 0,
+      winScore: 0,
       heartsTotal: 0,
       correctThisRound: 0,
     };
@@ -230,6 +245,20 @@ export class Game {
       for (let i = 0; i < locked && i < this.settings.categoryPlan.length; i++) next[i] = this.settings.categoryPlan[i];
       s.categoryPlan = next;
     }
+    if (patch.speedPlan !== undefined) {
+      if (!Array.isArray(patch.speedPlan) || patch.speedPlan.some((v) => typeof v !== 'boolean')) return 'Ungültige Speedrunden-Auswahl.';
+      const locked = this.phase === 'lobby' ? 0 : this.gamesPlayed + (inRound ? 1 : 0);
+      const next = [...patch.speedPlan];
+      for (let i = 0; i < locked && i < this.settings.speedPlan.length; i++) next[i] = this.settings.speedPlan[i];
+      s.speedPlan = next;
+    }
+    if (patch.doublePlan !== undefined) {
+      if (!Array.isArray(patch.doublePlan) || patch.doublePlan.some((v) => typeof v !== 'boolean')) return 'Ungültige Doppelte-Punkte-Auswahl.';
+      const locked = this.phase === 'lobby' ? 0 : this.gamesPlayed + (inRound ? 1 : 0);
+      const next = [...patch.doublePlan];
+      for (let i = 0; i < locked && i < this.settings.doublePlan.length; i++) next[i] = this.settings.doublePlan[i];
+      s.doublePlan = next;
+    }
     if (patch.countdownSeconds !== undefined) {
       if (!isInt(patch.countdownSeconds)) return 'Ungültige Countdown-Zeit.';
       s.countdownSeconds = clamp(patch.countdownSeconds, LIMITS.minCountdown, LIMITS.maxCountdown);
@@ -253,6 +282,12 @@ export class Game {
     // Kategorieplan an Spielanzahl anpassen
     while (s.categoryPlan.length < s.totalGames) s.categoryPlan.push(s.categoryPlan[s.categoryPlan.length - 1] ?? 'mk8dx');
     s.categoryPlan = s.categoryPlan.slice(0, s.totalGames);
+    s.speedPlan = [...(s.speedPlan ?? [])];
+    while (s.speedPlan.length < s.totalGames) s.speedPlan.push(false);
+    s.speedPlan = s.speedPlan.slice(0, s.totalGames);
+    s.doublePlan = [...(s.doublePlan ?? [])];
+    while (s.doublePlan.length < s.totalGames) s.doublePlan.push(false);
+    s.doublePlan = s.doublePlan.slice(0, s.totalGames);
     const countdownChanged = s.countdownSeconds !== this.settings.countdownSeconds;
     this.settings = s;
     if (countdownChanged && this.round && this.round.countdown.status === 'idle') {
@@ -270,6 +305,7 @@ export class Game {
     this.results = [];
     for (const p of this.players) {
       p.roundWins = 0;
+      p.winScore = 0;
       p.heartsTotal = 0;
     }
     this.startRound(0);
@@ -298,6 +334,9 @@ export class Game {
       const j = Math.floor(Math.random() * (i + 1));
       [ids[i], ids[j]] = [ids[j], ids[i]];
     }
+    const speed = !!this.settings.speedPlan[gameIndex];
+    const double = !!this.settings.doublePlan[gameIndex];
+    const now = this.now();
     this.round = {
       gameIndex,
       categoryId,
@@ -307,11 +346,25 @@ export class Game {
       turnNumber: 1,
       lastEvent: null,
       history: [],
-      countdown: this.freshCountdown(),
+      countdown: this.freshCountdown(speed),
+      speed,
+      double,
+      introStartedAt: now,
+      introEndsAt: now + INTRO_MS + (speed ? EXTRA_INTRO_MS : 0) + (double ? EXTRA_INTRO_MS : 0),
     };
     this.undoStack = [];
     this.phase = 'round';
     this.paused = false;
+    this.speedRestart();
+  }
+
+  /** Speedrunde: Countdown für den Spieler am Zug neu starten (frühestens nach dem Intro). */
+  private speedRestart() {
+    const r = this.round;
+    if (!r || !r.speed || this.phase !== 'round' || this.paused || !r.turnPlayerId) return;
+    const ms = SPEED_SECONDS * 1000;
+    const start = Math.max(this.now(), r.introEndsAt);
+    r.countdown = { status: 'running', durationMs: ms, endsAt: start + ms, remainingMs: ms };
   }
 
   endRound(reason: RoundResult['reason'] = 'host'): string | null {
@@ -351,14 +404,16 @@ export class Game {
       });
     });
     const winnerIds = rows.filter((r) => r.rank === 1).map((r) => r.playerId);
+    const mult = round.double ? 2 : 1;
     for (const id of winnerIds) {
       const p = this.getPlayer(id)!;
       p.roundWins += 1;
-      p.points += this.settings.pointsForRoundWin;
+      p.winScore += mult;
+      p.points += this.settings.pointsForRoundWin * mult;
       const row = rows.find((r) => r.playerId === id)!;
       row.points = p.points;
     }
-    for (const p of active) p.heartsTotal += p.hearts;
+    for (const p of active) p.heartsTotal += p.hearts * mult;
     const result: RoundResult = {
       gameIndex: round.gameIndex,
       categoryId: round.categoryId,
@@ -386,7 +441,7 @@ export class Game {
       roundWins: p.roundWins,
       heartsTotal: p.heartsTotal,
       points: p.points,
-      score: p.roundWins * w.roundWin + p.heartsTotal * w.heart + p.points * w.point,
+      score: p.winScore * w.roundWin + p.heartsTotal * w.heart + p.points * w.point,
       rank: 0,
     }));
     rows.sort((a, b) => b.score - a.score || b.roundWins - a.roundWins || b.heartsTotal - a.heartsTotal);
@@ -409,6 +464,7 @@ export class Game {
       p.eliminated = false;
       p.eliminatedSeq = null;
       p.roundWins = 0;
+      p.winScore = 0;
       p.heartsTotal = 0;
       p.correctThisRound = 0;
       p.ready = false;
@@ -419,6 +475,7 @@ export class Game {
     if (this.phase !== 'round') return 'Pausieren geht nur während einer Runde.';
     this.paused = paused;
     if (paused && this.round?.countdown.status === 'running') this.stopCountdownInternal();
+    if (!paused && this.round?.speed) this.countdownStart();
     return null;
   }
 
@@ -444,7 +501,7 @@ export class Game {
     const at = this.now();
     round.used.set(fieldId, { playerId: player.id, at });
     player.correctThisRound += 1;
-    player.points += this.settings.pointsPerCorrect;
+    player.points += this.settings.pointsPerCorrect * (round.double ? 2 : 1);
     const seq = ++this.seq;
     round.lastEvent = { seq, type: 'correct', playerId: player.id, fieldId, at };
     round.history.push({ seq, type: 'correct', playerId: player.id, playerName: player.name, fieldId, fieldName: field.name, at });
@@ -454,6 +511,7 @@ export class Game {
       return null;
     }
     this.advanceTurn();
+    this.speedRestart();
     return null;
   }
 
@@ -473,6 +531,7 @@ export class Game {
     this.stopCountdownInternal(true);
     this.advanceTurn();
     this.checkRoundEnd();
+    this.speedRestart();
     return null;
   }
 
@@ -488,6 +547,7 @@ export class Game {
     round.history.push({ seq, type: 'skip', playerId: player.id, playerName: player.name, at });
     this.stopCountdownInternal(true);
     this.advanceTurn();
+    this.speedRestart();
     return null;
   }
 
@@ -500,6 +560,7 @@ export class Game {
     this.round.turnPlayerId = p.id;
     this.round.turnNumber += 1;
     this.stopCountdownInternal(true);
+    this.speedRestart();
     return null;
   }
 
@@ -621,8 +682,8 @@ export class Game {
 
   // ---------- Countdown ----------
 
-  private freshCountdown(): CountdownState {
-    const ms = this.settings.countdownSeconds * 1000;
+  private freshCountdown(speed = this.round?.speed ?? false): CountdownState {
+    const ms = (speed ? SPEED_SECONDS : this.settings.countdownSeconds) * 1000;
     return { status: 'idle', durationMs: ms, endsAt: null, remainingMs: ms };
   }
 
@@ -669,6 +730,11 @@ export class Game {
     const cd = this.round?.countdown;
     if (!cd || cd.status !== 'running' || !cd.endsAt) return false;
     if (this.now() >= cd.endsAt) {
+      if (this.round!.speed && this.round!.turnPlayerId && !this.paused) {
+        // Speedrunde: Zeit abgelaufen zählt automatisch als falsch, der Nächste ist dran
+        this.markWrong(undefined, 'timeout');
+        return true;
+      }
       this.round!.countdown = { status: 'expired', durationMs: cd.durationMs, endsAt: null, remainingMs: 0 };
       const seq = ++this.seq;
       this.round!.lastEvent = { seq, type: 'timeout', playerId: this.round!.turnPlayerId, at: this.now() };
@@ -690,7 +756,7 @@ export class Game {
       players: Object.fromEntries(
         this.players.map((p) => [
           p.id,
-          { hearts: p.hearts, points: p.points, eliminated: p.eliminated, eliminatedSeq: p.eliminatedSeq, roundWins: p.roundWins, heartsTotal: p.heartsTotal, correctThisRound: p.correctThisRound },
+          { hearts: p.hearts, points: p.points, eliminated: p.eliminated, eliminatedSeq: p.eliminatedSeq, roundWins: p.roundWins, winScore: p.winScore, heartsTotal: p.heartsTotal, correctThisRound: p.correctThisRound },
         ]),
       ),
       round: this.round ? { ...structuredClone({ ...this.round, used: undefined }), used: [...this.round.used.entries()] } as SerializedRound : null,
@@ -720,6 +786,7 @@ export class Game {
       const seq = ++this.seq;
       this.round.lastEvent = { seq, type: 'undo', playerId: this.round.turnPlayerId, at: this.now() };
       if (this.round.turnPlayerId && !this.getPlayer(this.round.turnPlayerId)) this.round.turnPlayerId = null;
+      this.speedRestart();
     }
     this.results = snap.results;
     this.gamesPlayed = snap.gamesPlayed;
@@ -763,6 +830,10 @@ export class Game {
         lastEvent: this.round.lastEvent,
         history: this.round.history.slice(-30),
         countdown: this.round.countdown,
+        speed: this.round.speed,
+        double: this.round.double,
+        introStartedAt: this.round.introStartedAt,
+        introEndsAt: this.round.introEndsAt,
       };
     }
     return {

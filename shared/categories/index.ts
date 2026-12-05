@@ -3,8 +3,11 @@ import { mk8dx } from './mk8dx';
 import { mkworld } from './mkworld';
 import { smash } from './smash';
 import { powerups } from './powerups';
+import { zelda } from './zelda';
+import { switchtop20 } from './switchtop20';
+import { consoles } from './consoles';
 
-export const CATEGORIES: Category[] = [mk8dx, mkworld, smash, powerups];
+export const CATEGORIES: Category[] = [mk8dx, mkworld, smash, powerups, zelda, switchtop20, consoles];
 
 export const CATEGORY_MAP: Record<string, Category> = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
 

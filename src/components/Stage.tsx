@@ -8,6 +8,32 @@ import { colorFor } from '../../shared/colors';
 import { Hearts } from './Heart';
 import { useCountdownRemaining } from './useCountdown';
 import { useStageSounds } from './useStageSounds';
+import { RoundIntro } from './RoundIntro';
+import { introPlan, type IntroPlan } from './roundIntro';
+import { useEffect, useRef, useState } from 'react';
+
+/** Liefert den Intro-Zustand der aktuellen Runde: Plan + vergangene Zeit beim Einblenden, solange das Intro läuft. */
+function useIntro(state: PublicState, clockOffset: number): { plan: IntroPlan; at: number } | null {
+  const round = state.round;
+  const key = round && state.phase === 'round' ? `${round.gameIndex}-${round.introStartedAt}` : null;
+  const ref = useRef<{ key: string; plan: IntroPlan; at: number; endAt: number } | null>(null);
+  if (key && round && ref.current?.key !== key) {
+    const plan = introPlan(round);
+    const at = Math.max(0, Date.now() + clockOffset - round.introStartedAt);
+    ref.current = { key, plan, at, endAt: Date.now() + plan.total - at };
+  }
+  const [, rerender] = useState(0);
+  useEffect(() => {
+    const cur = ref.current;
+    if (!key || !cur || cur.key !== key) return;
+    const left = cur.endAt - Date.now();
+    if (left <= 0) return;
+    const t = setTimeout(() => rerender((x) => x + 1), left + 20);
+    return () => clearTimeout(t);
+  }, [key]);
+  const cur = ref.current;
+  return cur && cur.key === key && Date.now() < cur.endAt ? cur : null;
+}
 
 const PAD = 24;
 const GAP = 24;
@@ -42,6 +68,7 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
   const ev = round?.lastEvent ?? null;
 
   useStageSounds(state, clockOffset);
+  const intro = useIntro(state, clockOffset);
 
   const streamFor = (id: string) => (id === selfId && localStream ? localStream : streams.get(id) ?? null);
 
@@ -54,13 +81,20 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
         data-theme={state.round && (state.phase === 'round' || state.phase === 'roundResult') ? state.round.categoryId : 'default'}
       >
         <aside className="stage-sidebar" style={{ left: PAD, top: PAD, width: SIDEBAR_W, height: mainH }}>
-          <Sidebar state={state} clockOffset={clockOffset} hostStream={streams.get('host') ?? null} />
+          <Sidebar state={state} clockOffset={clockOffset} hostStream={streams.get('host') ?? null} revealDelay={intro ? intro.plan.catStart - intro.at : null} />
         </aside>
 
         <main className="stage-main" style={{ left: PAD + SIDEBAR_W + GAP, top: PAD, width: mainW, height: mainH }}>
           {state.phase === 'lobby' && <LobbyMain state={state} />}
           {state.phase === 'round' && round && (
-            <FieldGrid fields={round.fields} width={mainW} height={mainH} lastEvent={ev} roundKey={`${round.gameIndex}-${round.categoryId}`} />
+            <FieldGrid
+              fields={round.fields}
+              width={mainW}
+              height={mainH}
+              lastEvent={ev}
+              roundKey={`${round.gameIndex}-${round.categoryId}`}
+              wave={intro ? { startMs: intro.plan.waveStart - intro.at } : null}
+            />
           )}
           {state.phase === 'roundResult' && state.lastResult && <ResultMain result={state.lastResult} state={state} />}
           {state.phase === 'final' && state.finalRows && <FinalMain rows={state.finalRows} showPoints={state.showPoints} />}
@@ -73,6 +107,10 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
             </div>
           )}
         </main>
+
+        {intro && round && (
+          <RoundIntro plan={intro.plan} at={intro.at} gameNo={round.gameIndex + 1} total={state.totalGames} categoryTitle={round.categoryTitle} />
+        )}
 
         <footer className="stage-cams" style={{ left: PAD, right: PAD, bottom: PAD, height: camRowH, gap: camGap }}>
           {state.players.map((p) => (
@@ -105,7 +143,7 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
   );
 }
 
-function Sidebar({ state, clockOffset, hostStream }: { state: PublicState; clockOffset: number; hostStream: MediaStream | null }) {
+function Sidebar({ state, clockOffset, hostStream, revealDelay }: { state: PublicState; clockOffset: number; hostStream: MediaStream | null; revealDelay: number | null }) {
   const round = state.round;
   const turnPlayer = state.players.find((p) => p.id === round?.turnPlayerId);
   const ev = round?.lastEvent ?? null;
@@ -134,7 +172,16 @@ function Sidebar({ state, clockOffset, hostStream }: { state: PublicState; clock
 
       {state.phase === 'round' && round ? (
         <>
-          <div className="category-block">
+          <div
+            className={`category-block ${revealDelay != null ? 'intro-reveal' : ''}`}
+            style={revealDelay != null ? { animationDelay: `${revealDelay}ms` } : undefined}
+          >
+            {(round.speed || round.double) && (
+              <div className="round-badges">
+                {round.speed && <span className="round-badge speed">Speedrunde</span>}
+                {round.double && <span className="round-badge double">Doppelte Punkte</span>}
+              </div>
+            )}
             <div className="category-title display" data-testid="category-title">{round.categoryTitle}</div>
             <div className="category-count">
               <span className="count-now display">{round.usedCount}</span>
