@@ -39,7 +39,8 @@ function useIntro(state: PublicState, clockOffset: number): { plan: IntroPlan; a
 const PAD = 24;
 const GAP = 24;
 const SIDEBAR_W = 400;
-const NAME_H = 58;
+/** Höhe des Namensschilds unter jeder Kamera (Teil der Karte). */
+const NAME_H = 42;
 /** Volle Kachelbreite; Host-Kamera ist genauso groß wie die Spielerkameras (bei vielen Spielern bleibt sie bei dieser Größe). */
 const CAM_MAX_W = 310;
 
@@ -173,7 +174,6 @@ function Sidebar({ state, clockOffset, hostStream, revealDelay }: { state: Publi
       <div className={`sidebar-body fit-${fit}`} ref={bodyRef} data-fit={fit}>
       <div className="host-cam">
         <CameraTile name={state.hostName} width={fit >= 3 ? HOST_CAM_TIGHT_W : CAM_MAX_W} stream={hostStream} showVideo={state.hostHasCamera} mirrored={state.hostMirrored} isHost connected={state.hostConnected} color="#e4312b" />
-        <span className="host-tag">Host</span>
       </div>
 
       {state.phase === 'round' && round ? (
@@ -191,9 +191,12 @@ function Sidebar({ state, clockOffset, hostStream, revealDelay }: { state: Publi
             <div className="category-title display" data-testid="category-title">{round.categoryTitle}</div>
             <div className="category-count">
               <span className="count-now display">{round.usedCount}</span>
-              <span className="count-sep">/</span>
+              <span className="count-sep display">/</span>
               <span className="count-total display">{round.fields.length}</span>
               <span className="count-label">genannt</span>
+            </div>
+            <div className="count-bar" aria-hidden="true">
+              <span style={{ width: `${round.fields.length ? (round.usedCount / round.fields.length) * 100 : 0}%` }} />
             </div>
           </div>
           <div className="turn-row">
@@ -279,7 +282,7 @@ function CountdownDisplay({ state, clockOffset }: { state: PublicState; clockOff
   const urgent = cd.status === 'running' && remaining <= 3000;
   return (
     <div className={`countdown status-${cd.status} ${urgent ? 'urgent' : ''}`} data-testid="countdown">
-      <svg viewBox="0 0 100 100" width="104" height="104" aria-hidden="true">
+      <svg viewBox="0 0 100 100" width="84" height="84" aria-hidden="true">
         <circle cx="50" cy="50" r={R} className="cd-track" />
         <circle cx="50" cy="50" r={R} className="cd-bar" strokeDasharray={C} strokeDashoffset={C * (1 - frac)} transform="rotate(-90 50 50)" />
       </svg>
@@ -301,7 +304,13 @@ function LastEventCard({ state }: { state: PublicState }) {
   const round = state.round!;
   const ev = round.lastEvent;
   const last = [...round.history].reverse().find((h) => h.type !== 'skip');
-  if (!ev || !last) return <div className="last-card empty"><span className="last-label">Noch keine Antwort</span></div>;
+  if (!ev || !last)
+    return (
+      <div className="last-card empty">
+        <span className="last-label">Letzte Antwort</span>
+        <span className="last-empty-text">Noch keine Antwort</span>
+      </div>
+    );
   const field = last.fieldId ? round.fields.find((f) => f.id === last.fieldId) : undefined;
   return (
     <div key={last.seq} className={`last-card ${last.type}`} data-testid="last-card">

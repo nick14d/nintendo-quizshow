@@ -48,8 +48,11 @@ function useHeartDelta(hearts: number) {
   return delta;
 }
 
+/** Rahmenstärke der Karte (muss zu .cam-tile in stage.css passen). */
+const CARD_BORDER = 3;
+
 export function CameraTile(p: Props) {
-  const videoH = Math.round(p.width * 0.75);
+  const videoH = Math.round(p.width * 0.75) - CARD_BORDER;
   const hearts = p.hearts ?? 0;
   const delta = useHeartDelta(hearts);
   const total = Math.max(p.maxHearts ?? 0, hearts);
@@ -97,7 +100,13 @@ export function CameraTile(p: Props) {
       </div>
       <div className="cam-name">
         <span className="cam-name-text">{p.name}</span>
-        {p.showPoints && p.points !== undefined && <span className="cam-points">{p.points}</span>}
+        {p.isHost && <span className="cam-role">Host</span>}
+        {!p.isHost && p.showPoints && p.points !== undefined && (
+          <span className="cam-score" aria-label={`${p.points} Punkte`}>
+            <span className="cam-points">{p.points}</span>
+            <span className="cam-points-unit">P</span>
+          </span>
+        )}
       </div>
     </div>
   );

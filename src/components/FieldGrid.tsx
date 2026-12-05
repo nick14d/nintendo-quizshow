@@ -38,12 +38,14 @@ export function FieldGrid({ fields, width, height, lastEvent, roundKey, wave }: 
   let waveStart = waveAt ? waveAt.start : null;
   // Welle vorbei: Klasse weglassen, damit spätere Änderungen nichts neu animieren
   if (waveAt && waveAt.start + (fields.length + 2) * INTRO.waveStep + INTRO.tileDur + 300 < Date.now() - waveAt.mountedAt) waveStart = null;
-  const gap = fields.length > 70 ? 8 : 12;
-  const { cols, tileW, tileH } = useMemo(() => fitGrid(fields.length, width, height, gap), [fields.length, width, height, gap]);
-  const labelSize = Math.max(11, Math.min(18, Math.round(tileW / 7.2)));
-  const qSize = Math.round(tileW * 0.42);
+  const gap = fields.length > 70 ? 8 : 10;
+  // Das Brett (Rahmen um alle Felder) braucht rundum etwas Platz
+  const { cols, tileW, tileH } = useMemo(() => fitGrid(fields.length, width - BOARD_PAD * 2, height - BOARD_PAD * 2, gap), [fields.length, width, height, gap]);
+  const labelSize = Math.max(11, Math.min(17, Math.round(tileW / 8.2)));
+  const qSize = Math.round(tileW * 0.36);
   const confirmedId = lastEvent?.type === 'correct' ? lastEvent.fieldId : undefined;
   return (
+    <div className="field-board" style={{ padding: BOARD_PAD }}>
     <div
       key={roundKey}
       className={`field-grid ${waveStart == null ? 'round-enter' : ''}`}
@@ -77,5 +79,9 @@ export function FieldGrid({ fields, width, height, lastEvent, roundKey, wave }: 
         );
       })}
     </div>
+    </div>
   );
 }
+
+/** Innenabstand des Spielbretts. */
+const BOARD_PAD = 14;
