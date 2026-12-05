@@ -8,7 +8,7 @@ export const zelda: Category = {
   id: 'zelda',
   title: 'The Legend of Zelda – Spiele',
   assetDir: '/assets/zelda',
-  source: 'Offizielle Zelda-Veröffentlichungen 1986 – 2025 (Nintendo), Stand Dezember 2026',
+  source: 'Offizielle Zelda-Veröffentlichungen 1986 – 2026 (Nintendo), Stand Dezember 2026',
   fields: fields([
     ['loz', 'The Legend of Zelda', 'Zelda 1', 'Legend of Zelda'],
     ['adventure-of-link', 'Zelda II: The Adventure of Link', 'Zelda 2', 'Adventure of Link'],
@@ -19,6 +19,7 @@ export const zelda: Category = {
     ['ocarina-of-time', 'Ocarina of Time', 'OoT'],
     ['master-quest', 'Ocarina of Time Master Quest', 'Master Quest'],
     ['ocarina-of-time-3d', 'Ocarina of Time 3D', 'OoT 3D'],
+    ['ocarina-of-time-switch-2', 'Ocarina of Time (Switch 2)', 'Ocarina of Time Remake', 'OoT Remake', 'Ocarina of Time (2026)'],
     ['majoras-mask', "Majora's Mask"],
     ['majoras-mask-3d', "Majora's Mask 3D"],
     ['oracle-of-seasons', 'Oracle of Seasons'],
