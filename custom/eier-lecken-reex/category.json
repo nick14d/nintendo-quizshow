@@ -1,7 +1,7 @@
 {
   "id": "eier-lecken-reex",
   "title": "eier lecken",
-  "theme": "mk8dx",
+  "theme": "powerups",
   "fields": [
     {
       "id": "u10gvgxrm9",
@@ -19,5 +19,5 @@
       "image": "ou9ctge8f0-5ugv2t.webp"
     }
   ],
-  "updatedAt": 1796436161195
+  "updatedAt": 1796436209603
 }
