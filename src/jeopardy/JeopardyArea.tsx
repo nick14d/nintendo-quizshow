@@ -1,0 +1,75 @@
+import { useCallback } from 'react';
+import type { HostState } from '../../shared/types';
+import type { JeopardyCommand } from '../../shared/jeopardy';
+import type { GameConnection } from '../lib/connection';
+import { useToast } from '../components/Toasts';
+import { useAdminKey } from './api';
+import { JeopardyHome } from './JeopardyHome';
+import { JeopardyEditor } from './JeopardyEditor';
+import { JeopardyControl } from './JeopardyControl';
+
+/** Kleiner, dauerhaft sichtbarer Launcher unten rechts im Host-Panel. */
+export function JeopardyLauncher({ hs, onOpen }: { hs: HostState; onOpen: () => void }) {
+  const live = !!hs.jeopardy;
+  return (
+    <button type="button" className={`jlauncher ${live ? 'is-live' : ''}`} onClick={onOpen} data-testid="jeopardy-launcher">
+      <span className="jlauncher-grid" aria-hidden="true">
+        {Array.from({ length: 6 }, (_, i) => <span key={i} />)}
+      </span>
+      <span className="jlauncher-text">
+        <span className="jlauncher-title display">Jeopardy</span>
+        <span className="jlauncher-sub">{live ? 'läuft gerade · zum Pult' : 'Boards & Spiel'}</span>
+      </span>
+    </button>
+  );
+}
+
+interface Props {
+  hs: HostState;
+  sub: string[];
+  conn: GameConnection;
+  streamUrl: string;
+  go: (path: string) => void;
+}
+
+/** Jeopardy-Bereich im Host-Panel: Verwaltung, Editor oder Spielpult, je nach Unterseite und Spielstand. */
+export function JeopardyArea({ hs, sub, conn, streamUrl, go }: Props) {
+  const [adminKey, setAdminKey] = useAdminKey();
+  const toast = useToast();
+  const send = useCallback(
+    async (cmd: JeopardyCommand) => {
+      const r = await conn.send(cmd);
+      if (!r.ok) toast(r.error ?? 'Aktion fehlgeschlagen.');
+      return r.ok;
+    },
+    [conn, toast],
+  );
+
+  if (sub[1] === 'editor' && sub[2])
+    return (
+      <div className="jarea">
+        <JeopardyEditor hs={hs} boardId={sub[2]} adminKey={adminKey} setAdminKey={setAdminKey} onClose={() => go('/jeopardy/boards')} />
+      </div>
+    );
+
+  if (hs.jeopardy && hs.publicState.jeopardy && sub[1] !== 'boards')
+    return <JeopardyControl hs={hs} send={send} streamUrl={streamUrl} onBoards={() => go('/jeopardy/boards')} onExit={() => go('')} />;
+
+  return (
+    <div className="jarea">
+      <JeopardyHome
+        hs={hs}
+        adminKey={adminKey}
+        setAdminKey={setAdminKey}
+        onEdit={(id) => go(`/jeopardy/editor/${id}`)}
+        onBack={() => go('')}
+        onOpenControl={() => go('/jeopardy')}
+        onStart={async (id) => {
+          const ok = await send({ type: 'jStart', boardId: id, adminKey });
+          if (ok) go('/jeopardy');
+          return ok;
+        }}
+      />
+    </div>
+  );
+}

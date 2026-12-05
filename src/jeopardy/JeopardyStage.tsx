@@ -1,0 +1,333 @@
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import type { PublicState } from '../../shared/types';
+import type { JPublicQuestion, JPublicState } from '../../shared/jeopardy';
+import { StageScaler, STAGE_H, STAGE_W } from '../components/StageScaler';
+import { CameraTile } from '../components/CameraTile';
+import { colorFor } from '../../shared/colors';
+import { BoardView, designVars } from './BoardView';
+import { sfx, soundEnabled, soundVolume, useSoundEnabled, useSoundVolume } from '../lib/sound';
+
+const PAD = 24;
+const GAP = 24;
+const SIDEBAR_W = 400;
+const NAME_H = 42;
+const CAM_MAX_W = 310;
+
+function camTileWidth(n: number) {
+  const avail = STAGE_W - PAD * 2;
+  const gap = n > 8 ? 12 : 16;
+  return { width: Math.floor(Math.min(CAM_MAX_W, (avail - gap * Math.max(0, n - 1)) / Math.max(1, n))), gap };
+}
+
+interface Props {
+  state: PublicState;
+  clockOffset: number;
+  streams: Map<string, MediaStream>;
+  selfId?: string | null;
+  localStream?: MediaStream | null;
+  /** Vorschau im Editor: kein Fenster-Vollbild, keine Töne. */
+  contained?: boolean;
+}
+
+/** Öffentliche Jeopardy-Bühne (Streamview und Teilnehmer). Enthält nur, was der Server öffentlich schickt. */
+export function JeopardyStage({ state, clockOffset, streams, selfId, localStream, contained }: Props) {
+  const j = state.jeopardy!;
+  const n = state.players.length;
+  const { width: tileW, gap: camGap } = camTileWidth(n);
+  const camRowH = Math.round(tileW * 0.75) + NAME_H;
+  const mainW = STAGE_W - PAD * 2 - SIDEBAR_W - GAP;
+  const mainH = STAGE_H - PAD * 2 - GAP - camRowH;
+  const q = j.question;
+  const showQuestion = j.phase === 'question' && q && !q.peek;
+  const winners = new Set(j.final?.filter((r) => r.rank === 1).map((r) => r.playerId) ?? []);
+  const lj = j.lastJudgement;
+
+  useJeopardySounds(j, !contained);
+
+  const streamFor = (id: string) => (id === selfId && localStream ? localStream : streams.get(id) ?? null);
+
+  return (
+    <StageScaler contained={contained}>
+      <div className={`stage-root jstage phase-${j.phase}`} data-testid="jeopardy-stage" data-phase={j.phase} style={{ ...designVars(j.design), ['--t-bg' as string]: j.design.background } as CSSProperties}>
+        <aside className="stage-sidebar" style={{ left: PAD, top: PAD, width: SIDEBAR_W, height: mainH }}>
+          <JSidebar state={state} j={j} hostStream={streams.get('host') ?? null} />
+        </aside>
+
+        <main className="stage-main" style={{ left: PAD + SIDEBAR_W + GAP, top: PAD, width: mainW, height: mainH }}>
+          {j.phase === 'final' && j.final ? (
+            <FinalView j={j} state={state} />
+          ) : showQuestion ? (
+            <QuestionCard key={`${q.categoryIndex}-${q.rowIndex}-${q.openedAt}`} q={q} j={j} state={state} width={mainW} height={mainH} clockOffset={clockOffset} silent={!!contained} />
+          ) : (
+            <BoardView
+              categories={j.categories}
+              rows={j.rows}
+              design={j.design}
+              width={mainW}
+              height={mainH}
+              active={q ? { ci: q.categoryIndex, ri: q.rowIndex } : null}
+              animKey={j.gameSeq}
+            />
+          )}
+          {lj && j.phase === 'question' && <div key={`jf${lj.seq}`} className={`main-flash ${lj.correct ? 'correct' : 'wrong'}`} data-testid={lj.correct ? 'correct-flash' : 'wrong-flash'} />}
+          {j.paused && j.phase !== 'final' && (
+            <div className="pause-overlay">
+              <span className="display">Pause</span>
+            </div>
+          )}
+        </main>
+
+        <footer className="stage-cams" style={{ left: PAD, right: PAD, bottom: PAD, height: camRowH, gap: camGap }}>
+          {state.players.map((p) => {
+            const locked = j.phase === 'question' && j.lockedOut.includes(p.id) && j.answeringId !== p.id;
+            const won = winners.has(p.id);
+            return (
+              <CameraTile
+                key={p.id}
+                width={tileW}
+                color={colorFor(p.color).hex}
+                ink={colorFor(p.color).ink}
+                name={p.name}
+                stream={streamFor(p.id)}
+                showVideo={p.hasCamera || (p.id === selfId && !!localStream)}
+                mirrored={p.mirrored}
+                points={j.scores[p.id] ?? 0}
+                showPoints
+                active={(j.phase === 'question' && j.answeringId === p.id) || won}
+                activeLabel={won ? 'Sieger' : 'Antwortet'}
+                connected={p.connected}
+                badge={locked ? 'Gesperrt' : undefined}
+                wrongSeq={lj && !lj.correct && lj.playerId === p.id ? lj.seq : null}
+                correctSeq={lj && lj.correct && lj.playerId === p.id ? lj.seq : null}
+              />
+            );
+          })}
+          {n === 0 && <div className="cams-empty">Noch keine Teilnehmer in der Lobby</div>}
+        </footer>
+      </div>
+    </StageScaler>
+  );
+}
+
+/** Punktzahl mit echtem Minuszeichen. */
+export const fmtScore = (n: number) => (n < 0 ? `−${Math.abs(n)}` : String(n));
+
+/**
+ * Passt die Seitenleiste stufenweise an, bis die Rangliste vollständig hineinpasst
+ * (wie useSidebarFit bei Letztes Herz): 1 = kompakte Zeilen, 2 = kleinere Host-Kamera, 3 = noch kleiner.
+ */
+function useRankFit(key: string) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState(0);
+  const last = useRef(key);
+  useLayoutEffect(() => {
+    if (last.current !== key) {
+      last.current = key;
+      if (fit !== 0) return setFit(0);
+    }
+    const el = ref.current;
+    if (el && fit < 3 && el.scrollHeight > el.clientHeight + 1) setFit(fit + 1);
+  });
+  return { ref, fit };
+}
+
+function JSidebar({ state, j, hostStream }: { state: PublicState; j: JPublicState; hostStream: MediaStream | null }) {
+  const rows = rankRows(state, j);
+  const { ref: rankRef, fit } = useRankFit(`${state.players.length}-${j.phase}-${state.hostHasCamera}`);
+  const camW = fit >= 3 ? 190 : fit >= 2 ? 240 : CAM_MAX_W;
+  const top = j.final?.filter((r) => r.rank === 1) ?? [];
+  const answering = state.players.find((p) => p.id === j.answeringId);
+  const q = j.question;
+  return (
+    <div className="sidebar-inner">
+      <div className="sidebar-band jband">
+        <div className="jlogo">
+          <span className="jlogo-word display">Jeopardy</span>
+          <span className="jlogo-board">{j.boardTitle}</span>
+        </div>
+        <div className="game-progress" data-testid="jeopardy-progress">
+          <span className="game-progress-label">{j.playedCount} / {j.totalCount}</span>
+          <span className="jprogress-sub">gespielt</span>
+        </div>
+      </div>
+      <div className={`sidebar-body jfit-${fit}`}>
+        <div className="host-cam">
+          <CameraTile name={state.hostName} width={camW} stream={hostStream} showVideo={state.hostHasCamera} mirrored={state.hostMirrored} isHost connected={state.hostConnected} color="#e4312b" />
+        </div>
+        <div className="jstatus" data-testid="jeopardy-status">
+          <span className="status-label">{j.phase === 'final' ? 'Endstand' : j.phase === 'question' && q ? `${q.categoryTitle} · ${q.value}` : 'Spielbrett'}</span>
+          <span className={`jstatus-text display ${answering ? 'is-answering' : j.buzzer === 'open' ? 'is-open' : ''}`} key={`${j.phase}-${j.answeringId}-${j.buzzer}`}>
+            {j.phase === 'final'
+              ? top.length === 1 ? `${top[0].name} gewinnt` : top.length > 1 ? 'Gleichstand' : 'Spiel beendet'
+              : j.phase !== 'question'
+                ? 'Frage wählen'
+                : q?.resolved
+                  ? 'Aufgelöst'
+                  : answering
+                    ? `${answering.name} antwortet`
+                    : j.buzzer === 'open'
+                      ? 'Buzzer frei'
+                      : 'Buzzer gesperrt'}
+          </span>
+        </div>
+        <div className="jrank" ref={rankRef} data-testid="jeopardy-ranking">
+          <span className="status-label">Rangliste</span>
+          {rows.map((r) => (
+            <div key={r.id} className={`jrank-row ${r.rank === 1 && r.score > 0 ? 'is-lead' : ''} ${j.answeringId === r.id && j.phase === 'question' ? 'is-answering' : ''}`} style={{ ['--pc' as string]: r.color }}>
+              <span className="jrank-pos display">{r.rank}</span>
+              <span className="jrank-dot" />
+              <span className="jrank-name">{r.name}</span>
+              <span className="jrank-score display">{fmtScore(r.score)}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function rankRows(state: PublicState, j: JPublicState) {
+  const rows = state.players.map((p) => ({ id: p.id, name: p.name, score: j.scores[p.id] ?? 0, color: colorFor(p.color).hex, rank: 0 }));
+  rows.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'de'));
+  rows.forEach((r, i) => (r.rank = i > 0 && rows[i - 1].score === r.score ? rows[i - 1].rank : i + 1));
+  return rows;
+}
+
+function questionFont(len: number, hasMedia: boolean) {
+  const base = len < 50 ? 64 : len < 100 ? 56 : len < 180 ? 46 : len < 300 ? 38 : 32;
+  return Math.round(base * (hasMedia ? 0.78 : 1));
+}
+
+function QuestionCard({ q, j, state, width, height, clockOffset, silent }: { q: JPublicQuestion; j: JPublicState; state: PublicState; width: number; height: number; clockOffset: number; silent: boolean }) {
+  const cat = j.categories[q.categoryIndex];
+  const answering = state.players.find((p) => p.id === j.answeringId);
+  const lj = j.lastJudgement;
+  const ljPlayer = lj ? state.players.find((p) => p.id === lj.playerId) : null;
+  const hasVisual = !!(q.image || q.video);
+  const font = questionFont(q.question.length, hasVisual);
+  return (
+    <div className="jq-card" style={{ width, height, ...(cat?.color ? { ['--jb-cat' as string]: cat.color } : {}) }} data-testid="jeopardy-question">
+      <div className="jq-head">
+        <span className="jq-cat display">{q.categoryTitle}</span>
+        <span className="jq-value display">{q.value}</span>
+      </div>
+      <div className={`jq-body ${hasVisual ? 'has-visual' : ''} ${q.revealed ? 'is-revealed' : ''}`}>
+        {q.image && <img className="jq-image" src={q.image.url} alt="" data-testid="jq-image" />}
+        {q.video && <SyncedMedia kind="video" url={q.video.url} media={q.media} clockOffset={clockOffset} silent={silent} />}
+        <p className="jq-text" style={{ fontSize: font }} data-testid="jq-text">{q.question}</p>
+        {q.audio && (
+          <div className={`jq-audio ${q.media.playing ? 'is-playing' : ''}`}>
+            <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" /><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+            <span>{q.media.playing ? 'Ton läuft' : 'Tonfrage'}</span>
+            <SyncedMedia kind="audio" url={q.audio.url} media={q.media} clockOffset={clockOffset} silent={silent} />
+          </div>
+        )}
+        {q.hint && !q.revealed && <p className="jq-hint">Hinweis: {q.hint}</p>}
+        {q.revealed && q.answer && (
+          <div className="jq-answer" data-testid="jq-answer">
+            <span className="jq-answer-label">Antwort</span>
+            <span className="jq-answer-text display">{q.answer}</span>
+            {q.explanation && <span className="jq-explain">{q.explanation}</span>}
+            {q.source && <span className="jq-source">Quelle: {q.source}</span>}
+          </div>
+        )}
+      </div>
+      <div className="jq-foot">
+        {lj && ljPlayer && (
+          <span key={lj.seq} className={`jq-verdict ${lj.correct ? 'ok' : 'bad'}`} data-testid="jq-verdict">
+            {lj.correct ? 'Richtig' : 'Falsch'} · {ljPlayer.name} {lj.delta > 0 ? '+' : '−'}{Math.abs(lj.delta)}
+          </span>
+        )}
+        {!q.resolved && answering && (
+          <span key={`a${answering.id}`} className="jq-turn" style={{ ['--pc' as string]: colorFor(answering.color).hex, ['--pc-ink' as string]: colorFor(answering.color).ink }} data-testid="jq-answering">
+            {answering.name} {j.answeringBy === 'buzzer' ? 'hat gebuzzert' : 'antwortet'}
+          </span>
+        )}
+        {!q.resolved && !answering && j.buzzer === 'open' && <span className="jq-buzz-open" data-testid="jq-buzz-open">Buzzer frei</span>}
+      </div>
+    </div>
+  );
+}
+
+/** Spielt Ton/Video synchron zum Host: Start, Pause, Neustart kommen vom Server. */
+function SyncedMedia({ kind, url, media, clockOffset, silent }: { kind: 'audio' | 'video'; url: string; media: JPublicQuestion['media']; clockOffset: number; silent: boolean }) {
+  const ref = useRef<HTMLMediaElement | null>(null);
+  const seen = useRef<number | null>(null);
+  const [enabled] = useSoundEnabled();
+  const [volume] = useSoundVolume();
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.volume = silent || !enabled ? 0 : Math.min(1, (volume / 100) ** 1.5);
+    el.muted = silent || !enabled;
+  }, [enabled, volume, silent]);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || seen.current === media.seq) return;
+    const first = seen.current === null;
+    seen.current = media.seq;
+    if (!media.playing) {
+      el.pause();
+      return;
+    }
+    if (media.restart || first) {
+      // Wer später dazukommt, springt an die aktuelle Stelle
+      const elapsed = Math.max(0, (Date.now() + clockOffset - media.at) / 1000);
+      try {
+        el.currentTime = media.restart && elapsed < 0.6 ? 0 : elapsed;
+      } catch {
+        /* Metadaten noch nicht geladen */
+      }
+    }
+    void el.play().catch(() => {});
+  }, [media.seq, media.playing, media.restart, media.at, clockOffset]);
+  if (kind === 'video')
+    return <video ref={(e) => void (ref.current = e)} className="jq-video" src={url} playsInline preload="auto" data-testid="jq-video" />;
+  return <audio ref={(e) => void (ref.current = e)} src={url} preload="auto" />;
+}
+
+function FinalView({ j, state }: { j: JPublicState; state: PublicState }) {
+  const rows = j.final!;
+  const top = rows.filter((r) => r.rank === 1);
+  const title =
+    rows.length === 0
+      ? 'Spiel beendet'
+      : top.length === 1
+        ? `${top[0].name} gewinnt!`
+        : top.length === 2
+          ? `Gleichstand: ${top[0].name} & ${top[1].name}`
+          : `Gleichstand zwischen ${top.length} Spielern`;
+  const colorOf = (id: string) => colorFor(state.players.find((p) => p.id === id)?.color ?? null).hex;
+  return (
+    <div className="result-main jfinal round-enter" data-testid="jeopardy-final">
+      <div className="result-head">
+        <span className="eyebrow">Endstand · {j.boardTitle}</span>
+        <h1 className="result-title">{title}</h1>
+        {top.length > 0 && <span className="muted result-reason">{top.length === 1 ? 'mit' : 'je'} {fmtScore(top[0].score)} Punkten · {j.playedCount} von {j.totalCount} Fragen gespielt</span>}
+      </div>
+      <div className="result-table">
+        {rows.map((r, i) => (
+          <div key={r.playerId} className={`result-row jfinal-row ${r.rank === 1 ? 'winner' : ''}`} style={{ animationDelay: `${0.25 + i * 0.08}s`, ['--pc' as string]: colorOf(r.playerId) }}>
+            <span className="rank display">{r.rank}.</span>
+            <span className="rname"><span className="jrank-dot" />{r.name}</span>
+            <span className="rpoints display">{fmtScore(r.score)}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Töne: richtig/falsch wie bei Letztes Herz, leiser Tick beim Buzzern, Fanfare beim Endstand. */
+function useJeopardySounds(j: JPublicState, enabled: boolean) {
+  const prev = useRef<{ judge: number | null; answering: string | null; phase: string } | null>(null);
+  useEffect(() => {
+    const cur = { judge: j.lastJudgement?.seq ?? null, answering: j.answeringId, phase: j.phase };
+    const p = prev.current;
+    prev.current = cur;
+    if (!p || !enabled || !soundEnabled() || soundVolume() === 0) return;
+    if (cur.phase === 'final' && p.phase !== 'final') return sfx.final();
+    if (cur.judge !== null && cur.judge !== p.judge) return j.lastJudgement!.correct ? sfx.correct() : sfx.wrong();
+    if (cur.answering && cur.answering !== p.answering && j.answeringBy === 'buzzer') sfx.tick();
+  }, [j, enabled]);
+}

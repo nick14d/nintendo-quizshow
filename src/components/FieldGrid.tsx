@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { LastEvent, PublicField } from '../../shared/types';
-import { INTRO } from './roundIntro';
+import { INTRO } from './roundIntroPlan';
 
 /** Findet die Spaltenzahl, bei der die Kacheln im verfügbaren Bereich am größten werden. */
 export function fitGrid(n: number, W: number, H: number, gap: number, aspect = 1.12) {

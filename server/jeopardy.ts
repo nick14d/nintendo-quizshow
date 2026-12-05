@@ -1,0 +1,433 @@
+/**
+ * Jeopardy-Engine: Spielstand einer laufenden Jeopardy-Runde, ohne Netzwerk.
+ * Der Server hält pro Session höchstens eine Instanz. Das Board ist eine eingefrorene Kopie der Vorlage.
+ * Alle Methoden liefern bei ungültigen Aktionen einen Fehlertext statt zu werfen.
+ */
+import type { JBoard, JFinalRow, JHistoryEntry, JHostState, JJudgement, JPhase, JPublicState } from '../shared/jeopardy';
+import { mediaRef } from './jeopardyBoards';
+
+export interface JPlayerRef {
+  id: string;
+  name: string;
+}
+
+interface Current {
+  ci: number;
+  ri: number;
+  revealed: boolean;
+  resolved: boolean;
+  /** Mindestens eine Bewertung fand statt (dann gilt das Feld beim Schließen als gespielt). */
+  judged: boolean;
+  openedAt: number;
+  /** Abspielstand von Ton/Video (vom Host gesteuert, alle Ansichten folgen). */
+  media: { playing: boolean; seq: number; at: number; restart: boolean };
+  /** Host zeigt vorübergehend das Brett statt der Frage. */
+  peek: boolean;
+}
+
+interface PlayState {
+  phase: JPhase;
+  /** null = offen, sonst gespielt (wonBy = Spieler-ID oder null). */
+  played: ({ wonBy: string | null } | null)[][];
+  current: Current | null;
+  buzzer: 'locked' | 'open';
+  buzzerRound: number;
+  buzzOrder: string[];
+  answeringId: string | null;
+  answeringBy: 'buzzer' | 'host' | null;
+  lockedOut: string[];
+  scores: Record<string, number>;
+  lastJudgement: JJudgement | null;
+  final: JFinalRow[] | null;
+  historyLen: number;
+}
+
+const MAX_UNDO = 100;
+
+export class JeopardyGame {
+  readonly boardId: string;
+  readonly board: JBoard;
+  private s: PlayState;
+  paused = false;
+  history: JHistoryEntry[] = [];
+  private undoStack: PlayState[] = [];
+  private seq = 0;
+  /** Zählt Starts in dieser Session (für Animationen beim Neustart). */
+  gameSeq: number;
+  now: () => number = () => Date.now();
+
+  constructor(board: JBoard, private players: () => JPlayerRef[], gameSeq = 1) {
+    this.boardId = board.id;
+    this.board = structuredClone(board);
+    this.gameSeq = gameSeq;
+    this.s = this.fresh();
+  }
+
+  private fresh(): PlayState {
+    return {
+      phase: 'board',
+      played: this.board.categories.map((c) => c.questions.map(() => null)),
+      current: null,
+      buzzer: 'locked',
+      buzzerRound: 0,
+      buzzOrder: [],
+      answeringId: null,
+      answeringBy: null,
+      lockedOut: [],
+      scores: {},
+      lastJudgement: null,
+      final: null,
+      historyLen: 0,
+    };
+  }
+
+  get phase() {
+    return this.s.phase;
+  }
+
+  private name(id: string | null) {
+    return this.players().find((p) => p.id === id)?.name ?? 'Unbekannt';
+  }
+
+  private log(kind: JHistoryEntry['kind'], text: string) {
+    this.history.push({ seq: ++this.seq, at: this.now(), kind, text });
+    if (this.history.length > 200) this.history = this.history.slice(-200);
+    this.s.historyLen = this.history.length;
+  }
+
+  private pushUndo() {
+    this.undoStack.push(structuredClone({ ...this.s, historyLen: this.history.length }));
+    if (this.undoStack.length > MAX_UNDO) this.undoStack.shift();
+  }
+
+  canUndo() {
+    return this.undoStack.length > 0;
+  }
+
+  undo(): string | null {
+    const snap = this.undoStack.pop();
+    if (!snap) return 'Nichts zum Rückgängigmachen.';
+    this.history = this.history.slice(0, snap.historyLen);
+    this.s = snap;
+    // Buzzer nach dem Rückgängigmachen nie offen lassen: sonst gewinnt ein alter Klick
+    this.s.buzzer = 'locked';
+    this.log('info', 'Letzte Aktion rückgängig gemacht');
+    this.s.historyLen = this.history.length;
+    return null;
+  }
+
+  private q(ci: number, ri: number) {
+    return this.board.categories[ci]?.questions[ri];
+  }
+
+  private requireQuestion(): Current | string {
+    if (this.s.phase !== 'question' || !this.s.current) return 'Es ist keine Frage geöffnet.';
+    return this.s.current;
+  }
+
+  // ---------- Ablauf ----------
+
+  open(ci: unknown, ri: unknown): string | null {
+    if (this.s.phase === 'final') return 'Das Spiel ist beendet.';
+    if (this.s.phase === 'question') return 'Es ist schon eine Frage geöffnet. Bitte zuerst schließen.';
+    if (!Number.isInteger(ci) || !Number.isInteger(ri)) return 'Ungültiges Feld.';
+    const q = this.q(ci as number, ri as number);
+    if (!q) return 'Ungültiges Feld.';
+    if (this.s.played[ci as number][ri as number]) return 'Diese Frage wurde schon gespielt.';
+    this.pushUndo();
+    this.s.phase = 'question';
+    this.s.current = { ci: ci as number, ri: ri as number, revealed: false, resolved: false, judged: false, openedAt: this.now(), media: { playing: false, seq: 0, at: 0, restart: false }, peek: false };
+    this.resetBuzz();
+    this.s.lockedOut = [];
+    this.s.lastJudgement = null;
+    this.log('info', `${this.board.categories[ci as number].title} · ${q.value} geöffnet`);
+    return null;
+  }
+
+  private resetBuzz() {
+    this.s.buzzer = 'locked';
+    this.s.buzzOrder = [];
+    this.s.answeringId = null;
+    this.s.answeringBy = null;
+  }
+
+  setBuzzer(open: boolean): string | null {
+    const cur = this.requireQuestion();
+    if (typeof cur === 'string') return cur;
+    if (open) {
+      if (cur.resolved) return 'Die Frage ist schon abgeschlossen.';
+      if (this.paused) return 'Das Spiel ist pausiert.';
+      this.s.buzzer = 'open';
+      this.s.buzzerRound++;
+      this.s.buzzOrder = [];
+      this.s.answeringId = null;
+      this.s.answeringBy = null;
+    } else {
+      this.s.buzzer = 'locked';
+    }
+    return null;
+  }
+
+  /**
+   * Buzzer eines Teilnehmers. Der Server entscheidet: Wer hier zuerst ankommt, bekommt das Antwortrecht;
+   * danach ist der Buzzer sofort gesperrt. Gesperrt sind auch alle, die bei dieser Frage schon falsch lagen.
+   */
+  buzz(playerId: string): { ok: boolean; first?: boolean; error?: string } {
+    if (this.s.phase !== 'question' || !this.s.current) return { ok: false, error: 'Keine Frage offen.' };
+    if (this.paused) return { ok: false, error: 'Pause.' };
+    if (!this.players().some((p) => p.id === playerId)) return { ok: false, error: 'Unbekannter Spieler.' };
+    if (this.s.lockedOut.includes(playerId)) return { ok: false, error: 'Du hast bei dieser Frage schon geantwortet.' };
+    if (this.s.buzzer !== 'open') return { ok: false, error: this.s.answeringId ? 'Zu spät.' : 'Buzzer ist gesperrt.' };
+    if (this.s.buzzOrder.includes(playerId)) return { ok: false, error: 'Schon gebuzzert.' };
+    this.s.buzzOrder.push(playerId);
+    this.s.answeringId = playerId;
+    this.s.answeringBy = 'buzzer';
+    this.s.buzzer = 'locked';
+    this.log('grant', `${this.name(playerId)} buzzert`);
+    return { ok: true, first: true };
+  }
+
+  /** Antwortrecht von Hand vergeben (auch an gesperrte Spieler) oder entziehen (null). */
+  grant(playerId: unknown): string | null {
+    const cur = this.requireQuestion();
+    if (typeof cur === 'string') return cur;
+    if (cur.resolved) return 'Die Frage ist schon abgeschlossen.';
+    if (playerId === null) {
+      this.s.answeringId = null;
+      this.s.answeringBy = null;
+      return null;
+    }
+    if (typeof playerId !== 'string' || !this.players().some((p) => p.id === playerId)) return 'Spieler nicht gefunden.';
+    this.s.buzzer = 'locked';
+    this.s.answeringId = playerId;
+    this.s.answeringBy = 'host';
+    this.log('grant', `Antwortrecht an ${this.name(playerId)}`);
+    return null;
+  }
+
+  judge(correct: boolean): string | null {
+    const cur = this.requireQuestion();
+    if (typeof cur === 'string') return cur;
+    if (cur.resolved) return 'Die Frage ist schon abgeschlossen.';
+    const pid = this.s.answeringId;
+    if (!pid) return 'Niemand hat gerade das Antwortrecht.';
+    const q = this.q(cur.ci, cur.ri)!;
+    this.pushUndo();
+    const delta = correct ? q.value : -q.value;
+    this.s.scores[pid] = (this.s.scores[pid] ?? 0) + delta;
+    this.s.lastJudgement = { seq: ++this.seq, playerId: pid, correct, delta };
+    cur.judged = true;
+    if (correct) {
+      cur.resolved = true;
+      cur.revealed = true;
+      this.s.played[cur.ci][cur.ri] = { wonBy: pid };
+      this.s.buzzer = 'locked';
+      this.log('correct', `${this.name(pid)} richtig: +${q.value}`);
+    } else {
+      if (!this.s.lockedOut.includes(pid)) this.s.lockedOut.push(pid);
+      this.s.answeringId = null;
+      this.s.answeringBy = null;
+      this.s.buzzer = 'locked';
+      this.log('wrong', `${this.name(pid)} falsch: −${q.value}`);
+    }
+    return null;
+  }
+
+  reveal(): string | null {
+    const cur = this.requireQuestion();
+    if (typeof cur === 'string') return cur;
+    if (cur.revealed) return 'Die Antwort ist schon aufgedeckt.';
+    this.pushUndo();
+    cur.revealed = true;
+    cur.resolved = true;
+    if (!this.s.played[cur.ci][cur.ri]) this.s.played[cur.ci][cur.ri] = { wonBy: null };
+    this.s.buzzer = 'locked';
+    this.s.answeringId = null;
+    this.s.answeringBy = null;
+    this.log('reveal', `Antwort aufgedeckt: ${this.q(cur.ci, cur.ri)!.answer}`);
+    return null;
+  }
+
+  /**
+   * Zurück zum Brett. Abgeschlossene oder schon bewertete Fragen gelten als gespielt;
+   * eine versehentlich geöffnete Frage ohne Bewertung wird zurückgelegt und bleibt verfügbar.
+   */
+  close(): string | null {
+    const cur = this.requireQuestion();
+    if (typeof cur === 'string') return cur;
+    this.pushUndo();
+    if ((cur.resolved || cur.judged) && !this.s.played[cur.ci][cur.ri]) this.s.played[cur.ci][cur.ri] = { wonBy: null };
+    const kept = !this.s.played[cur.ci][cur.ri];
+    this.s.phase = 'board';
+    this.s.current = null;
+    this.resetBuzz();
+    this.s.lockedOut = [];
+    if (kept) this.log('info', 'Frage zurückgelegt');
+    return null;
+  }
+
+  skip(): string | null {
+    const cur = this.requireQuestion();
+    if (typeof cur === 'string') return cur;
+    this.pushUndo();
+    if (!this.s.played[cur.ci][cur.ri]) this.s.played[cur.ci][cur.ri] = { wonBy: null };
+    this.s.phase = 'board';
+    this.s.current = null;
+    this.resetBuzz();
+    this.s.lockedOut = [];
+    this.log('skip', 'Frage übersprungen');
+    return null;
+  }
+
+  /** Ton/Video der offenen Frage für alle starten, anhalten oder von vorn abspielen. */
+  media(action: unknown): string | null {
+    const cur = this.requireQuestion();
+    if (typeof cur === 'string') return cur;
+    const q = this.q(cur.ci, cur.ri)!;
+    if (!q.audio && !q.video) return 'Diese Frage hat keinen Ton und kein Video.';
+    if (action === 'play') cur.media = { playing: true, seq: cur.media.seq + 1, at: this.now(), restart: cur.media.seq === 0 };
+    else if (action === 'restart') cur.media = { playing: true, seq: cur.media.seq + 1, at: this.now(), restart: true };
+    else if (action === 'pause') cur.media = { playing: false, seq: cur.media.seq + 1, at: this.now(), restart: false };
+    else return 'Ungültige Aktion.';
+    return null;
+  }
+
+  /** Während einer offenen Frage kurz das Brett zeigen (true) oder zurück zur Frage (false). */
+  peek(board: unknown): string | null {
+    const cur = this.requireQuestion();
+    if (typeof cur === 'string') return cur;
+    cur.peek = !!board;
+    return null;
+  }
+
+  // ---------- Punkte ----------
+
+  adjust(playerId: unknown, delta: unknown): string | null {
+    if (typeof playerId !== 'string' || !this.players().some((p) => p.id === playerId)) return 'Spieler nicht gefunden.';
+    if (typeof delta !== 'number' || !Number.isInteger(delta) || Math.abs(delta) > 100_000 || delta === 0) return 'Ungültiger Wert.';
+    this.pushUndo();
+    this.s.scores[playerId] = (this.s.scores[playerId] ?? 0) + delta;
+    this.log('adjust', `${this.name(playerId)} ${delta > 0 ? '+' : '−'}${Math.abs(delta)} (Korrektur)`);
+    this.refreshFinal();
+    return null;
+  }
+
+  setScore(playerId: unknown, score: unknown): string | null {
+    if (typeof playerId !== 'string' || !this.players().some((p) => p.id === playerId)) return 'Spieler nicht gefunden.';
+    if (typeof score !== 'number' || !Number.isInteger(score) || Math.abs(score) > 10_000_000) return 'Ungültiger Wert.';
+    this.pushUndo();
+    this.s.scores[playerId] = score;
+    this.log('adjust', `${this.name(playerId)} auf ${score} gesetzt`);
+    this.refreshFinal();
+    return null;
+  }
+
+  resetScores(): string | null {
+    this.pushUndo();
+    this.s.scores = {};
+    this.log('adjust', 'Alle Punktestände auf 0 gesetzt');
+    this.refreshFinal();
+    return null;
+  }
+
+  setPaused(p: boolean): string | null {
+    this.paused = !!p;
+    if (this.paused) this.s.buzzer = 'locked';
+    return null;
+  }
+
+  // ---------- Ende ----------
+
+  end(): string | null {
+    if (this.s.phase === 'final') return 'Das Spiel ist schon beendet.';
+    this.pushUndo();
+    const cur = this.s.current;
+    if (cur && (cur.resolved || cur.judged) && !this.s.played[cur.ci][cur.ri]) this.s.played[cur.ci][cur.ri] = { wonBy: null };
+    this.s.current = null;
+    this.resetBuzz();
+    this.s.lockedOut = [];
+    this.s.phase = 'final';
+    this.paused = false;
+    this.s.final = this.ranking();
+    this.log('info', 'Spiel beendet');
+    return null;
+  }
+
+  private refreshFinal() {
+    if (this.s.phase === 'final') this.s.final = this.ranking();
+  }
+
+  /** Rangliste mit geteilten Plätzen (1, 1, 3 …). */
+  ranking(): JFinalRow[] {
+    const rows = this.players().map((p) => ({ playerId: p.id, name: p.name, score: this.s.scores[p.id] ?? 0, rank: 0 }));
+    rows.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'de'));
+    rows.forEach((r, i) => (r.rank = i > 0 && rows[i - 1].score === r.score ? rows[i - 1].rank : i + 1));
+    return rows;
+  }
+
+  // ---------- Sichten ----------
+
+  publicState(): JPublicState {
+    const cur = this.s.current;
+    const q = cur ? this.q(cur.ci, cur.ri)! : null;
+    const playedCount = this.s.played.flat().filter(Boolean).length;
+    return {
+      boardTitle: this.board.title,
+      design: this.board.design,
+      phase: this.s.phase,
+      // WICHTIG: Ungespielte Felder verraten nur ihren Punktwert, keine Frage und keine Antwort.
+      categories: this.board.categories.map((c, ci) => ({
+        title: c.title,
+        color: c.color,
+        image: mediaRef(c.image)?.url ?? null,
+        tiles: c.questions.map((qq, ri) => ({ value: qq.value, played: !!this.s.played[ci][ri], wonBy: this.s.played[ci][ri]?.wonBy ?? null })),
+      })),
+      rows: Math.max(0, ...this.board.categories.map((c) => c.questions.length)),
+      playedCount,
+      totalCount: this.s.played.flat().length,
+      question:
+        cur && q
+          ? {
+              categoryIndex: cur.ci,
+              rowIndex: cur.ri,
+              categoryTitle: this.board.categories[cur.ci].title,
+              value: q.value,
+              question: q.question,
+              hint: q.hint ?? null,
+              image: mediaRef(q.image),
+              video: mediaRef(q.video),
+              audio: mediaRef(q.audio),
+              answer: cur.revealed ? q.answer : null,
+              explanation: cur.revealed ? q.explanation ?? null : null,
+              source: cur.revealed ? q.source ?? null : null,
+              revealed: cur.revealed,
+              resolved: cur.resolved,
+              openedAt: cur.openedAt,
+              media: cur.media,
+              peek: cur.peek,
+            }
+          : null,
+      buzzer: this.s.buzzer,
+      answeringId: this.s.answeringId,
+      answeringBy: this.s.answeringBy,
+      lockedOut: this.s.lockedOut,
+      buzzOrder: this.s.buzzOrder,
+      buzzerRound: this.s.buzzerRound,
+      scores: { ...this.s.scores },
+      lastJudgement: this.s.lastJudgement,
+      paused: this.paused,
+      final: this.s.final,
+      gameSeq: this.gameSeq,
+    };
+  }
+
+  hostState(): JHostState {
+    return {
+      boardId: this.boardId,
+      board: this.board,
+      canUndo: this.canUndo(),
+      history: this.history.slice(-60),
+      played: this.s.played.map((r) => r.map(Boolean)),
+    };
+  }
+}

@@ -30,6 +30,12 @@ interface Props {
   /** Diese Person ist gerade im Spotlight (Markierung in der Kamerareihe). */
   spotlit?: boolean;
   testId?: string;
+  /** Beschriftung des Markers bei active (Standard „Am Zug“). */
+  activeLabel?: string;
+  /** Kleines Schild oben links (z. B. „Gesperrt“ bei Jeopardy), nur wenn nicht active. */
+  badge?: string;
+  /** Akzent des Schilds. */
+  badgeTone?: 'muted' | 'gold';
 }
 
 function initials(name: string) {
@@ -79,13 +85,14 @@ export function CameraTile(p: Props) {
         {p.wrongSeq != null && <div key={`w${p.wrongSeq}`} className="cam-flash wrong" />}
         {p.correctSeq != null && <div key={`c${p.correctSeq}`} className="cam-flash correct" />}
         {p.active && (
-          <div className="turn-badge" title="Am Zug">
+          <div className="turn-badge" title={p.activeLabel ?? 'Am Zug'}>
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
               <path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" fill="#2a1d00" />
             </svg>
-            <span>Am Zug</span>
+            <span>{p.activeLabel ?? 'Am Zug'}</span>
           </div>
         )}
+        {p.badge && !p.active && <div className={`ready-badge cam-badge tone-${p.badgeTone ?? 'muted'}`}>{p.badge}</div>}
         {p.showReady && !p.active && (
           <div className={`ready-badge ${p.ready ? 'on' : ''}`}>{p.ready ? 'Bereit' : 'Nicht bereit'}</div>
         )}
@@ -109,7 +116,7 @@ export function CameraTile(p: Props) {
         {p.isHost && <span className="cam-role">Host</span>}
         {!p.isHost && p.showPoints && p.points !== undefined && (
           <span className="cam-score" aria-label={`${p.points} Punkte`}>
-            <span className="cam-points">{p.points}</span>
+            <span className="cam-points">{p.points < 0 ? `−${Math.abs(p.points)}` : p.points}</span>
             <span className="cam-points-unit">P</span>
           </span>
         )}

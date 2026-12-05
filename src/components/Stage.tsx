@@ -9,7 +9,7 @@ import { Hearts } from './Heart';
 import { useCountdownRemaining } from './useCountdown';
 import { useStageSounds } from './useStageSounds';
 import { RoundIntro } from './RoundIntro';
-import { introPlan, type IntroPlan } from './roundIntro';
+import { introPlan, type IntroPlan } from './roundIntroPlan';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { themeVars } from '../../shared/themes';
 

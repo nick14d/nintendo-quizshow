@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Stage } from '../components/Stage';
+import { JeopardyStage } from '../jeopardy/JeopardyStage';
 import { useGameConnection } from '../lib/connection';
 import { useMediaMesh } from '../lib/media';
 import { NotFoundPage } from './NotFoundPage';
@@ -43,7 +44,11 @@ export function StreamPage() {
   if (!conn.state) return <div className="page page-narrow"><p className="muted">Verbinde …</p></div>;
   return (
     <>
-      <Stage state={conn.state} clockOffset={conn.clockOffset} streams={media.streams} />
+      {conn.state.mode === 'jeopardy' && conn.state.jeopardy ? (
+        <JeopardyStage state={conn.state} clockOffset={conn.clockOffset} streams={media.streams} />
+      ) : (
+        <Stage state={conn.state} clockOffset={conn.clockOffset} streams={media.streams} />
+      )}
       <ConnectionBanner status={conn.status} />
       {hint && <div className="stream-hint" key={hint}>{hint}</div>}
     </>

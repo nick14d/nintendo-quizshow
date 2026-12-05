@@ -1,4 +1,5 @@
 // Gemeinsame Typen für Server und Client.
+import type { JHostState, JPublicState, JeopardyCommand } from './jeopardy';
 
 export type Phase = 'lobby' | 'round' | 'roundResult' | 'final';
 
@@ -218,6 +219,10 @@ export interface PublicState {
   lastResult: RoundResult | null;
   finalRows: FinalRow[] | null;
   serverTime: number;
+  /** Aktiver Spielmodus der Bühne. 'herz' = Letztes Herz (Standard). */
+  mode: 'herz' | 'jeopardy';
+  /** Öffentlicher Jeopardy-Stand (ohne Lösungen), nur im Modus 'jeopardy'. */
+  jeopardy: JPublicState | null;
 }
 
 export interface HostField extends QuizField {
@@ -235,6 +240,8 @@ export interface HostState {
   inviteUrlPath: string;
   streamUrlPath: string;
   results: RoundResult[];
+  /** Jeopardy inkl. Lösungen (nur für den Host). */
+  jeopardy: JHostState | null;
 }
 
 export type HostCommand =
@@ -261,7 +268,8 @@ export type HostCommand =
   | { type: 'kickPlayer'; playerId: string }
   | { type: 'resetSession' }
   | { type: 'showFinal' }
-  | { type: 'spotlight'; target: string | null };
+  | { type: 'spotlight'; target: string | null }
+  | JeopardyCommand;
 
 export interface CommandResult {
   ok: boolean;
