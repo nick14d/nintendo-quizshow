@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Logo } from '../components/Logo';
 import { api } from '../lib/connection';
 import { storage } from '../lib/storage';
-import type { CategorySummary, CreateSessionResponse } from '../../shared/types';
+import type { CreateSessionResponse } from '../../shared/types';
 
 export function HomePage() {
   const nav = useNavigate();
@@ -11,10 +11,6 @@ export function HomePage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [joinCode, setJoinCode] = useState('');
-  const [cats, setCats] = useState<CategorySummary[]>([]);
-  useEffect(() => {
-    api<CategorySummary[]>('/api/categories').then(setCats).catch(() => {});
-  }, []);
 
   const create = async () => {
     setBusy(true);
@@ -63,20 +59,9 @@ export function HomePage() {
             <input className="input" value={joinCode} onChange={(e) => setJoinCode(e.target.value)} placeholder="Code, z. B. 7KQ2M9XA" />
             <button className="btn" type="submit">Beitreten</button>
           </form>
-        </section>
-
-        <section className="home-cats">
-          <h3>Vorbereitete Kategorien</h3>
-          <ul>
-            {cats.map((c) => (
-              <li key={c.id}>
-                <span>{c.title}</span>
-                <span className="muted">{c.count} Felder</span>
-              </li>
-            ))}
-          </ul>
           <p className="muted small">Gesprochen wird im Discord-Call. Die Seite überträgt nur Kamerabilder, keinen Ton.</p>
         </section>
+
       </div>
     </div>
   );

@@ -9,7 +9,7 @@
 .home { min-height: 100%; padding: 56px 72px; display: flex; flex-direction: column; gap: 48px; max-width: 1400px; }
 .home-header { display: flex; flex-direction: column; gap: 18px; }
 .home-tagline { margin: 0; max-width: 620px; font-size: 20px; color: var(--text-2); }
-.home-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, .9fr); gap: 24px; align-items: start; }
+.home-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); max-width: 1100px; gap: 24px; align-items: start; }
 .home-card { padding: 28px; display: flex; flex-direction: column; gap: 18px; }
 .home-card h2 { font-size: 30px; }
 .home-card p { margin: 0; }
