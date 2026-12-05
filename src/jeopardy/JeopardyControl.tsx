@@ -123,6 +123,7 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl }: Props
                 onTile={(ci, ri) => fire({ type: 'jOpen', categoryIndex: ci, rowIndex: ri })}
                 compact
                 testId="jc-board"
+                still
                 tileExtra={(ci, ri) => {
                   const t = j.categories[ci].tiles[ri];
                   const fq = jh.board.categories[ci]?.questions[ri];

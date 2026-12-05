@@ -43,6 +43,8 @@ export interface BoardViewProps {
   animKey?: string | number;
   testId?: string;
   compact?: boolean;
+  /** Ohne Einblend-Animation (Editor, Host-Pult). */
+  still?: boolean;
 }
 
 export function BoardView(p: BoardViewProps) {
@@ -56,7 +58,7 @@ export function BoardView(p: BoardViewProps) {
   const rowH = (innerH - headH - gap * Math.max(1, p.rows)) / Math.max(1, p.rows);
   const valueFont = Math.round(Math.max(14, Math.min(84, rowH * 0.5, colW / 3.6)));
   return (
-    <div className={`jb-board ${p.compact ? 'is-compact' : ''}`} style={{ ...designVars(p.design), width: p.width, height: p.height, padding: pad }} data-testid={p.testId ?? 'jeopardy-board'}>
+    <div className={`jb-board ${p.compact ? 'is-compact' : ''} ${p.still ? 'is-still' : ''}`} style={{ ...designVars(p.design), width: p.width, height: p.height, padding: pad }} data-testid={p.testId ?? 'jeopardy-board'}>
       <div
         key={p.animKey}
         className="jb-grid"

@@ -234,6 +234,7 @@ export function JeopardyEditor({ hs, boardId, adminKey, setAdminKey, onClose }: 
                 active={sel?.kind === 'question' ? { ci: sel.ci, ri: sel.ri } : null}
                 activeHeader={sel?.kind === 'category' ? sel.ci : null}
                 testId="jed-board"
+                still
                 tileExtra={(ci, ri) => {
                   const q = draft.categories[ci].questions[ri];
                   const miss = questionMissing(q);

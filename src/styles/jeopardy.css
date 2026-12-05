@@ -368,9 +368,10 @@
 .sidebar-body:is(.jfit-1, .jfit-2, .jfit-3) .jstatus { padding-top: 10px; }
 .sidebar-body:is(.jfit-2, .jfit-3) .jstatus-text { font-size: 28px; }
 .sidebar-body:is(.jfit-1, .jfit-2, .jfit-3) .jrank-score { font-size: 21px; }
-.jstage.phase-final .jrank { display: none; }
 /* Launcher sitzt in der unteren Zeile der rechten Spalte, ohne Inhalte zu verdecken */
 .host:has(.jlauncher) .host-side .danger-zone { min-height: 66px; display: flex; align-items: center; }
 .host:has(.jlauncher) .host-side .danger-zone:not(:has(.confirm)) { padding-right: 190px; }
 .host:has(.host-side .danger-zone .confirm) .jlauncher { display: none; }
 .jlauncher { right: 30px; bottom: 28px; }
+
+.jb-board.is-still :is(.jb-head, .jb-tile) { animation: none; }
