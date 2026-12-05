@@ -117,13 +117,16 @@ if (typeof window !== 'undefined') {
 type SfxName = 'correct' | 'wrong' | 'final' | 'eliminated' | 'tick' | 'roundStart' | 'roundEnd';
 const buffers = new Map<SfxName, AudioBuffer>();
 let loading: Promise<void> | null = null;
+/** Bei jedem Austausch der Sounddateien hochzählen. */
+const SOUND_VERSION = 'oot-1';
 
 /** Lädt die Sounddateien (CC0, siehe docs/SOUNDS.md) einmalig. */
 function preload(a: AudioContext) {
   loading ??= Promise.all(
     (['correct', 'wrong', 'eliminated', 'final', 'tick', 'roundStart', 'roundEnd'] as SfxName[]).map(async (n) => {
       try {
-        const res = await fetch(`/sounds/${n}.mp3`);
+        // Versionskennung, damit der Browser nach einem Sound-Wechsel nicht die alten Dateien aus dem Cache nimmt
+        const res = await fetch(`/sounds/${n}.mp3?v=${SOUND_VERSION}`);
         buffers.set(n, await a.decodeAudioData(await res.arrayBuffer()));
       } catch {
         /* Sound fehlt: dann eben still */
