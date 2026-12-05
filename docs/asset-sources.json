@@ -1,4 +1,105 @@
 {
+  "consoles/color-tv-game": {
+    "file": "https://en.wikipedia.org/wiki/File%3ANintendo_Color_TV_game_6_%28Cut_out%29.jpg",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6c/Nintendo_Color_TV_game_6_%28Cut_out%29.jpg/500px-Nintendo_Color_TV_game_6_%28Cut_out%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "wiki": "Wikipedia"
+  },
+  "consoles/game-and-watch": {
+    "file": "https://en.wikipedia.org/wiki/File%3AGame-and-watch-ball.png",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Game-and-watch-ball.png/500px-Game-and-watch-ball.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "wiki": "Wikipedia"
+  },
+  "consoles/game-boy": {
+    "file": "https://en.wikipedia.org/wiki/File:Game-Boy-FL.png",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/7/7c/Game-Boy-FL.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original",
+    "wiki": "Wikipedia"
+  },
+  "consoles/game-boy-advance": {
+    "file": "https://en.wikipedia.org/wiki/File:Nintendo-Game-Boy-Advance-Purple-FL.png",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/Nintendo-Game-Boy-Advance-Purple-FL.png/500px-Nintendo-Game-Boy-Advance-Purple-FL.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "wiki": "Wikipedia"
+  },
+  "consoles/game-boy-color": {
+    "file": "https://en.wikipedia.org/wiki/File:Nintendo-Game-Boy-Color-FL.png",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/35/Nintendo-Game-Boy-Color-FL.png/500px-Nintendo-Game-Boy-Color-FL.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "wiki": "Wikipedia"
+  },
+  "consoles/gamecube": {
+    "file": "https://en.wikipedia.org/wiki/File:GameCube-Console-Set.png",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2b/GameCube-Console-Set.png/500px-GameCube-Console-Set.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "wiki": "Wikipedia"
+  },
+  "consoles/nes": {
+    "file": "https://en.wikipedia.org/wiki/File:NES-Console-Set.png",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/b/b2/NES-Console-Set.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original",
+    "wiki": "Wikipedia"
+  },
+  "consoles/nes-classic": {
+    "file": "https://en.wikipedia.org/wiki/File%3ANCM_Konsole_mit_Controller.jpg",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/NCM_Konsole_mit_Controller.jpg/500px-NCM_Konsole_mit_Controller.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "wiki": "Wikipedia"
+  },
+  "consoles/nintendo-3ds": {
+    "file": "https://en.wikipedia.org/wiki/File:Nintendo-3DS-AquaOpen.png",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Nintendo-3DS-AquaOpen.png/500px-Nintendo-3DS-AquaOpen.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "wiki": "Wikipedia"
+  },
+  "consoles/nintendo-64": {
+    "file": "https://en.wikipedia.org/wiki/File:Nintendo-64-wController-L.jpg",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/Nintendo-64-wController-L.jpg/500px-Nintendo-64-wController-L.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "wiki": "Wikipedia"
+  },
+  "consoles/nintendo-ds": {
+    "file": "https://en.wikipedia.org/wiki/File:Nintendo-DS-Fat-Blue.png",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/a/a3/Nintendo-DS-Fat-Blue.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original",
+    "wiki": "Wikipedia"
+  },
+  "consoles/pokemon-mini": {
+    "file": "https://en.wikipedia.org/wiki/File:Pokemon_mini.png",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Pokemon_mini.png/500px-Pokemon_mini.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "wiki": "Wikipedia"
+  },
+  "consoles/snes": {
+    "file": "https://en.wikipedia.org/wiki/File:SNES-Mod1-Console-Set.png",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/3/36/SNES-Mod1-Console-Set.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original",
+    "wiki": "Wikipedia"
+  },
+  "consoles/snes-classic": {
+    "file": "https://en.wikipedia.org/wiki/File:Super_NES_Classic_Edition_top.jpg",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Super_NES_Classic_Edition_top.jpg/500px-Super_NES_Classic_Edition_top.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "wiki": "Wikipedia"
+  },
+  "consoles/switch": {
+    "file": "https://en.wikipedia.org/wiki/File%3ANintendo-Switch-wJoyCons-BlRd-Standing-FL.jpg",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Nintendo-Switch-wJoyCons-BlRd-Standing-FL.jpg/500px-Nintendo-Switch-wJoyCons-BlRd-Standing-FL.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "wiki": "Wikipedia"
+  },
+  "consoles/switch-2": {
+    "file": "https://en.wikipedia.org/wiki/File%3ANintendo_Switch_2_20250605_HOF4954_RAW-Export.png",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/Nintendo_Switch_2_20250605_HOF4954_RAW-Export.png/500px-Nintendo_Switch_2_20250605_HOF4954_RAW-Export.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "wiki": "Wikipedia"
+  },
+  "consoles/virtual-boy": {
+    "file": "https://en.wikipedia.org/wiki/File:Virtual-Boy-Set.png",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Virtual-Boy-Set.png/500px-Virtual-Boy-Set.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "wiki": "Wikipedia"
+  },
+  "consoles/wii": {
+    "file": "https://en.wikipedia.org/wiki/File:Wii-Console.png",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/Wii-Console.png/500px-Wii-Console.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "wiki": "Wikipedia"
+  },
+  "consoles/wii-u": {
+    "file": "https://en.wikipedia.org/wiki/File:Wii_U_Console_and_Gamepad.png",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/Wii_U_Console_and_Gamepad.png/500px-Wii_U_Console_and_Gamepad.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "wiki": "Wikipedia"
+  },
+  "missing": [
+    "powerups/carrot",
+    "powerups/frog-suit",
+    "powerups/hammer-suit",
+    "powerups/p-balloon"
+  ],
   "mk8dx/baby-daisy": {
     "file": "https://www.mariowiki.com/File:MK8DX_Baby_Daisy_Icon.png",
     "image": "https://mario.wiki.gallery/images/9/9a/MK8DX_Baby_Daisy_Icon.png",
@@ -1209,10 +1310,314 @@
     "image": "https://ssb.wiki.gallery/images/f/f0/Zero_Suit_Samus_SSBU.png",
     "wiki": "SmashWiki"
   },
-  "missing": [
-    "powerups/carrot",
-    "powerups/frog-suit",
-    "powerups/hammer-suit",
-    "powerups/p-balloon"
-  ]
+  "switchtop20/animal-crossing-new-horizons": {
+    "file": "https://en.wikipedia.org/wiki/File%3AAnimal_Crossing_New_Horizons.jpg",
+    "image": "https://upload.wikimedia.org/wikipedia/en/1/1f/Animal_Crossing_New_Horizons.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "wiki": "Wikipedia"
+  },
+  "switchtop20/breath-of-the-wild": {
+    "file": "https://en.wikipedia.org/wiki/File%3AThe_Legend_of_Zelda_Breath_of_the_Wild.jpg",
+    "image": "https://upload.wikimedia.org/wikipedia/en/c/c6/The_Legend_of_Zelda_Breath_of_the_Wild.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "wiki": "Wikipedia"
+  },
+  "switchtop20/luigis-mansion-3": {
+    "file": "https://en.wikipedia.org/wiki/File%3ALuigi%27s_Mansion_3.jpg",
+    "image": "https://upload.wikimedia.org/wikipedia/en/3/38/Luigi%27s_Mansion_3.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "wiki": "Wikipedia"
+  },
+  "switchtop20/mario-kart-8-deluxe": {
+    "file": "https://www.mariowiki.com/File%3AMK8_Deluxe_-_Box_art.jpg",
+    "image": "https://mario.wiki.gallery/images/thumb/9/98/MK8_Deluxe_-_Box_art.jpg/480px-MK8_Deluxe_-_Box_art.jpg",
+    "wiki": "Super Mario Wiki"
+  },
+  "switchtop20/mario-party-superstars": {
+    "file": "https://en.wikipedia.org/wiki/File%3AMario_Party_Superstars_cover_art.jpg",
+    "image": "https://upload.wikimedia.org/wikipedia/en/1/1a/Mario_Party_Superstars_cover_art.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "wiki": "Wikipedia"
+  },
+  "switchtop20/nsmbu-deluxe": {
+    "file": "https://www.mariowiki.com/File%3ANSMBU_Deluxe_Boxart.jpg",
+    "image": "https://mario.wiki.gallery/images/thumb/8/8b/NSMBU_Deluxe_Boxart.jpg/480px-NSMBU_Deluxe_Boxart.jpg",
+    "wiki": "Super Mario Wiki"
+  },
+  "switchtop20/pokemon-bdsp": {
+    "file": "https://en.wikipedia.org/wiki/File%3APokemon_Brilliant_Diamond_Shining_Pearl.png",
+    "image": "https://upload.wikimedia.org/wikipedia/en/3/3e/Pokemon_Brilliant_Diamond_Shining_Pearl.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "wiki": "Wikipedia"
+  },
+  "switchtop20/pokemon-legends-arceus": {
+    "file": "https://en.wikipedia.org/wiki/File%3APokemon_Legends_Arceus_cover.jpg",
+    "image": "https://upload.wikimedia.org/wikipedia/en/9/9c/Pokemon_Legends_Arceus_cover.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "wiki": "Wikipedia"
+  },
+  "switchtop20/pokemon-lets-go": {
+    "file": "https://en.wikipedia.org/wiki/File%3APok%C3%A9mon_Let%27s_Go%2C_Pikachu%21_and_Let%27s_Go%2C_Eevee%21.jpg",
+    "image": "https://upload.wikimedia.org/wikipedia/en/4/47/Pok%C3%A9mon_Let%27s_Go%2C_Pikachu%21_and_Let%27s_Go%2C_Eevee%21.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "wiki": "Wikipedia"
+  },
+  "switchtop20/pokemon-scarlet-violet": {
+    "file": "https://en.wikipedia.org/wiki/File%3APok%C3%A9mon_Scarlet_and_Violet_banner.png",
+    "image": "https://upload.wikimedia.org/wikipedia/en/0/00/Pok%C3%A9mon_Scarlet_and_Violet_banner.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "wiki": "Wikipedia"
+  },
+  "switchtop20/pokemon-sword-shield": {
+    "file": "https://en.wikipedia.org/wiki/File%3APok%C3%A9mon_Sword_and_Shield.jpg",
+    "image": "https://upload.wikimedia.org/wikipedia/en/f/fa/Pok%C3%A9mon_Sword_and_Shield.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "wiki": "Wikipedia"
+  },
+  "switchtop20/ring-fit-adventure": {
+    "file": "https://en.wikipedia.org/wiki/File%3ARingfitadventure.jpg",
+    "image": "https://upload.wikimedia.org/wikipedia/en/0/0e/Ringfitadventure.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "wiki": "Wikipedia"
+  },
+  "switchtop20/smash-ultimate": {
+    "file": "https://en.wikipedia.org/wiki/File%3ASuper_Smash_Bros._Ultimate.jpg",
+    "image": "https://upload.wikimedia.org/wikipedia/en/5/50/Super_Smash_Bros._Ultimate.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "wiki": "Wikipedia"
+  },
+  "switchtop20/splatoon-2": {
+    "file": "https://en.wikipedia.org/wiki/File%3ASplatoon_2.jpg",
+    "image": "https://upload.wikimedia.org/wikipedia/en/4/49/Splatoon_2.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "wiki": "Wikipedia"
+  },
+  "switchtop20/super-mario-3d-world": {
+    "file": "https://www.mariowiki.com/File%3ASM3DWBF_Box_NA_Final.png",
+    "image": "https://mario.wiki.gallery/images/thumb/3/30/SM3DWBF_Box_NA_Final.png/480px-SM3DWBF_Box_NA_Final.png",
+    "wiki": "Super Mario Wiki"
+  },
+  "switchtop20/super-mario-bros-wonder": {
+    "file": "https://en.wikipedia.org/wiki/File%3AMariowonder.png",
+    "image": "https://upload.wikimedia.org/wikipedia/en/a/a3/Mariowonder.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "wiki": "Wikipedia"
+  },
+  "switchtop20/super-mario-odyssey": {
+    "file": "https://en.wikipedia.org/wiki/File%3ASuper_Mario_Odyssey.jpg",
+    "image": "https://upload.wikimedia.org/wikipedia/en/8/8d/Super_Mario_Odyssey.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "wiki": "Wikipedia"
+  },
+  "switchtop20/super-mario-party": {
+    "file": "https://en.wikipedia.org/wiki/File%3ASuper_Mario_Party.jpg",
+    "image": "https://upload.wikimedia.org/wikipedia/en/6/6c/Super_Mario_Party.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "wiki": "Wikipedia"
+  },
+  "switchtop20/switch-sports": {
+    "file": "https://en.wikipedia.org/wiki/File%3ANintendo_Switch_Sports_cover_art.jpg",
+    "image": "https://upload.wikimedia.org/wikipedia/en/2/29/Nintendo_Switch_Sports_cover_art.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "wiki": "Wikipedia"
+  },
+  "switchtop20/tears-of-the-kingdom": {
+    "file": "https://en.wikipedia.org/wiki/File%3AThe_Legend_of_Zelda_Tears_of_the_Kingdom_cover.jpg",
+    "image": "https://upload.wikimedia.org/wikipedia/en/f/fb/The_Legend_of_Zelda_Tears_of_the_Kingdom_cover.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "wiki": "Wikipedia"
+  },
+  "zelda/a-link-between-worlds": {
+    "file": "https://zeldawiki.wiki/wiki/File%3AALBW_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/c/ca/ALBW_English_Logo.png/480px-ALBW_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/a-link-to-the-past": {
+    "file": "https://zeldawiki.wiki/wiki/File%3AALttP_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/9/91/ALttP_English_Logo.png/480px-ALttP_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/adventure-of-link": {
+    "file": "https://zeldawiki.wiki/wiki/File%3ATAoL_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/4/44/TAoL_English_Logo.png/480px-TAoL_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/age-of-calamity": {
+    "file": "https://zeldawiki.wiki/wiki/File%3AAoC_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/6/6f/AoC_English_Logo.png/480px-AoC_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/age-of-imprisonment": {
+    "file": "https://zeldawiki.wiki/wiki/File%3AAoI_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/2/2c/AoI_English_Logo.png/480px-AoI_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/ancient-stone-tablets": {
+    "file": "https://zeldawiki.wiki/wiki/File%3AAST_Japanese_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/5/5c/AST_Japanese_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/breath-of-the-wild": {
+    "file": "https://zeldawiki.wiki/wiki/File%3ABotW_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/0/06/BotW_English_Logo.png/480px-BotW_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/bs-zelda": {
+    "file": "https://zeldawiki.wiki/wiki/File%3ABSTLoZ_Title_Screen.jpg",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/c/c4/BSTLoZ_Title_Screen.jpg",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/cadence-of-hyrule": {
+    "file": "https://zeldawiki.wiki/wiki/File%3ACoH_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/d/d5/CoH_English_Logo.png/480px-CoH_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/echoes-of-wisdom": {
+    "file": "https://zeldawiki.wiki/wiki/File%3AEoW_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/9/98/EoW_English_Logo.png/480px-EoW_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/faces-of-evil": {
+    "file": "https://zeldawiki.wiki/wiki/File%3ATFoE_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/8/8a/TFoE_English_Logo.png/480px-TFoE_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/four-swords": {
+    "file": "https://zeldawiki.wiki/wiki/File%3AFS_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/9/95/FS_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/four-swords-adventures": {
+    "file": "https://zeldawiki.wiki/wiki/File%3AFSA_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/e/e4/FSA_English_Logo.png/480px-FSA_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/four-swords-anniversary": {
+    "file": "https://zeldawiki.wiki/wiki/File%3AFSAE_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/6/69/FSAE_English_Logo.png/480px-FSAE_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/hyrule-warriors": {
+    "file": "https://zeldawiki.wiki/wiki/File%3AHW_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/f/f9/HW_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/hyrule-warriors-de": {
+    "file": "https://zeldawiki.wiki/wiki/File%3AHWDE_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/8/8c/HWDE_English_Logo.png/480px-HWDE_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/hyrule-warriors-legends": {
+    "file": "https://zeldawiki.wiki/wiki/File%3AHWL_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/a/ab/HWL_English_Logo.png/480px-HWL_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/links-awakening": {
+    "file": "https://zeldawiki.wiki/wiki/File%3ALA_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/e/ed/LA_English_Logo.png/480px-LA_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/links-awakening-2019": {
+    "file": "https://zeldawiki.wiki/wiki/File%3ALANS_English_Logo_2.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/7/70/LANS_English_Logo_2.png/480px-LANS_English_Logo_2.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/links-awakening-dx": {
+    "file": "https://zeldawiki.wiki/wiki/File%3ALADX_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/8/8b/LADX_English_Logo.png/480px-LADX_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/links-crossbow-training": {
+    "file": "https://zeldawiki.wiki/wiki/File%3ALCT_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/0/08/LCT_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/loz": {
+    "file": "https://zeldawiki.wiki/wiki/File%3ATLoZ_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/6/60/TLoZ_English_Logo.png/480px-TLoZ_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/majoras-mask": {
+    "file": "https://zeldawiki.wiki/wiki/File%3AMM_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/7/73/MM_English_Logo.png/480px-MM_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/majoras-mask-3d": {
+    "file": "https://zeldawiki.wiki/wiki/File%3AMM3D_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/c/c5/MM3D_English_Logo.png/480px-MM3D_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/master-quest": {
+    "file": "https://zeldawiki.wiki/wiki/File%3AOoT_Master_Quest_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/7/72/OoT_Master_Quest_English_Logo.png/480px-OoT_Master_Quest_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/minish-cap": {
+    "file": "https://zeldawiki.wiki/wiki/File%3ATMC_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/a/aa/TMC_English_Logo.png/480px-TMC_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/ocarina-of-time": {
+    "file": "https://zeldawiki.wiki/wiki/File%3AOoT_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/a/aa/OoT_English_Logo.png/480px-OoT_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/ocarina-of-time-3d": {
+    "file": "https://zeldawiki.wiki/wiki/File%3AOoT3D_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/1/14/OoT3D_English_Logo.png/480px-OoT3D_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/oracle-of-ages": {
+    "file": "https://zeldawiki.wiki/wiki/File%3AOoA_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/e/eb/OoA_English_Logo.png/480px-OoA_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/oracle-of-seasons": {
+    "file": "https://zeldawiki.wiki/wiki/File%3AOoS_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/1/1d/OoS_English_Logo.png/480px-OoS_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/phantom-hourglass": {
+    "file": "https://zeldawiki.wiki/wiki/File%3APH_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/c/cc/PH_English_Logo.png/480px-PH_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/skyward-sword": {
+    "file": "https://zeldawiki.wiki/wiki/File%3ASS_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/8/82/SS_English_Logo.png/480px-SS_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/skyward-sword-hd": {
+    "file": "https://zeldawiki.wiki/wiki/File%3ASSHD_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/e/e9/SSHD_English_Logo.png/480px-SSHD_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/spirit-tracks": {
+    "file": "https://zeldawiki.wiki/wiki/File%3AST_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/1/1d/ST_English_Logo.png/480px-ST_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/tears-of-the-kingdom": {
+    "file": "https://zeldawiki.wiki/wiki/File%3ATotK_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/4/4c/TotK_English_Logo.png/480px-TotK_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/tri-force-heroes": {
+    "file": "https://zeldawiki.wiki/wiki/File%3ATFH_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/e/e0/TFH_English_Logo.png/480px-TFH_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/twilight-princess": {
+    "file": "https://zeldawiki.wiki/wiki/File%3ATP_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/1/16/TP_English_Logo.png/480px-TP_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/twilight-princess-hd": {
+    "file": "https://zeldawiki.wiki/wiki/File%3ATPHD_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/0/01/TPHD_English_Logo.png/480px-TPHD_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/wand-of-gamelon": {
+    "file": "https://zeldawiki.wiki/wiki/File%3ATWoG_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/0/00/TWoG_English_Logo.png/480px-TWoG_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/wind-waker": {
+    "file": "https://zeldawiki.wiki/wiki/File%3ATWW_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/7/73/TWW_English_Logo.png/480px-TWW_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/wind-waker-hd": {
+    "file": "https://zeldawiki.wiki/wiki/File%3ATWWHD_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/8/80/TWWHD_English_Logo.png/480px-TWWHD_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  },
+  "zelda/zeldas-adventure": {
+    "file": "https://zeldawiki.wiki/wiki/File%3AZA_English_Logo.png",
+    "image": "https://cdn.wikimg.net/en/zeldawiki/images/thumb/5/50/ZA_English_Logo.png/480px-ZA_English_Logo.png",
+    "wiki": "Zelda Wiki"
+  }
 }

@@ -1,15 +1,16 @@
 """Bilder für die Kategorien zelda, switchtop20 und consoles laden.
 
-zelda:       Spiellogo von Zelda Wiki (zeldawiki.wiki, Dateisuche "<Titel> logo"), sonst Wikipedia-Titelbild.
+zelda:       Spiellogo von Zelda Wiki (zeldawiki.wiki, feste Dateinamen in ZELDA_LOGO_FILE), sonst Wikipedia-Titelbild.
 switchtop20: Titelbild (Cover) des Wikipedia-Artikels.
 consoles:    Titelbild (Foto) des Wikipedia-Artikels.
 
 Alle Bild-URLs kommen aus der MediaWiki-API (prop=pageimages / imageinfo), nichts wird geraten.
 Ausgabe: public/assets/<kategorie>/<id>.png (max. 480 px, transparent bleibt erhalten)
 Quellen: werden in docs/asset-sources.json ergänzt.
-Aufruf:  python scripts/fetch_new_assets.py [kategorie ...]
+Aufruf:  python scripts/fetch_new_assets.py [--force] [--only=<id> ...] [kategorie ...]
+         (ohne --force werden vorhandene Bilder übersprungen)
 """
-import io, json, os, sys, time, urllib.parse, urllib.request
+import io, json, os, sys, time, urllib.error, urllib.parse, urllib.request
 
 from PIL import Image
 
@@ -66,24 +67,72 @@ ZELDA = {
     "bs-zelda": "BS The Legend of Zelda",
     "ancient-stone-tablets": "BS Zelda no Densetsu Inishie no Sekiban",
 }
-# Logo-Suchbegriff auf Zelda Wiki, falls abweichend vom Spieltitel
-ZELDA_LOGO_QUERY = {
-    "loz": "The Legend of Zelda logo",
-    "oracle-of-seasons": "Oracle of Seasons logo",
-    "oracle-of-ages": "Oracle of Ages logo",
-    "ancient-stone-tablets": "Ancient Stone Tablets logo",
-    "links-awakening": "Link's Awakening logo",
-    "links-awakening-dx": "Link's Awakening DX logo",
-    "links-awakening-2019": "Link's Awakening Nintendo Switch logo",
-    "master-quest": "Master Quest logo",
-    "ocarina-of-time-3d": "Ocarina of Time 3D logo",
-    "majoras-mask-3d": "Majora's Mask 3D logo",
-    "four-swords-anniversary": "Four Swords Anniversary Edition logo",
-    "wind-waker-hd": "The Wind Waker HD logo",
-    "twilight-princess-hd": "Twilight Princess HD logo",
-    "skyward-sword-hd": "Skyward Sword HD logo",
-    "hyrule-warriors-legends": "Hyrule Warriors Legends logo",
-    "hyrule-warriors-de": "Hyrule Warriors Definitive Edition logo",
+# Exakte Logo-Dateien auf Zelda Wiki (Namensschema "<Kürzel> English Logo.png",
+# per prop=images der jeweiligen Spielseite nachgeschlagen).
+ZELDA_LOGO_FILE = {
+    "loz": "TLoZ English Logo.png",
+    "adventure-of-link": "TAoL English Logo.png",
+    "a-link-to-the-past": "ALttP English Logo.png",
+    "links-awakening": "LA English Logo.png",
+    "ocarina-of-time": "OoT English Logo.png",
+    "majoras-mask": "MM English Logo.png",
+    "oracle-of-seasons": "OoS English Logo.png",
+    "oracle-of-ages": "OoA English Logo.png",
+    "four-swords": "FS English Logo.png",
+    "wind-waker": "TWW English Logo.png",
+    "four-swords-adventures": "FSA English Logo.png",
+    "minish-cap": "TMC English Logo.png",
+    "twilight-princess": "TP English Logo.png",
+    "phantom-hourglass": "PH English Logo.png",
+    "spirit-tracks": "ST English Logo.png",
+    "skyward-sword": "SS English Logo.png",
+    "a-link-between-worlds": "ALBW English Logo.png",
+    "tri-force-heroes": "TFH English Logo.png",
+    "breath-of-the-wild": "BotW English Logo.png",
+    "tears-of-the-kingdom": "TotK English Logo.png",
+    "echoes-of-wisdom": "EoW English Logo.png",
+    "hyrule-warriors": "HW English Logo.png",
+    "age-of-calamity": "AoC English Logo.png",
+    "age-of-imprisonment": "AoI English Logo.png",
+    "cadence-of-hyrule": "CoH English Logo.png",
+    "links-crossbow-training": "LCT English Logo.png",
+    "faces-of-evil": "TFoE English Logo.png",
+    "wand-of-gamelon": "TWoG English Logo.png",
+    "zeldas-adventure": "ZA English Logo.png",
+    # Remakes / Neuauflagen: jeweils das Logo dieser Fassung
+    "links-awakening-dx": "LADX English Logo.png",
+    "links-awakening-2019": "LANS English Logo 2.png",
+    "master-quest": "OoT Master Quest English Logo.png",
+    "ocarina-of-time-3d": "OoT3D English Logo.png",
+    "majoras-mask-3d": "MM3D English Logo.png",
+    "four-swords-anniversary": "FSAE English Logo.png",
+    "wind-waker-hd": "TWWHD English Logo.png",
+    "twilight-princess-hd": "TPHD English Logo.png",
+    "skyward-sword-hd": "SSHD English Logo.png",
+    "hyrule-warriors-legends": "HWL English Logo.png",
+    "hyrule-warriors-de": "HWDE English Logo.png",
+    # Kein Logo auf Zelda Wiki vorhanden -> Titelbildschirm (zeigt den Schriftzug)
+    "bs-zelda": "BSTLoZ Title Screen.jpg",
+    "ancient-stone-tablets": "AST Japanese Logo.png",
+}
+
+WIKIS = {
+    "Zelda Wiki": (ZW, "https://zeldawiki.wiki/wiki/"),
+    "Wikipedia": (WP, "https://en.wikipedia.org/wiki/"),
+    "Super Mario Wiki": ("https://www.mariowiki.com/api.php", "https://www.mariowiki.com/"),
+}
+
+# Feste Dateien, wo das Wikipedia-Titelbild nicht passt
+# (Wii-U-Cover statt Switch-Fassung, Logo statt Konsolenfoto, kein Titelbild).
+OVERRIDE = {
+    "switchtop20/mario-kart-8-deluxe": ("Super Mario Wiki", "MK8 Deluxe - Box art.jpg"),
+    "switchtop20/nsmbu-deluxe": ("Super Mario Wiki", "NSMBU Deluxe Boxart.jpg"),
+    "switchtop20/super-mario-3d-world": ("Super Mario Wiki", "SM3DWBF Box NA Final.png"),
+    "consoles/color-tv-game": ("Wikipedia", "Nintendo Color TV game 6 (Cut out).jpg"),
+    "consoles/game-and-watch": ("Wikipedia", "Game-and-watch-ball.png"),
+    "consoles/nes-classic": ("Wikipedia", "NCM Konsole mit Controller.jpg"),  # Titelbild zeigt Famicom Mini
+    "consoles/switch": ("Wikipedia", "Nintendo-Switch-wJoyCons-BlRd-Standing-FL.jpg"),
+    "consoles/switch-2": ("Wikipedia", "Nintendo Switch 2 20250605 HOF4954 RAW-Export.png"),
 }
 
 SWITCHTOP20 = {
@@ -135,44 +184,68 @@ CONSOLES = {
 def api(base, **params):
     params.update(format="json", formatversion="2")
     url = base + "?" + urllib.parse.urlencode(params)
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.load(r)
+    return json.loads(fetch(url))
+
+
+def fetch(url, tries=6):
+    """GET mit Backoff bei HTTP 429/5xx (Wikimedia drosselt schnell)."""
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(url, headers=UA)
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 500, 502, 503, 504) or i == tries - 1:
+                raise
+            wait = int(e.headers.get("Retry-After") or 0) or 5 * (2 ** i)
+            print(f"   HTTP {e.code}, warte {wait}s ...")
+            time.sleep(min(wait, 120))
 
 
 def wp_pageimage(title):
-    d = api(WP, action="query", prop="pageimages", piprop="original|name", titles=title, redirects=1)
+    """Infobox-Bild des Wikipedia-Artikels. prop=pageimages liefert nur freie Bilder,
+    Spielcover sind aber meist non-free -> Dateiname aus pageprops.page_image,
+    URL dann über imageinfo."""
+    d = api(WP, action="query", prop="pageprops", ppprop="page_image|page_image_free", titles=title, redirects=1)
     for p in d.get("query", {}).get("pages", []):
-        if "original" in p:
-            return p["original"]["source"], "https://en.wikipedia.org/wiki/File:" + p.get("pageimage", "").replace(" ", "_"), "Wikipedia"
-    return None
-
-
-def zw_logo(query):
-    """Sucht auf Zelda Wiki im Datei-Namensraum nach einem Logo (PNG/SVG)."""
-    try:
-        d = api(ZW, action="query", list="search", srnamespace="6", srsearch=query, srlimit="10")
-    except Exception as e:
-        print("   Zelda Wiki nicht erreichbar:", e)
-        return None
-    for hit in d.get("query", {}).get("search", []):
-        t = hit["title"]
-        low = t.lower()
-        if "logo" not in low or not (low.endswith(".png") or low.endswith(".svg")):
+        props = p.get("pageprops", {})
+        name = props.get("page_image") or props.get("page_image_free")
+        if not name:
             continue
-        info = api(ZW, action="query", prop="imageinfo", iiprop="url", iiurlwidth=str(MAX_SIDE), titles=t)
-        for p in info.get("query", {}).get("pages", []):
-            ii = (p.get("imageinfo") or [{}])[0]
+        t = "File:" + name.replace("_", " ")
+        info = api(WP, action="query", prop="imageinfo", iiprop="url", iiurlwidth=str(MAX_SIDE), titles=t)
+        for ip in info.get("query", {}).get("pages", []):
+            ii = (ip.get("imageinfo") or [{}])[0]
             src = ii.get("thumburl") or ii.get("url")
             if src:
-                return src, "https://zeldawiki.wiki/wiki/" + urllib.parse.quote(t.replace(" ", "_")), "Zelda Wiki"
+                return src, "https://en.wikipedia.org/wiki/" + urllib.parse.quote(t.replace(" ", "_")), "Wikipedia"
     return None
+
+
+def wiki_file(wiki, filename):
+    """Holt eine bekannte Datei aus einem Wiki (URL kommt aus imageinfo)."""
+    base, pagebase = WIKIS[wiki]
+    t = "File:" + filename
+    try:
+        info = api(base, action="query", prop="imageinfo", iiprop="url", iiurlwidth=str(MAX_SIDE), titles=t)
+    except Exception as e:
+        print(f"   {wiki} nicht erreichbar:", e)
+        return None
+    for p in info.get("query", {}).get("pages", []):
+        ii = (p.get("imageinfo") or [{}])[0]
+        src = ii.get("thumburl") or ii.get("url")
+        if src:
+            return src, pagebase + urllib.parse.quote(t.replace(" ", "_")), wiki
+    print(f"   {t} nicht auf {wiki} gefunden")
+    return None
+
+
+def zw_logo(filename):
+    return wiki_file("Zelda Wiki", filename)
 
 
 def save(url, path):
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=60) as r:
-        data = r.read()
+    data = fetch(url)
     img = Image.open(io.BytesIO(data))
     img = img.convert("RGBA")
     img.thumbnail((MAX_SIDE, MAX_SIDE), Image.LANCZOS)
@@ -185,10 +258,17 @@ def run(cat, mapping, logo=False):
     missing = []
     for fid, title in mapping.items():
         path = os.path.join(OUT, cat, fid + ".png")
+        if ONLY and fid not in ONLY:
+            continue
+        if not FORCE and os.path.exists(path) and f"{cat}/{fid}" in sources:
+            print(f"== {cat}/{fid} schon vorhanden")
+            continue
         found = None
         try:
-            if logo:
-                found = zw_logo(ZELDA_LOGO_QUERY.get(fid, title.replace("The Legend of Zelda: ", "") + " logo"))
+            if f"{cat}/{fid}" in OVERRIDE:
+                found = wiki_file(*OVERRIDE[f"{cat}/{fid}"])
+            elif logo and fid in ZELDA_LOGO_FILE:
+                found = zw_logo(ZELDA_LOGO_FILE[fid])
             if not found:
                 found = wp_pageimage(title)
         except Exception as e:
@@ -205,13 +285,15 @@ def run(cat, mapping, logo=False):
         except Exception as e:
             print(f"!! {cat}/{fid}: Download/Konvertierung fehlgeschlagen: {e}")
             missing.append(fid)
-        time.sleep(0.4)
+        time.sleep(1.5)
     json.dump(dict(sorted(sources.items())), open(SOURCES, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     return missing
 
 
 if __name__ == "__main__":
-    cats = sys.argv[1:] or ["zelda", "switchtop20", "consoles"]
+    FORCE = "--force" in sys.argv
+    ONLY = {a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--only=")}  # z. B. --only=switch
+    cats = [a for a in sys.argv[1:] if not a.startswith("--")] or ["zelda", "switchtop20", "consoles"]
     todo = {"zelda": (ZELDA, True), "switchtop20": (SWITCHTOP20, False), "consoles": (CONSOLES, False)}
     allmissing = {}
     for c in cats:

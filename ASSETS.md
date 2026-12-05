@@ -1,9 +1,34 @@
 # Herkunft der Bilder
 
 Alle Bilder sind offizielle Artworks/Icons von Nintendo (bzw. der jeweiligen Rechteinhaber) und wurden aus den
-Fan-Wikis **Super Mario Wiki** (mariowiki.com) und **SmashWiki** (ssbwiki.com) über deren MediaWiki-API geladen.
+Wikis **Super Mario Wiki** (mariowiki.com), **SmashWiki** (ssbwiki.com), **Zelda Wiki** (zeldawiki.wiki) und
+**Wikipedia** (en.wikipedia.org, inkl. Wikimedia Commons) über deren MediaWiki-API geladen.
 Sie gehören ihren Rechteinhabern und werden hier ausschließlich für eine private, nicht-kommerzielle Spielrunde genutzt.
 Fehlende Bilder werden in der App als Platzhalter angezeigt.
+
+## consoles
+
+| Feld | Quelle |
+|---|---|
+| color-tv-game | [File:Nintendo_Color_TV_game_6_(Cut_out).jpg](https://en.wikipedia.org/wiki/File%3ANintendo_Color_TV_game_6_%28Cut_out%29.jpg) (Wikipedia) |
+| game-and-watch | [File:Game-and-watch-ball.png](https://en.wikipedia.org/wiki/File%3AGame-and-watch-ball.png) (Wikipedia) |
+| game-boy | [File:Game-Boy-FL.png](https://en.wikipedia.org/wiki/File:Game-Boy-FL.png) (Wikipedia) |
+| game-boy-advance | [File:Nintendo-Game-Boy-Advance-Purple-FL.png](https://en.wikipedia.org/wiki/File:Nintendo-Game-Boy-Advance-Purple-FL.png) (Wikipedia) |
+| game-boy-color | [File:Nintendo-Game-Boy-Color-FL.png](https://en.wikipedia.org/wiki/File:Nintendo-Game-Boy-Color-FL.png) (Wikipedia) |
+| gamecube | [File:GameCube-Console-Set.png](https://en.wikipedia.org/wiki/File:GameCube-Console-Set.png) (Wikipedia) |
+| nes | [File:NES-Console-Set.png](https://en.wikipedia.org/wiki/File:NES-Console-Set.png) (Wikipedia) |
+| nes-classic | [File:NCM_Konsole_mit_Controller.jpg](https://en.wikipedia.org/wiki/File%3ANCM_Konsole_mit_Controller.jpg) (Wikipedia) |
+| nintendo-3ds | [File:Nintendo-3DS-AquaOpen.png](https://en.wikipedia.org/wiki/File:Nintendo-3DS-AquaOpen.png) (Wikipedia) |
+| nintendo-64 | [File:Nintendo-64-wController-L.jpg](https://en.wikipedia.org/wiki/File:Nintendo-64-wController-L.jpg) (Wikipedia) |
+| nintendo-ds | [File:Nintendo-DS-Fat-Blue.png](https://en.wikipedia.org/wiki/File:Nintendo-DS-Fat-Blue.png) (Wikipedia) |
+| pokemon-mini | [File:Pokemon_mini.png](https://en.wikipedia.org/wiki/File:Pokemon_mini.png) (Wikipedia) |
+| snes | [File:SNES-Mod1-Console-Set.png](https://en.wikipedia.org/wiki/File:SNES-Mod1-Console-Set.png) (Wikipedia) |
+| snes-classic | [File:Super_NES_Classic_Edition_top.jpg](https://en.wikipedia.org/wiki/File:Super_NES_Classic_Edition_top.jpg) (Wikipedia) |
+| switch | [File:Nintendo-Switch-wJoyCons-BlRd-Standing-FL.jpg](https://en.wikipedia.org/wiki/File%3ANintendo-Switch-wJoyCons-BlRd-Standing-FL.jpg) (Wikipedia) |
+| switch-2 | [File:Nintendo_Switch_2_20250605_HOF4954_RAW-Export.png](https://en.wikipedia.org/wiki/File%3ANintendo_Switch_2_20250605_HOF4954_RAW-Export.png) (Wikipedia) |
+| virtual-boy | [File:Virtual-Boy-Set.png](https://en.wikipedia.org/wiki/File:Virtual-Boy-Set.png) (Wikipedia) |
+| wii | [File:Wii-Console.png](https://en.wikipedia.org/wiki/File:Wii-Console.png) (Wikipedia) |
+| wii-u | [File:Wii_U_Console_and_Gamepad.png](https://en.wikipedia.org/wiki/File:Wii_U_Console_and_Gamepad.png) (Wikipedia) |
 
 ## mk8dx
 
@@ -266,6 +291,78 @@ Fehlende Bilder werden in der App als Platzhalter angezeigt.
 | young-link | [File:Young_Link_SSBU.png](https://www.ssbwiki.com/File:Young_Link_SSBU.png) (SmashWiki) |
 | zelda | [File:Zelda_SSBU.png](https://www.ssbwiki.com/File:Zelda_SSBU.png) (SmashWiki) |
 | zero-suit-samus | [File:Zero_Suit_Samus_SSBU.png](https://www.ssbwiki.com/File:Zero_Suit_Samus_SSBU.png) (SmashWiki) |
+
+## switchtop20
+
+| Feld | Quelle |
+|---|---|
+| animal-crossing-new-horizons | [File:Animal_Crossing_New_Horizons.jpg](https://en.wikipedia.org/wiki/File%3AAnimal_Crossing_New_Horizons.jpg) (Wikipedia) |
+| breath-of-the-wild | [File:The_Legend_of_Zelda_Breath_of_the_Wild.jpg](https://en.wikipedia.org/wiki/File%3AThe_Legend_of_Zelda_Breath_of_the_Wild.jpg) (Wikipedia) |
+| luigis-mansion-3 | [File:Luigi's_Mansion_3.jpg](https://en.wikipedia.org/wiki/File%3ALuigi%27s_Mansion_3.jpg) (Wikipedia) |
+| mario-kart-8-deluxe | [File:MK8_Deluxe_-_Box_art.jpg](https://www.mariowiki.com/File%3AMK8_Deluxe_-_Box_art.jpg) (Super Mario Wiki) |
+| mario-party-superstars | [File:Mario_Party_Superstars_cover_art.jpg](https://en.wikipedia.org/wiki/File%3AMario_Party_Superstars_cover_art.jpg) (Wikipedia) |
+| nsmbu-deluxe | [File:NSMBU_Deluxe_Boxart.jpg](https://www.mariowiki.com/File%3ANSMBU_Deluxe_Boxart.jpg) (Super Mario Wiki) |
+| pokemon-bdsp | [File:Pokemon_Brilliant_Diamond_Shining_Pearl.png](https://en.wikipedia.org/wiki/File%3APokemon_Brilliant_Diamond_Shining_Pearl.png) (Wikipedia) |
+| pokemon-legends-arceus | [File:Pokemon_Legends_Arceus_cover.jpg](https://en.wikipedia.org/wiki/File%3APokemon_Legends_Arceus_cover.jpg) (Wikipedia) |
+| pokemon-lets-go | [File:Pokémon_Let's_Go,_Pikachu!_and_Let's_Go,_Eevee!.jpg](https://en.wikipedia.org/wiki/File%3APok%C3%A9mon_Let%27s_Go%2C_Pikachu%21_and_Let%27s_Go%2C_Eevee%21.jpg) (Wikipedia) |
+| pokemon-scarlet-violet | [File:Pokémon_Scarlet_and_Violet_banner.png](https://en.wikipedia.org/wiki/File%3APok%C3%A9mon_Scarlet_and_Violet_banner.png) (Wikipedia) |
+| pokemon-sword-shield | [File:Pokémon_Sword_and_Shield.jpg](https://en.wikipedia.org/wiki/File%3APok%C3%A9mon_Sword_and_Shield.jpg) (Wikipedia) |
+| ring-fit-adventure | [File:Ringfitadventure.jpg](https://en.wikipedia.org/wiki/File%3ARingfitadventure.jpg) (Wikipedia) |
+| smash-ultimate | [File:Super_Smash_Bros._Ultimate.jpg](https://en.wikipedia.org/wiki/File%3ASuper_Smash_Bros._Ultimate.jpg) (Wikipedia) |
+| splatoon-2 | [File:Splatoon_2.jpg](https://en.wikipedia.org/wiki/File%3ASplatoon_2.jpg) (Wikipedia) |
+| super-mario-3d-world | [File:SM3DWBF_Box_NA_Final.png](https://www.mariowiki.com/File%3ASM3DWBF_Box_NA_Final.png) (Super Mario Wiki) |
+| super-mario-bros-wonder | [File:Mariowonder.png](https://en.wikipedia.org/wiki/File%3AMariowonder.png) (Wikipedia) |
+| super-mario-odyssey | [File:Super_Mario_Odyssey.jpg](https://en.wikipedia.org/wiki/File%3ASuper_Mario_Odyssey.jpg) (Wikipedia) |
+| super-mario-party | [File:Super_Mario_Party.jpg](https://en.wikipedia.org/wiki/File%3ASuper_Mario_Party.jpg) (Wikipedia) |
+| switch-sports | [File:Nintendo_Switch_Sports_cover_art.jpg](https://en.wikipedia.org/wiki/File%3ANintendo_Switch_Sports_cover_art.jpg) (Wikipedia) |
+| tears-of-the-kingdom | [File:The_Legend_of_Zelda_Tears_of_the_Kingdom_cover.jpg](https://en.wikipedia.org/wiki/File%3AThe_Legend_of_Zelda_Tears_of_the_Kingdom_cover.jpg) (Wikipedia) |
+
+## zelda
+
+| Feld | Quelle |
+|---|---|
+| a-link-between-worlds | [File:ALBW_English_Logo.png](https://zeldawiki.wiki/wiki/File%3AALBW_English_Logo.png) (Zelda Wiki) |
+| a-link-to-the-past | [File:ALttP_English_Logo.png](https://zeldawiki.wiki/wiki/File%3AALttP_English_Logo.png) (Zelda Wiki) |
+| adventure-of-link | [File:TAoL_English_Logo.png](https://zeldawiki.wiki/wiki/File%3ATAoL_English_Logo.png) (Zelda Wiki) |
+| age-of-calamity | [File:AoC_English_Logo.png](https://zeldawiki.wiki/wiki/File%3AAoC_English_Logo.png) (Zelda Wiki) |
+| age-of-imprisonment | [File:AoI_English_Logo.png](https://zeldawiki.wiki/wiki/File%3AAoI_English_Logo.png) (Zelda Wiki) |
+| ancient-stone-tablets | [File:AST_Japanese_Logo.png](https://zeldawiki.wiki/wiki/File%3AAST_Japanese_Logo.png) (Zelda Wiki) |
+| breath-of-the-wild | [File:BotW_English_Logo.png](https://zeldawiki.wiki/wiki/File%3ABotW_English_Logo.png) (Zelda Wiki) |
+| bs-zelda | [File:BSTLoZ_Title_Screen.jpg](https://zeldawiki.wiki/wiki/File%3ABSTLoZ_Title_Screen.jpg) (Zelda Wiki) |
+| cadence-of-hyrule | [File:CoH_English_Logo.png](https://zeldawiki.wiki/wiki/File%3ACoH_English_Logo.png) (Zelda Wiki) |
+| echoes-of-wisdom | [File:EoW_English_Logo.png](https://zeldawiki.wiki/wiki/File%3AEoW_English_Logo.png) (Zelda Wiki) |
+| faces-of-evil | [File:TFoE_English_Logo.png](https://zeldawiki.wiki/wiki/File%3ATFoE_English_Logo.png) (Zelda Wiki) |
+| four-swords | [File:FS_English_Logo.png](https://zeldawiki.wiki/wiki/File%3AFS_English_Logo.png) (Zelda Wiki) |
+| four-swords-adventures | [File:FSA_English_Logo.png](https://zeldawiki.wiki/wiki/File%3AFSA_English_Logo.png) (Zelda Wiki) |
+| four-swords-anniversary | [File:FSAE_English_Logo.png](https://zeldawiki.wiki/wiki/File%3AFSAE_English_Logo.png) (Zelda Wiki) |
+| hyrule-warriors | [File:HW_English_Logo.png](https://zeldawiki.wiki/wiki/File%3AHW_English_Logo.png) (Zelda Wiki) |
+| hyrule-warriors-de | [File:HWDE_English_Logo.png](https://zeldawiki.wiki/wiki/File%3AHWDE_English_Logo.png) (Zelda Wiki) |
+| hyrule-warriors-legends | [File:HWL_English_Logo.png](https://zeldawiki.wiki/wiki/File%3AHWL_English_Logo.png) (Zelda Wiki) |
+| links-awakening | [File:LA_English_Logo.png](https://zeldawiki.wiki/wiki/File%3ALA_English_Logo.png) (Zelda Wiki) |
+| links-awakening-2019 | [File:LANS_English_Logo_2.png](https://zeldawiki.wiki/wiki/File%3ALANS_English_Logo_2.png) (Zelda Wiki) |
+| links-awakening-dx | [File:LADX_English_Logo.png](https://zeldawiki.wiki/wiki/File%3ALADX_English_Logo.png) (Zelda Wiki) |
+| links-crossbow-training | [File:LCT_English_Logo.png](https://zeldawiki.wiki/wiki/File%3ALCT_English_Logo.png) (Zelda Wiki) |
+| loz | [File:TLoZ_English_Logo.png](https://zeldawiki.wiki/wiki/File%3ATLoZ_English_Logo.png) (Zelda Wiki) |
+| majoras-mask | [File:MM_English_Logo.png](https://zeldawiki.wiki/wiki/File%3AMM_English_Logo.png) (Zelda Wiki) |
+| majoras-mask-3d | [File:MM3D_English_Logo.png](https://zeldawiki.wiki/wiki/File%3AMM3D_English_Logo.png) (Zelda Wiki) |
+| master-quest | [File:OoT_Master_Quest_English_Logo.png](https://zeldawiki.wiki/wiki/File%3AOoT_Master_Quest_English_Logo.png) (Zelda Wiki) |
+| minish-cap | [File:TMC_English_Logo.png](https://zeldawiki.wiki/wiki/File%3ATMC_English_Logo.png) (Zelda Wiki) |
+| ocarina-of-time | [File:OoT_English_Logo.png](https://zeldawiki.wiki/wiki/File%3AOoT_English_Logo.png) (Zelda Wiki) |
+| ocarina-of-time-3d | [File:OoT3D_English_Logo.png](https://zeldawiki.wiki/wiki/File%3AOoT3D_English_Logo.png) (Zelda Wiki) |
+| oracle-of-ages | [File:OoA_English_Logo.png](https://zeldawiki.wiki/wiki/File%3AOoA_English_Logo.png) (Zelda Wiki) |
+| oracle-of-seasons | [File:OoS_English_Logo.png](https://zeldawiki.wiki/wiki/File%3AOoS_English_Logo.png) (Zelda Wiki) |
+| phantom-hourglass | [File:PH_English_Logo.png](https://zeldawiki.wiki/wiki/File%3APH_English_Logo.png) (Zelda Wiki) |
+| skyward-sword | [File:SS_English_Logo.png](https://zeldawiki.wiki/wiki/File%3ASS_English_Logo.png) (Zelda Wiki) |
+| skyward-sword-hd | [File:SSHD_English_Logo.png](https://zeldawiki.wiki/wiki/File%3ASSHD_English_Logo.png) (Zelda Wiki) |
+| spirit-tracks | [File:ST_English_Logo.png](https://zeldawiki.wiki/wiki/File%3AST_English_Logo.png) (Zelda Wiki) |
+| tears-of-the-kingdom | [File:TotK_English_Logo.png](https://zeldawiki.wiki/wiki/File%3ATotK_English_Logo.png) (Zelda Wiki) |
+| tri-force-heroes | [File:TFH_English_Logo.png](https://zeldawiki.wiki/wiki/File%3ATFH_English_Logo.png) (Zelda Wiki) |
+| twilight-princess | [File:TP_English_Logo.png](https://zeldawiki.wiki/wiki/File%3ATP_English_Logo.png) (Zelda Wiki) |
+| twilight-princess-hd | [File:TPHD_English_Logo.png](https://zeldawiki.wiki/wiki/File%3ATPHD_English_Logo.png) (Zelda Wiki) |
+| wand-of-gamelon | [File:TWoG_English_Logo.png](https://zeldawiki.wiki/wiki/File%3ATWoG_English_Logo.png) (Zelda Wiki) |
+| wind-waker | [File:TWW_English_Logo.png](https://zeldawiki.wiki/wiki/File%3ATWW_English_Logo.png) (Zelda Wiki) |
+| wind-waker-hd | [File:TWWHD_English_Logo.png](https://zeldawiki.wiki/wiki/File%3ATWWHD_English_Logo.png) (Zelda Wiki) |
+| zeldas-adventure | [File:ZA_English_Logo.png](https://zeldawiki.wiki/wiki/File%3AZA_English_Logo.png) (Zelda Wiki) |
 
 ## Fehlend (Platzhalter)
 
