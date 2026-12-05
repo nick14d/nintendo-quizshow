@@ -5,8 +5,42 @@ import { api } from '../lib/connection';
 import { storage } from '../lib/storage';
 import type { CreateSessionResponse } from '../../shared/types';
 
+type Mode = 'herz' | 'jeopardy';
+const MODE_KEY = 'lh:homeMode';
+
+const MODES: Record<Mode, { label: string; tagline: string; host: string }> = {
+  herz: {
+    label: 'Letztes Herz',
+    tagline: 'Die Quizshow für Nintendo-Fans. Reihum Begriffe nennen, Herzen verteidigen, als Letzte:r übrig bleiben.',
+    host: 'Du bekommst ein privates Steuerpult, einen Einladungslink für deine Mitspieler und eine Streamview für OBS oder Discord.',
+  },
+  jeopardy: {
+    label: 'Jeopardy',
+    tagline: 'Eigene Boards mit Kategorien und Punktwerten. Wer zuerst buzzert, darf antworten. Richtig gibt Punkte, falsch kostet sie.',
+    host: 'Du bekommst das Jeopardy-Pult mit deinen Boards, einen Einladungslink für deine Mitspieler und eine Streamview für OBS oder Discord.',
+  },
+};
+
+function readMode(): Mode {
+  try {
+    return localStorage.getItem(MODE_KEY) === 'jeopardy' ? 'jeopardy' : 'herz';
+  } catch {
+    return 'herz';
+  }
+}
+
 export function HomePage() {
   const nav = useNavigate();
+  const [mode, setModeState] = useState<Mode>(readMode);
+  const setMode = (m: Mode) => {
+    setModeState(m);
+    try {
+      localStorage.setItem(MODE_KEY, m);
+    } catch {
+      /* privater Modus */
+    }
+  };
+  const info = MODES[mode];
   const [hostName, setHostName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -18,7 +52,7 @@ export function HomePage() {
     try {
       const res = await api<CreateSessionResponse>('/api/sessions', { method: 'POST', body: JSON.stringify({ hostName: hostName.trim() || 'Host' }) });
       storage.setHost(res.code, { hostToken: res.hostToken, streamKey: res.streamKey });
-      nav(`/host/${res.code}`);
+      nav(mode === 'jeopardy' ? `/host/${res.code}/jeopardy` : `/host/${res.code}`);
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
@@ -34,20 +68,38 @@ export function HomePage() {
   return (
     <div className="home">
       <header className="home-header">
-        <Logo size="lg" />
-        <p className="home-tagline">Die Quizshow für Nintendo-Fans. Reihum Begriffe nennen, Herzen verteidigen, als Letzte:r übrig bleiben.</p>
+        <div className="home-brand">
+          <Logo size="lg" />
+          {mode === 'jeopardy' && <span className="home-mode-mark display">Jeopardy</span>}
+        </div>
+        <p className="home-tagline">{info.tagline}</p>
+        <div className="home-modes" role="radiogroup" aria-label="Spielmodus">
+          {(Object.keys(MODES) as Mode[]).map((m) => (
+            <button
+              key={m}
+              type="button"
+              role="radio"
+              aria-checked={mode === m}
+              className={`home-mode ${mode === m ? 'on' : ''}`}
+              onClick={() => setMode(m)}
+              data-testid={`home-mode-${m}`}
+            >
+              {MODES[m].label}
+            </button>
+          ))}
+        </div>
       </header>
 
       <div className="home-grid">
         <section className="panel home-card">
           <h2>Show hosten</h2>
-          <p className="muted">Du bekommst ein privates Steuerpult, einen Einladungslink für deine Mitspieler und eine Streamview für OBS oder Discord.</p>
+          <p className="muted">{info.host}</p>
           <label className="field">
             <span>Dein Name in der Show</span>
             <input className="input" value={hostName} maxLength={20} placeholder="z. B. Nick" onChange={(e) => setHostName(e.target.value)} data-testid="host-name" />
           </label>
           <button className="btn btn-primary btn-lg" onClick={create} disabled={busy} data-testid="create-session">
-            {busy ? 'Wird erstellt …' : 'Neue Show erstellen'}
+            {busy ? 'Wird erstellt …' : mode === 'jeopardy' ? 'Neue Jeopardy-Show erstellen' : 'Neue Show erstellen'}
           </button>
           {error && <p className="error-text">{error}</p>}
         </section>

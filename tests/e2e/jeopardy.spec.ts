@@ -472,3 +472,28 @@ test('Letztes Herz bleibt unverändert spielbar, auch nach einem Jeopardy-Spiel'
   await expect(host.getByTestId('jeopardy-start')).toBeDisabled();
   await expect(host.getByTestId('jeopardy-home')).toContainText('läuft gerade eine Runde');
 });
+
+test('Startseite: Umschalter zwischen Letztes Herz und Jeopardy', async ({ browser }) => {
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await page.goto(`${BASE}/`);
+  await expect(page.getByTestId('home-mode-herz')).toHaveAttribute('aria-checked', 'true');
+  await page.getByTestId('home-mode-jeopardy').click();
+  await expect(page.getByTestId('home-mode-jeopardy')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByTestId('create-session')).toHaveText('Neue Jeopardy-Show erstellen');
+  await shot(page, '00-startseite-jeopardy');
+  // Auswahl bleibt nach Neuladen erhalten
+  await page.reload();
+  await expect(page.getByTestId('home-mode-jeopardy')).toHaveAttribute('aria-checked', 'true');
+  await page.getByTestId('host-name').fill('Nick');
+  await page.getByTestId('create-session').click();
+  await expect(page).toHaveURL(/\/host\/[A-Z0-9]+\/jeopardy$/);
+  // Zurück auf Letztes Herz: normale Host-Seite
+  await page.goto(`${BASE}/`);
+  await page.getByTestId('home-mode-herz').click();
+  await expect(page.getByTestId('create-session')).toHaveText('Neue Show erstellen');
+  await page.getByTestId('create-session').click();
+  await expect(page).toHaveURL(/\/host\/[A-Z0-9]+$/);
+  await expect(page.getByTestId('jeopardy-launcher')).toBeVisible();
+  await ctx.close();
+});
