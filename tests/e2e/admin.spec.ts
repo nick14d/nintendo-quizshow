@@ -23,7 +23,8 @@ test('Eigene Kategorie anlegen und im Spiel nutzen', async ({ browser, page }) =
   await expect(page.getByTestId('admin-storage-local')).toBeVisible();
   await page.getByTestId('admin-new').click();
   await page.getByTestId('admin-title').fill('Pokémon Starter');
-  await page.getByRole('button', { name: 'Waldgrün & Gold' }).click();
+  await page.getByRole('button', { name: 'Violett', exact: true }).click();
+  await expect(page.getByTestId('theme-preview')).toHaveAttribute('style', /--t-band: hsl\(262/);
   await page.getByTestId('admin-name-0').fill('Bisasam');
   await page.getByTestId('admin-row-0').getByPlaceholder('Alternativen').fill('Bulbasaur, Bulbizarre');
   await page.getByTestId('admin-file-0').setInputFiles({ name: 'bisasam.png', mimeType: 'image/png', buffer: PNG });
@@ -48,7 +49,9 @@ test('Eigene Kategorie anlegen und im Spiel nutzen', async ({ browser, page }) =
   const value = await plan.locator('option', { hasText: 'Pokémon Starter' }).getAttribute('value');
   await plan.selectOption(value!);
   await host.getByTestId('start-game').click();
-  await expect(stream.getByTestId('stage')).toHaveAttribute('data-theme', 'zelda');
+  await expect(stream.getByTestId('stage')).toHaveAttribute('data-theme', 'h-violett');
+  // Berechneter Farbton greift wirklich (nicht der graue Standard)
+  await expect.poll(() => stream.locator('.sidebar-band').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(90, 43, 171)');
   await expect(stream.getByTestId('round-intro')).toBeHidden({ timeout: 15_000 });
   await expect(stream.getByTestId('category-title')).toHaveText('Pokémon Starter');
   expect(await stream.content()).not.toContain('Bisasam');

@@ -10,7 +10,8 @@ import { useCountdownRemaining } from './useCountdown';
 import { useStageSounds } from './useStageSounds';
 import { RoundIntro } from './RoundIntro';
 import { introPlan, type IntroPlan } from './roundIntro';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { themeVars } from '../../shared/themes';
 
 /** Liefert den Intro-Zustand der aktuellen Runde: Plan + vergangene Zeit beim Einblenden, solange das Intro läuft. */
 function useIntro(state: PublicState, clockOffset: number): { plan: IntroPlan; at: number } | null {
@@ -71,6 +72,7 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
   const intro = useIntro(state, clockOffset);
 
   const streamFor = (id: string) => (id === selfId && localStream ? localStream : streams.get(id) ?? null);
+  const stageTheme = state.round && (state.phase === 'round' || state.phase === 'roundResult') ? state.round.theme : 'default';
 
   return (
     <StageScaler>
@@ -78,7 +80,8 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
         className={`stage-root phase-${state.phase}`}
         data-testid="stage"
         data-phase={state.phase}
-        data-theme={state.round && (state.phase === 'round' || state.phase === 'roundResult') ? state.round.theme : 'default'}
+        data-theme={stageTheme}
+        style={themeVars(stageTheme) as CSSProperties}
       >
         <aside className="stage-sidebar" style={{ left: PAD, top: PAD, width: SIDEBAR_W, height: mainH }}>
           <Sidebar state={state} clockOffset={clockOffset} hostStream={streams.get('host') ?? null} revealDelay={intro ? intro.plan.catStart - intro.at : null} />

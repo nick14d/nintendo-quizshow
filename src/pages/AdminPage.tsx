@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react';
 import { Logo } from '../components/Logo';
-import { THEMES } from '../../shared/themes';
+import { THEMES, themeVars } from '../../shared/themes';
+import type { CSSProperties } from 'react';
 import type { AdminCategory, AdminCategoryInput } from '../../shared/types';
 
 /**
@@ -273,21 +274,23 @@ export function AdminPage() {
                   <span>Kategoriename</span>
                   <input className="input" value={draft.title} maxLength={60} onChange={(e) => update((d) => ({ ...d, title: e.target.value }))} placeholder="z. B. Pokémon der 1. Generation" data-testid="admin-title" />
                 </label>
-                <div className="field">
-                  <span>Farbton auf der Bühne</span>
-                  <div className="admin-themes">
-                    {THEMES.map((t) => (
-                      <button
-                        key={t.id}
-                        type="button"
-                        className={`admin-theme ${draft.theme === t.id ? 'active' : ''}`}
-                        title={t.label}
-                        aria-label={t.label}
-                        style={{ background: t.swatch }}
-                        onClick={() => update((d) => ({ ...d, theme: t.id }))}
-                      />
-                    ))}
-                    <span className="muted small">{THEMES.find((t) => t.id === draft.theme)?.label}</span>
+                <div className="field admin-theme-field">
+                  <span>Farbton auf der Bühne: {THEMES.find((t) => t.id === draft.theme)?.label ?? 'Standard'}</span>
+                  <div className="admin-theme-row">
+                    <div className="admin-themes">
+                      {THEMES.map((t, i) => (
+                        <button
+                          key={t.id}
+                          type="button"
+                          className={`admin-theme ${draft.theme === t.id ? 'active' : ''} ${i === THEMES.findIndex((x) => x.hue != null) ? 'first-generated' : ''}`}
+                          title={t.label}
+                          aria-label={t.label}
+                          style={{ background: t.swatch }}
+                          onClick={() => update((d) => ({ ...d, theme: t.id }))}
+                        />
+                      ))}
+                    </div>
+                    <ThemePreview theme={draft.theme} />
                   </div>
                 </div>
               </div>
@@ -392,6 +395,18 @@ function FieldRow({ index, row, onChange, onImage, onRemove, onMove }: {
         <button className="btn btn-ghost btn-icon" onClick={() => onMove(-1)} title="Nach oben" aria-label="Nach oben">↑</button>
         <button className="btn btn-ghost btn-icon" onClick={() => onMove(1)} title="Nach unten" aria-label="Nach unten">↓</button>
         <button className="btn btn-ghost btn-icon" onClick={onRemove} title="Feld entfernen" aria-label="Feld entfernen">×</button>
+      </div>
+    </div>
+  );
+}
+
+/** Mini-Vorschau: Band, Fläche und verdeckte Felder im gewählten Farbton. */
+function ThemePreview({ theme }: { theme: string }) {
+  return (
+    <div className="stage-root theme-preview" data-theme={theme} style={themeVars(theme) as CSSProperties} data-testid="theme-preview">
+      <div className="tp-band" />
+      <div className="tp-tiles">
+        {Array.from({ length: 8 }, (_, i) => <span key={i} className="tp-tile">?</span>)}
       </div>
     </div>
   );
