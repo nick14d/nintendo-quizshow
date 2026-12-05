@@ -38,7 +38,7 @@
         "SNES",
         "Super Famicom"
       ],
-      "image": "snes-yjtubz.webp"
+      "image": "snes-m9zsb2.webp"
     },
     {
       "id": "virtual-boy",
@@ -149,5 +149,5 @@
       "image": "/assets/consoles/switch-2.png"
     }
   ],
-  "updatedAt": 1796435846465
+  "updatedAt": 1796435910804
 }
