@@ -1,0 +1,267 @@
+// Jeopardy: gemeinsame Typen, Grenzen und Design-Vorlagen für Server und Client.
+
+export const J_LIMITS = {
+  minCategories: 1,
+  maxCategories: 8,
+  minRows: 1,
+  maxRows: 8,
+  maxTitle: 60,
+  maxCategoryTitle: 48,
+  maxQuestion: 600,
+  maxAnswer: 200,
+  maxExtra: 400,
+  maxAlt: 8,
+  minValue: 1,
+  maxValue: 100_000,
+  maxBoards: 200,
+  /** Byte-Grenzen für hochgeladene Medien. */
+  maxImageBytes: 4_000_000,
+  maxAudioBytes: 6_000_000,
+  maxVideoBytes: 15_000_000,
+};
+
+export const DEFAULT_VALUES = [100, 200, 300, 400, 500];
+
+export type MediaKind = 'image' | 'audio' | 'video';
+
+export interface JMedia {
+  id: string;
+  kind: MediaKind;
+  /** Öffentliche URL (zufällige ID, erst bekannt, wenn die Frage geöffnet wird). */
+  url: string;
+}
+
+export interface JQuestion {
+  id: string;
+  value: number;
+  question: string;
+  answer: string;
+  alt: string[];
+  explanation?: string;
+  hint?: string;
+  source?: string;
+  image?: string | null;
+  video?: string | null;
+  audio?: string | null;
+}
+
+export interface JCategory {
+  id: string;
+  title: string;
+  /** Eigene Farbe der Kategorie-Kopfzeile (Hex) oder null = Board-Design. */
+  color: string | null;
+  /** Medien-ID eines Bilds/Icons für die Kopfzeile. */
+  image: string | null;
+  questions: JQuestion[];
+}
+
+export interface JDesign {
+  preset: string;
+  background: string;
+  category: string;
+  tile: string;
+  text: string;
+  value: string;
+  border: string;
+  accent: string;
+}
+
+export interface JBoard {
+  id: string;
+  title: string;
+  design: JDesign;
+  categories: JCategory[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface JBoardSummary {
+  id: string;
+  title: string;
+  categories: number;
+  rows: number;
+  complete: boolean;
+  missing: number;
+  updatedAt: number;
+  design: JDesign;
+  categoryTitles: string[];
+}
+
+export interface JResultRecord {
+  id: string;
+  boardId: string;
+  boardTitle: string;
+  endedAt: number;
+  rows: { name: string; score: number; rank: number }[];
+}
+
+// ---------- Design-Vorlagen ----------
+
+export const J_PRESETS: (JDesign & { name: string })[] = [
+  { preset: 'buehne', name: 'Bühne', background: '#0b1222', category: '#e4312b', tile: '#1e3360', text: '#ffffff', value: '#f8c537', border: '#2c4a83', accent: '#f8c537' },
+  { preset: 'studio', name: 'Studio', background: '#0a1020', category: '#1b3a78', tile: '#16295a', text: '#ffffff', value: '#f8c537', border: '#2a4a8f', accent: '#f8c537' },
+  { preset: 'hyrule', name: 'Hyrule', background: '#0b1a12', category: '#2f7d46', tile: '#1d4a30', text: '#f3e4b0', value: '#e8c96a', border: '#2f6b45', accent: '#e8c96a' },
+  { preset: 'asphalt', name: 'Asphalt', background: '#101216', category: '#e4312b', tile: '#272c35', text: '#ffffff', value: '#ffffff', border: '#3a414d', accent: '#f8c537' },
+  { preset: 'arena', name: 'Arena', background: '#120d0b', category: '#e0601a', tile: '#3a2219', text: '#ffe6d6', value: '#ffb36b', border: '#5a3526', accent: '#ffb36b' },
+  { preset: 'konsole', name: 'Konsole', background: '#121417', category: '#55606e', tile: '#2a2f37', text: '#e8ecf1', value: '#e8ecf1', border: '#3d444f', accent: '#46b4ff' },
+];
+
+export const DEFAULT_DESIGN: JDesign = (({ name: _n, ...d }) => d)(J_PRESETS[0]);
+
+export const HEX_RE = /^#[0-9a-f]{6}$/i;
+
+// ---------- Vollständigkeit ----------
+
+export interface MissingInfo {
+  categoryIndex: number;
+  rowIndex: number | null;
+  what: string;
+}
+
+/** Liefert alle fehlenden Pflichtangaben eines Boards (leer = startbereit). */
+export function boardProblems(b: Pick<JBoard, 'title' | 'categories'>): MissingInfo[] {
+  const out: MissingInfo[] = [];
+  if (!b.title.trim()) out.push({ categoryIndex: -1, rowIndex: null, what: 'Titel des Boards' });
+  if (b.categories.length < J_LIMITS.minCategories) out.push({ categoryIndex: -1, rowIndex: null, what: 'Mindestens eine Kategorie' });
+  b.categories.forEach((c, ci) => {
+    if (!c.title.trim()) out.push({ categoryIndex: ci, rowIndex: null, what: 'Kategoriename' });
+    if (c.questions.length === 0) out.push({ categoryIndex: ci, rowIndex: null, what: 'Fragen' });
+    c.questions.forEach((q, ri) => {
+      const miss = questionMissing(q);
+      if (miss.length) out.push({ categoryIndex: ci, rowIndex: ri, what: miss.join(', ') });
+    });
+  });
+  return out;
+}
+
+export function questionMissing(q: Pick<JQuestion, 'question' | 'answer' | 'value' | 'image' | 'video' | 'audio'>): string[] {
+  const miss: string[] = [];
+  // Eine Frage darf auch nur aus einem Bild/Ton/Video bestehen (z. B. „Wer ist das?“ steht dann im Text) –
+  // ein Fragetext ist trotzdem Pflicht, damit der Stream nie eine leere Karte zeigt.
+  if (!q.question.trim()) miss.push('Fragetext');
+  if (!q.answer.trim()) miss.push('Antwort');
+  if (!Number.isInteger(q.value) || q.value < J_LIMITS.minValue || q.value > J_LIMITS.maxValue) miss.push('Punktwert');
+  return miss;
+}
+
+// ---------- Laufendes Spiel: öffentliche Sicht ----------
+
+export type JPhase = 'board' | 'question' | 'final';
+
+export interface JPublicTile {
+  value: number;
+  /** Feld bereits gespielt. */
+  played: boolean;
+  /** Wer die Punkte bekommen hat (bei gespielten Feldern). */
+  wonBy?: string | null;
+}
+
+export interface JPublicCategory {
+  title: string;
+  color: string | null;
+  image: string | null;
+  tiles: JPublicTile[];
+}
+
+export interface JJudgement {
+  seq: number;
+  playerId: string;
+  correct: boolean;
+  delta: number;
+}
+
+export interface JPublicQuestion {
+  categoryIndex: number;
+  rowIndex: number;
+  categoryTitle: string;
+  value: number;
+  question: string;
+  hint: string | null;
+  image: JMedia | null;
+  video: JMedia | null;
+  audio: JMedia | null;
+  /** Erst nach dem Aufdecken gesetzt. */
+  answer: string | null;
+  explanation: string | null;
+  source: string | null;
+  revealed: boolean;
+  /** Frage ist abgeschlossen (richtig beantwortet oder aufgedeckt). */
+  resolved: boolean;
+  openedAt: number;
+  /** Ton/Video: Host startet/stoppt für alle. restart = neue seq mit playing. */
+  media: { playing: boolean; seq: number; at: number };
+  /** Host zeigt gerade das Brett statt der Frage. */
+  peek: boolean;
+}
+
+export interface JPublicState {
+  boardTitle: string;
+  design: JDesign;
+  phase: JPhase;
+  categories: JPublicCategory[];
+  rows: number;
+  playedCount: number;
+  totalCount: number;
+  question: JPublicQuestion | null;
+  buzzer: 'locked' | 'open';
+  /** Spieler mit Antwortrecht (erster gültiger Buzzer oder vom Host vergeben). */
+  answeringId: string | null;
+  /** Wie das Antwortrecht zustande kam. */
+  answeringBy: 'buzzer' | 'host' | null;
+  /** Spieler, die bei dieser Frage schon falsch lagen (für den Buzzer gesperrt). */
+  lockedOut: string[];
+  /** Buzzer-Eingänge in Server-Reihenfolge seit der letzten Freigabe. */
+  buzzOrder: string[];
+  /** Zählt jede Freigabe hoch, damit Clients ihren lokalen Buzzer-Zustand zurücksetzen können. */
+  buzzerRound: number;
+  scores: Record<string, number>;
+  lastJudgement: JJudgement | null;
+  paused: boolean;
+  /** Ergebnis bei phase = final. */
+  final: JFinalRow[] | null;
+  gameSeq: number;
+}
+
+export interface JFinalRow {
+  playerId: string;
+  name: string;
+  score: number;
+  rank: number;
+}
+
+export interface JHistoryEntry {
+  seq: number;
+  at: number;
+  text: string;
+  kind: 'correct' | 'wrong' | 'reveal' | 'skip' | 'adjust' | 'grant' | 'info';
+}
+
+/** Zusätzliche Host-Informationen (inkl. Lösungen). */
+export interface JHostState {
+  boardId: string;
+  board: JBoard;
+  canUndo: boolean;
+  history: JHistoryEntry[];
+  /** Feldstatus: 'open' | 'played' je [Kategorie][Zeile]. */
+  played: boolean[][];
+}
+
+export type JeopardyCommand =
+  | { type: 'jStart'; boardId: string; adminKey: string }
+  | { type: 'jOpen'; categoryIndex: number; rowIndex: number }
+  | { type: 'jBuzzer'; open: boolean }
+  | { type: 'jGrant'; playerId: string | null }
+  | { type: 'jJudge'; correct: boolean }
+  | { type: 'jReveal' }
+  | { type: 'jClose' }
+  | { type: 'jSkip' }
+  | { type: 'jMedia'; action: 'play' | 'pause' | 'restart' }
+  | { type: 'jPeek'; board: boolean }
+  | { type: 'jAdjust'; playerId: string; delta: number }
+  | { type: 'jSetScore'; playerId: string; score: number }
+  | { type: 'jResetScores' }
+  | { type: 'jUndo' }
+  | { type: 'jPause'; paused: boolean }
+  | { type: 'jEnd' }
+  | { type: 'jRestart' }
+  | { type: 'jExit' };

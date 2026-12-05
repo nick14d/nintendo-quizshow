@@ -1,0 +1,230 @@
+import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { JeopardyGame } from '../../server/jeopardy';
+import { JeopardyBoards, sniffMedia } from '../../server/jeopardyBoards';
+import { createStore } from '../../server/storage';
+import { boardProblems, DEFAULT_DESIGN, type JBoard } from '../../shared/jeopardy';
+
+function board(cats = 2, rows = 3): JBoard {
+  return {
+    id: 'aaaaaaaaaaaa',
+    title: 'Testboard',
+    design: DEFAULT_DESIGN,
+    createdAt: 1,
+    updatedAt: 1,
+    categories: Array.from({ length: cats }, (_, ci) => ({
+      id: `cat${ci}xx`,
+      title: `Kategorie ${ci + 1}`,
+      color: null,
+      image: null,
+      questions: Array.from({ length: rows }, (_, ri) => ({
+        id: `q${ci}${ri}xxxx`,
+        value: (ri + 1) * 100,
+        question: `Frage ${ci}/${ri}`,
+        answer: `Antwort ${ci}/${ri}`,
+        alt: [],
+      })),
+    })),
+  };
+}
+
+const players = [
+  { id: 'p1', name: 'Testspieler 1' },
+  { id: 'p2', name: 'Testspieler 2' },
+  { id: 'p3', name: 'Testspieler 3' },
+  { id: 'p4', name: 'Testspieler 4' },
+];
+
+describe('Jeopardy-Engine', () => {
+  let j: JeopardyGame;
+  beforeEach(() => {
+    j = new JeopardyGame(board(), () => players);
+  });
+
+  it('verrät ungespielte Fragen und Antworten nicht', () => {
+    const pub = JSON.stringify(j.publicState());
+    expect(pub).not.toContain('Frage 0/0');
+    expect(pub).not.toContain('Antwort');
+    expect(j.open(0, 0)).toBeNull();
+    const st = j.publicState();
+    expect(st.question?.question).toBe('Frage 0/0');
+    expect(st.question?.answer).toBeNull();
+    expect(JSON.stringify(st)).not.toContain('Antwort 0/0');
+  });
+
+  it('erster Buzzer gewinnt, danach ist gesperrt; Doppelklicks zählen nicht', () => {
+    j.open(0, 0);
+    expect(j.buzz('p2').ok).toBe(false); // Buzzer noch gesperrt
+    j.setBuzzer(true);
+    expect(j.buzz('p2')).toEqual({ ok: true, first: true });
+    expect(j.buzz('p2').ok).toBe(false);
+    expect(j.buzz('p3')).toMatchObject({ ok: false, error: 'Zu spät.' });
+    expect(j.publicState().answeringId).toBe('p2');
+  });
+
+  it('richtig: Punkte, gespielt, Antwort aufgedeckt', () => {
+    j.open(0, 1);
+    j.setBuzzer(true);
+    j.buzz('p2');
+    expect(j.judge(true)).toBeNull();
+    const st = j.publicState();
+    expect(st.scores.p2).toBe(200);
+    expect(st.question?.answer).toBe('Antwort 0/1');
+    expect(st.categories[0].tiles[1]).toMatchObject({ played: true, wonBy: 'p2' });
+    expect(j.judge(true)).toMatch(/abgeschlossen/);
+    j.close();
+    expect(j.open(0, 1)).toMatch(/schon gespielt/);
+  });
+
+  it('falsch: Abzug, Sperre für diese Frage, andere dürfen weiter; manuelles Antwortrecht', () => {
+    j.open(1, 2);
+    j.setBuzzer(true);
+    j.buzz('p3');
+    j.judge(false);
+    expect(j.publicState().scores.p3).toBe(-300);
+    j.setBuzzer(true);
+    expect(j.buzz('p3').ok).toBe(false);
+    expect(j.grant('p1')).toBeNull();
+    j.judge(false);
+    expect(j.publicState().lockedOut).toEqual(['p3', 'p1']);
+    j.reveal();
+    const st = j.publicState();
+    expect(st.question?.answer).toBe('Antwort 1/2');
+    expect(st.categories[1].tiles[2].played).toBe(true);
+  });
+
+  it('Rückgängig stellt Punkte und Antwortrecht wieder her', () => {
+    j.open(0, 0);
+    j.setBuzzer(true);
+    j.buzz('p1');
+    j.judge(false);
+    expect(j.publicState().scores.p1).toBe(-100);
+    j.undo();
+    const st = j.publicState();
+    expect(st.scores.p1 ?? 0).toBe(0);
+    expect(st.answeringId).toBe('p1');
+    expect(j.judge(true)).toBeNull();
+    expect(j.publicState().scores.p1).toBe(100);
+  });
+
+  it('versehentlich geöffnete Frage wird zurückgelegt, bewertete gilt als gespielt', () => {
+    j.open(0, 0);
+    j.close();
+    expect(j.publicState().categories[0].tiles[0].played).toBe(false);
+    j.open(0, 0);
+    j.setBuzzer(true);
+    j.buzz('p4');
+    j.judge(false);
+    j.close();
+    expect(j.publicState().categories[0].tiles[0].played).toBe(true);
+  });
+
+  it('Spielende mit geteilten Plätzen, auch während einer offenen Frage', () => {
+    j.adjust('p1', 300);
+    j.adjust('p2', 300);
+    j.adjust('p3', 100);
+    j.open(1, 0);
+    expect(j.end()).toBeNull();
+    const st = j.publicState();
+    expect(st.phase).toBe('final');
+    expect(st.question).toBeNull();
+    expect(st.final!.map((r) => r.rank)).toEqual([1, 1, 3, 4]);
+    expect(st.categories[1].tiles[0].played).toBe(false);
+  });
+
+  it('Korrekturen und Zurücksetzen', () => {
+    j.setScore('p1', 1234);
+    expect(j.publicState().scores.p1).toBe(1234);
+    expect(j.adjust('p1', 0)).toMatch(/Ungültig/);
+    expect(j.adjust('nobody', 10)).toMatch(/nicht gefunden/);
+    j.resetScores();
+    expect(j.publicState().scores).toEqual({});
+  });
+
+  it('Pause sperrt den Buzzer', () => {
+    j.open(0, 0);
+    j.setBuzzer(true);
+    j.setPaused(true);
+    expect(j.buzz('p1').ok).toBe(false);
+    expect(j.setBuzzer(true)).toMatch(/pausiert/);
+  });
+
+  it('Vorlage bleibt unverändert', () => {
+    const b = board();
+    const g = new JeopardyGame(b, () => players);
+    g.open(0, 0);
+    g.setBuzzer(true);
+    g.buzz('p1');
+    g.judge(true);
+    expect(b).toEqual(board());
+  });
+});
+
+describe('Vollständigkeit', () => {
+  it('meldet fehlende Pflichtfelder', () => {
+    const b = board(1, 2);
+    b.categories[0].questions[1].answer = ' ';
+    b.categories[0].questions[0].value = 0;
+    const p = boardProblems(b);
+    expect(p).toHaveLength(2);
+    expect(p[0].what).toContain('Punktwert');
+    expect(p[1].what).toContain('Antwort');
+  });
+});
+
+describe('Board-Speicher', () => {
+  let dir: string;
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jb-'));
+    process.env.CUSTOM_DIR = dir;
+    process.env.GITHUB_TOKEN = '';
+  });
+  afterEach(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+    delete process.env.CUSTOM_DIR;
+  });
+
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(40, 1)]);
+
+  it('speichert, lädt neu, dupliziert, löscht und räumt Medien auf', async () => {
+    const boards = new JeopardyBoards(createStore());
+    await boards.ready;
+    const media = await boards.uploadMedia(png);
+    expect(media.kind).toBe('image');
+    expect((await boards.uploadMedia(png)).id).toBe(media.id); // dedupliziert
+    const input = board(2, 2) as any;
+    input.categories[0].questions[0].image = media.id;
+    input.categories[0].questions[0].video = media.id; // falscher Typ → verworfen
+    const saved = await boards.save(input);
+    expect(saved.id).toMatch(/^[a-z0-9]{12}$/);
+    expect(saved.categories[0].questions[0].image).toBe(media.id);
+    expect(saved.categories[0].questions[0].video).toBeNull();
+
+    const reloaded = new JeopardyBoards(createStore());
+    await reloaded.ready;
+    expect(reloaded.get(saved.id)?.categories[0].questions[0].image).toBe(media.id);
+    expect(reloaded.mediaFile(media.id)?.mime).toBe('image/png');
+
+    const copy = await reloaded.duplicate(saved.id);
+    expect(copy.title).toBe('Testboard (Kopie)');
+    expect(copy.categories[0].id).not.toBe(saved.categories[0].id);
+    await reloaded.remove(saved.id);
+    expect(reloaded.list().map((b) => b.id)).toEqual([copy.id]);
+    await reloaded.remove(copy.id);
+    expect(reloaded.list()).toEqual([]);
+    // frisch hochgeladen → Schonfrist, danach weg
+    reloaded.now = () => Date.now() + 7 * 3600_000;
+    await reloaded.save(board(1, 1));
+    expect(reloaded.mediaFile(media.id)).toBeNull();
+  });
+
+  it('lehnt unbekannte Dateitypen und zu große Boards ab', async () => {
+    const boards = new JeopardyBoards(createStore());
+    await boards.ready;
+    await expect(boards.uploadMedia(Buffer.from('<html><script>alert(1)</script></html>'))).rejects.toThrow(/Dateiformat/);
+    await expect(boards.save(board(9, 1))).rejects.toThrow(/Höchstens 8 Kategorien/);
+    expect(sniffMedia(Buffer.from('ID3\u0003\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000'))).toBe('mp3');
+  });
+});

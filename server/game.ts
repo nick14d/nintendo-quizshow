@@ -18,6 +18,7 @@ import type {
   RoundResultRow,
   Settings,
 } from '../shared/types';
+import type { JeopardyGame } from './jeopardy';
 import { categorySummaries, getCategory, imageUrl, isSelectableCategory } from '../shared/categories/index';
 
 export const LIMITS = {
@@ -130,6 +131,8 @@ export class Game {
   spotlight: string | null = null;
   round: RoundState | null = null;
   results: RoundResult[] = [];
+  /** Laufendes Jeopardy (eigener Spielmodus in derselben Session) oder null. */
+  jeopardy: JeopardyGame | null = null;
   gamesPlayed = 0;
   private eliminationCounter = 0;
   private seq = 0;
@@ -304,6 +307,7 @@ export class Game {
   // ---------- Ablauf ----------
 
   startGame(): string | null {
+    if (this.jeopardy) return 'Gerade läuft Jeopardy. Beende es zuerst im Jeopardy-Pult.';
     if (this.phase !== 'lobby') return 'Das Spiel läuft bereits.';
     if (this.players.length < 1) return 'Es ist noch kein Teilnehmer beigetreten.';
     this.gamesPlayed = 0;
@@ -318,6 +322,7 @@ export class Game {
   }
 
   startNextGame(): string | null {
+    if (this.jeopardy) return 'Gerade läuft Jeopardy. Beende es zuerst im Jeopardy-Pult.';
     if (this.phase !== 'roundResult') return 'Es gibt gerade kein abgeschlossenes Spiel.';
     if (this.gamesPlayed >= this.settings.totalGames) return 'Alle Spiele sind gespielt. Zeige die Gesamtwertung.';
     if (this.players.length < 1) return 'Es sind keine Teilnehmer mehr da.';
@@ -873,6 +878,8 @@ export class Game {
       lastResult: this.phase === 'roundResult' ? this.results[this.results.length - 1] ?? null : null,
       finalRows: this.phase === 'final' || (this.phase === 'roundResult' && this.gamesPlayed >= this.settings.totalGames) ? this.finalRows() : null,
       serverTime: this.now(),
+      mode: this.jeopardy ? 'jeopardy' : 'herz',
+      jeopardy: this.jeopardy?.publicState() ?? null,
     };
   }
 
@@ -894,6 +901,7 @@ export class Game {
       inviteUrlPath: `/join/${this.code}`,
       streamUrlPath: `/stream/${this.code}#k=${streamKey}`,
       results: this.results,
+      jeopardy: this.jeopardy?.hostState() ?? null,
     };
   }
 }

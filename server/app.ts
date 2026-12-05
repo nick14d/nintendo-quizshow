@@ -7,6 +7,10 @@ import { Game, sanitizeName } from './game';
 import { getIceServers } from './ice';
 import { categorySummaries } from '../shared/categories/index';
 import { createCustomCategories, UserError } from './customCategories';
+import { createStore } from './storage';
+import { JeopardyBoards } from './jeopardyBoards';
+import { JeopardyGame } from './jeopardy';
+import { boardProblems, type JeopardyCommand } from '../shared/jeopardy';
 import { RateLimiter, isValidCodeFormat, newSessionCode, newToken, safeEqual } from './security';
 import type { ClientRole, CommandResult, CreateSessionResponse, HostCommand, JoinResponse, RtcSignal } from '../shared/types';
 
@@ -44,8 +48,16 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
   const smallJson = express.json({ limit: '10kb' });
-  // Die Admin-Seite schickt Bilder mit, alle anderen Anfragen bleiben klein
-  app.use((req, res, next) => (req.path.startsWith('/api/admin/') ? express.json({ limit: '40mb' })(req, res, next) : smallJson(req, res, next)));
+  // Die Admin-Seite schickt Bilder mit, Jeopardy-Boards sind etwas größer, Medien kommen als Rohdaten; alles andere bleibt klein
+  const adminJson = express.json({ limit: '40mb' });
+  const boardJson = express.json({ limit: '1mb' });
+  const mediaRaw = express.raw({ type: () => true, limit: '16mb' });
+  app.use((req, res, next) => {
+    if (req.path.startsWith('/api/admin/')) return adminJson(req, res, next);
+    if (req.path === '/api/jeopardy/media') return mediaRaw(req, res, next);
+    if (req.path.startsWith('/api/jeopardy/')) return boardJson(req, res, next);
+    return smallJson(req, res, next);
+  });
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
@@ -184,12 +196,15 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
 
   // ---------- Eigene Kategorien (private Admin-Seite) ----------
 
+  const store = createStore();
   const custom = createCustomCategories(() => {
     for (const s of sessions.values()) broadcast(s);
-  });
+  }, store);
+  const boards = new JeopardyBoards(store);
   const adminKey = () => process.env.ADMIN_KEY?.trim() ?? '';
 
-  app.use('/api/admin', (req, res, next) => {
+  // Admin-Seite und Jeopardy-Editor: nur mit ADMIN_KEY (ein eigener Host-Token reicht nicht – jeder kann eine Show erstellen)
+  app.use(['/api/admin', '/api/jeopardy'], (req, res, next) => {
     if (!adminKey()) return res.status(503).json({ error: 'Die Admin-Seite ist noch nicht eingerichtet: ADMIN_KEY fehlt in den Umgebungsvariablen.' });
     if (!authFailLimiter.allow('admin:' + (req.ip ?? 'x'), false)) return res.status(429).json({ error: 'Zu viele falsche Versuche. Bitte kurz warten.' });
     if (!safeEqual(req.get('x-admin-key'), adminKey())) {
@@ -232,6 +247,95 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
     // Dateinamen sind einmalig, ein neues Bild bekommt einen neuen Namen
     res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
     res.end(img.buf);
+  });
+
+  // ---------- Jeopardy: Boards, Medien, Ergebnisse ----------
+
+  const jfail = (res: express.Response, e: unknown, what: string) => {
+    if (e instanceof UserError) return res.status(400).json({ error: e.message });
+    console.error(`[jeopardy] ${what} fehlgeschlagen:`, (e as Error).message);
+    res.status(500).json({ error: `${what} fehlgeschlagen. Ist der Speicher (GITHUB_TOKEN) erreichbar?` });
+  };
+
+  app.get('/api/jeopardy/boards', async (_req, res) => {
+    await boards.ready;
+    res.json({ storage: boards.storageKind, loadError: boards.loadError, boards: boards.list(), results: boards.recentResults() });
+  });
+
+  app.get('/api/jeopardy/boards/:id', async (req, res) => {
+    await boards.ready;
+    const b = boards.get(String(req.params.id));
+    if (!b) return res.status(404).json({ error: 'Dieses Board gibt es nicht.' });
+    res.json(b);
+  });
+
+  app.post('/api/jeopardy/boards', async (req, res) => {
+    try {
+      res.status(201).json(await boards.save(req.body));
+    } catch (e) {
+      jfail(res, e, 'Speichern');
+    }
+  });
+
+  app.put('/api/jeopardy/boards/:id', async (req, res) => {
+    try {
+      res.json(await boards.save(req.body, String(req.params.id)));
+    } catch (e) {
+      jfail(res, e, 'Speichern');
+    }
+  });
+
+  app.post('/api/jeopardy/boards/:id/duplicate', async (req, res) => {
+    try {
+      res.status(201).json(await boards.duplicate(String(req.params.id)));
+    } catch (e) {
+      jfail(res, e, 'Duplizieren');
+    }
+  });
+
+  app.delete('/api/jeopardy/boards/:id', async (req, res) => {
+    try {
+      await boards.remove(String(req.params.id));
+      res.json({ ok: true });
+    } catch (e) {
+      jfail(res, e, 'Löschen');
+    }
+  });
+
+  app.post('/api/jeopardy/media', async (req, res) => {
+    if (!Buffer.isBuffer(req.body) || req.body.length === 0) return res.status(400).json({ error: 'Keine Datei empfangen.' });
+    try {
+      res.status(201).json(await boards.uploadMedia(req.body));
+    } catch (e) {
+      jfail(res, e, 'Hochladen');
+    }
+  });
+
+  // Medien: zufällige Dateinamen, die erst mit der geöffneten Frage bekannt werden. Range-Anfragen für Video/Audio.
+  app.get('/jeopardy-media/:file', (req, res) => {
+    const m = boards.mediaFile(String(req.params.file));
+    if (!m) return res.status(404).end();
+    res.setHeader('Content-Type', m.mime);
+    res.setHeader('Cache-Control', 'private, max-age=604800, immutable');
+    res.setHeader('Accept-Ranges', 'bytes');
+    const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '');
+    if (range && (range[1] || range[2])) {
+      const size = m.buf.length;
+      let start = range[1] ? Number(range[1]) : size - Number(range[2]);
+      let end = range[1] && range[2] ? Number(range[2]) : size - 1;
+      start = Math.max(0, start);
+      end = Math.min(size - 1, end);
+      if (start > end) {
+        res.setHeader('Content-Range', `bytes */${size}`);
+        return res.status(416).end();
+      }
+      res.status(206);
+      res.setHeader('Content-Range', `bytes ${start}-${end}/${size}`);
+      res.setHeader('Content-Length', String(end - start + 1));
+      return res.end(m.buf.subarray(start, end + 1));
+    }
+    res.setHeader('Content-Length', String(m.buf.length));
+    res.end(m.buf);
   });
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Nicht gefunden.' }));
@@ -341,12 +445,23 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
       broadcast(s);
     });
 
+    // ----- Jeopardy-Buzzer: nur Teilnehmer, der Server entscheidet die Reihenfolge -----
+    socket.on('jeopardy:buzz', (_: unknown, ack?: (r: { ok: boolean; first?: boolean; error?: string }) => void) => {
+      const reply = (r: { ok: boolean; first?: boolean; error?: string }) => typeof ack === 'function' && ack(r);
+      if (d.role !== 'player' || !d.playerId) return reply({ ok: false, error: 'Keine Berechtigung.' });
+      const j = s.game.jeopardy;
+      if (!j) return reply({ ok: false, error: 'Gerade läuft kein Jeopardy.' });
+      const r = j.buzz(d.playerId);
+      if (r.ok) broadcast(s);
+      reply(r);
+    });
+
     // ----- Host-Befehle: serverseitig geprüft -----
     socket.on('host:cmd', (cmd: HostCommand, ack?: (r: CommandResult) => void) => {
       const reply = (r: CommandResult) => typeof ack === 'function' && ack(r);
       if (d.role !== 'host') return reply({ ok: false, error: 'Keine Berechtigung.' });
       if (!cmd || typeof cmd !== 'object' || typeof (cmd as { type?: unknown }).type !== 'string') return reply({ ok: false, error: 'Ungültiger Befehl.' });
-      const err = runHostCommand(s, cmd);
+      const err = cmd.type.startsWith('j') ? runJeopardyCommand(s, cmd as unknown as JeopardyCommand) : runHostCommand(s, cmd);
       if (err) return reply({ ok: false, error: err });
       broadcast(s);
       reply({ ok: true });
@@ -368,6 +483,76 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
       broadcastPeers(d.code);
     });
   });
+
+  function runJeopardyCommand(s: Session, cmd: JeopardyCommand): string | null {
+    const g = s.game;
+    const players = () => g.players.map((p) => ({ id: p.id, name: p.name }));
+    if (cmd.type === 'jStart') {
+      if (!adminKey()) return 'Jeopardy ist noch nicht eingerichtet: ADMIN_KEY fehlt in den Umgebungsvariablen.';
+      if (!safeEqual(cmd.adminKey, adminKey())) return 'Falscher Admin-Schlüssel.';
+      if (g.phase === 'round') return 'Bei Letztes Herz läuft gerade eine Runde. Beende sie zuerst.';
+      if (g.jeopardy && g.jeopardy.phase !== 'final') return 'Es läuft schon ein Jeopardy-Spiel.';
+      const b = typeof cmd.boardId === 'string' ? boards.get(cmd.boardId) : null;
+      if (!b) return 'Dieses Board gibt es nicht.';
+      const problems = boardProblems(b);
+      if (problems.length) return `Das Board ist noch nicht vollständig (${problems.length} ${problems.length === 1 ? 'Angabe fehlt' : 'Angaben fehlen'}).`;
+      if (g.players.length < 1) return 'Es ist noch kein Teilnehmer beigetreten.';
+      g.spotlight = null;
+      g.jeopardy = new JeopardyGame(b, players, (g.jeopardy?.gameSeq ?? 0) + 1);
+      return null;
+    }
+    const j = g.jeopardy;
+    if (!j) return 'Gerade läuft kein Jeopardy.';
+    switch (cmd.type) {
+      case 'jOpen':
+        return j.open(cmd.categoryIndex, cmd.rowIndex);
+      case 'jBuzzer':
+        return j.setBuzzer(!!cmd.open);
+      case 'jGrant':
+        return j.grant(cmd.playerId);
+      case 'jJudge':
+        return j.judge(!!cmd.correct);
+      case 'jReveal':
+        return j.reveal();
+      case 'jClose':
+        return j.close();
+      case 'jSkip':
+        return j.skip();
+      case 'jMedia':
+        return j.media(cmd.action);
+      case 'jPeek':
+        return j.peek(cmd.board);
+      case 'jAdjust':
+        return j.adjust(cmd.playerId, cmd.delta);
+      case 'jSetScore':
+        return j.setScore(cmd.playerId, cmd.score);
+      case 'jResetScores':
+        return j.resetScores();
+      case 'jUndo':
+        return j.undo();
+      case 'jPause':
+        return j.setPaused(!!cmd.paused);
+      case 'jEnd': {
+        const err = j.end();
+        if (err) return err;
+        const rows = j.ranking();
+        if (rows.length) void boards.saveResult({ boardId: j.boardId, boardTitle: j.board.title, endedAt: Date.now(), rows: rows.map((r) => ({ name: r.name, score: r.score, rank: r.rank })) });
+        return null;
+      }
+      case 'jRestart': {
+        // Neues Spiel mit demselben Board: aktueller Stand der Vorlage, falls noch vorhanden und vollständig
+        const latest = boards.get(j.boardId);
+        const b = latest && boardProblems(latest).length === 0 ? latest : j.board;
+        g.jeopardy = new JeopardyGame(b, players, j.gameSeq + 1);
+        return null;
+      }
+      case 'jExit':
+        g.jeopardy = null;
+        return null;
+      default:
+        return 'Unbekannter Befehl.';
+    }
+  }
 
   function runHostCommand(s: Session, cmd: HostCommand): string | null {
     const g = s.game;
