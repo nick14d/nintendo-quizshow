@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import type { AdminCategory, AdminCategoryInput, Category } from '../shared/types';
-import { setCustomCategories } from '../shared/categories/index';
+import { CATEGORIES, imageUrl, isBuiltinCategory, setCustomCategories } from '../shared/categories/index';
 import { THEME_IDS } from '../shared/themes';
 
 type Change = { path: string; content: Buffer | null };
@@ -196,26 +196,31 @@ export class CustomCategories {
         id: c.id,
         title: c.title,
         assetDir: `/custom-assets/${c.id}`,
-        source: 'Eigene Kategorie',
+        source: isBuiltinCategory(c.id) ? 'Eingebaute Kategorie, auf der Admin-Seite überarbeitet' : 'Eigene Kategorie',
         theme: c.theme,
         custom: true,
         fields: c.fields.map((f) => ({ id: f.id, name: f.name, alt: f.alt?.length ? f.alt : undefined })),
-        images: Object.fromEntries(c.fields.filter((f) => f.image).map((f) => [f.id, `/custom-assets/${c.id}/${f.image}`])),
+        images: Object.fromEntries(c.fields.filter((f) => f.image).map((f) => [f.id, imgUrl(c.id, f.image!)])),
       }));
     setCustomCategories(list);
     this.onChange();
   }
 
   list(): AdminCategory[] {
-    return [...this.cats.values()]
-      .sort((a, b) => b.updatedAt - a.updatedAt)
-      .map((c) => ({
-        id: c.id,
-        title: c.title,
-        theme: c.theme,
-        updatedAt: c.updatedAt,
-        fields: c.fields.map((f) => ({ id: f.id, name: f.name, alt: f.alt ?? [], image: f.image ? `/custom-assets/${c.id}/${f.image}` : null })),
-      }));
+    const toAdmin = (c: StoredCategory, builtin: boolean, modified: boolean): AdminCategory => ({
+      id: c.id,
+      title: c.title,
+      theme: c.theme,
+      updatedAt: c.updatedAt,
+      ...(builtin ? { builtin, modified } : {}),
+      fields: c.fields.map((f) => ({ id: f.id, name: f.name, alt: f.alt ?? [], image: f.image ? imgUrl(c.id, f.image) : null })),
+    });
+    const builtins = CATEGORIES.map((b) => {
+      const o = this.cats.get(b.id);
+      return o ? toAdmin(o, true, true) : toAdmin(fromBuiltin(b.id)!, true, false);
+    });
+    const own = [...this.cats.values()].filter((c) => !isBuiltinCategory(c.id)).sort((a, b) => b.updatedAt - a.updatedAt).map((c) => toAdmin(c, false, false));
+    return [...own, ...builtins];
   }
 
   image(catId: string, file: string): { buf: Buffer; mime: string } | null {
@@ -242,7 +247,7 @@ export class CustomCategories {
       if (!Array.isArray(input.fields) || input.fields.length === 0) throw new UserError('Die Kategorie braucht mindestens ein Feld.');
       if (input.fields.length > MAX_FIELDS) throw new UserError(`Höchstens ${MAX_FIELDS} Felder pro Kategorie.`);
 
-      const existing = input.id ? this.cats.get(input.id) : undefined;
+      const existing = input.id ? this.cats.get(input.id) ?? fromBuiltin(input.id) : undefined;
       if (input.id && !existing) throw new UserError('Diese Kategorie gibt es nicht mehr. Bitte die Seite neu laden.');
       const id = existing?.id ?? `${slug(title)}-${rid(4)}`;
       const oldFields = new Map((existing?.fields ?? []).map((f) => [f.id, f]));
@@ -268,15 +273,16 @@ export class CustomCategories {
           image = `${fid}-${rid(6)}.${decoded.ext}`;
           changes.push({ path: `custom/${id}/${image}`, content: decoded.buf });
         }
-        if (old?.image && old.image !== image) changes.push({ path: `custom/${id}/${old.image}`, content: null });
+        if (old?.image && old.image !== image && !old.image.startsWith('/')) changes.push({ path: `custom/${id}/${old.image}`, content: null });
         oldFields.delete(fid);
         fields.push({ id: fid, name, ...(alt.length ? { alt } : {}), ...(image ? { image } : {}) });
       }
-      for (const gone of oldFields.values()) if (gone.image) changes.push({ path: `custom/${id}/${gone.image}`, content: null });
+      for (const gone of oldFields.values()) if (gone.image && !gone.image.startsWith('/')) changes.push({ path: `custom/${id}/${gone.image}`, content: null });
 
       const stored: StoredCategory = { id, title, theme, fields, updatedAt: Date.now() };
       changes.push({ path: `custom/${id}/category.json`, content: Buffer.from(JSON.stringify(stored, null, 2) + '\n') });
       await this.store.commit(changes, `Kategorie „${title}“ ${existing ? 'aktualisiert' : 'angelegt'}`);
+      // Wird eine eingebaute Kategorie überarbeitet, liegt danach eine Kopie im Speicher, die das Original ersetzt
       this.apply(changes);
       this.cats.set(id, stored);
       this.publish();
@@ -288,7 +294,7 @@ export class CustomCategories {
     return this.serial(async () => {
       await this.ready;
       const cat = this.cats.get(id);
-      if (!cat) throw new UserError('Diese Kategorie gibt es nicht.');
+      if (!cat) throw new UserError(isBuiltinCategory(id) ? 'Diese Kategorie ist bereits im Originalzustand.' : 'Diese Kategorie gibt es nicht.');
       const changes: Change[] = [...this.files.keys()].filter((p) => p.startsWith(`custom/${id}/`)).map((p) => ({ path: p, content: null }));
       await this.store.commit(changes, `Kategorie „${cat.title}“ gelöscht`);
       this.apply(changes);
@@ -306,6 +312,24 @@ export class CustomCategories {
 }
 
 export class UserError extends Error {}
+
+/** Gespeichertes Bild: eigener Dateiname oder (bei eingebauten Kategorien) ein fester Pfad wie /assets/zelda/x.png. */
+function imgUrl(catId: string, image: string): string {
+  return image.startsWith('/') ? image : `/custom-assets/${catId}/${image}`;
+}
+
+/** Eingebaute Kategorie im Speicherformat (Bilder verweisen auf public/assets). */
+function fromBuiltin(id: string): StoredCategory | undefined {
+  const b = CATEGORIES.find((c) => c.id === id);
+  if (!b) return undefined;
+  return {
+    id: b.id,
+    title: b.title,
+    theme: b.theme ?? b.id,
+    updatedAt: 0,
+    fields: b.fields.map((f) => ({ id: f.id, name: f.name, ...(f.alt?.length ? { alt: f.alt } : {}), image: imageUrl(b, f.id) })),
+  };
+}
 
 function slug(title: string): string {
   const s = title

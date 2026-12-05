@@ -24,6 +24,8 @@ interface Row {
 
 interface Draft {
   id?: string;
+  builtin?: boolean;
+  modified?: boolean;
   title: string;
   theme: string;
   rows: Row[];
@@ -188,13 +190,13 @@ export function AdminPage() {
   };
 
   const remove = async (c: AdminCategory) => {
-    if (!window.confirm(`„${c.title}“ wirklich löschen?`)) return;
+    if (!window.confirm(c.builtin ? `„${c.title}“ auf den Originalzustand zurücksetzen? Deine Änderungen gehen verloren.` : `„${c.title}“ wirklich löschen?`)) return;
     setBusy(true);
     try {
       await adminApi(key, `/categories/${encodeURIComponent(c.id)}`, { method: 'DELETE' });
       setDraft(null);
       setDirty(false);
-      setMsg({ kind: 'ok', text: `„${c.title}“ wurde gelöscht.` });
+      setMsg({ kind: 'ok', text: c.builtin ? `„${c.title}“ ist wieder im Originalzustand.` : `„${c.title}“ wurde gelöscht.` });
       load();
     } catch (e) {
       setMsg({ kind: 'error', text: (e as Error).message });
@@ -250,13 +252,15 @@ export function AdminPage() {
             + Neue Kategorie
           </button>
           {cats === null && <p className="muted">Lädt …</p>}
-          {cats?.length === 0 && <p className="muted">Noch keine eigenen Kategorien.</p>}
-          {cats?.map((c) => (
-            <button key={c.id} className={`admin-cat ${draft?.id === c.id ? 'active' : ''}`} onClick={() => edit(toDraft(c))} data-testid={`admin-cat-${c.title}`}>
-              <span>{c.title}</span>
-              <span className="muted small">{c.fields.length} Felder</span>
-            </button>
-          ))}
+          {cats && (
+            <>
+              <h4 className="admin-list-head">Eigene</h4>
+              {cats.filter((c) => !c.builtin).length === 0 && <p className="muted small">Noch keine eigenen Kategorien.</p>}
+              {cats.filter((c) => !c.builtin).map((c) => <CatButton key={c.id} c={c} active={draft?.id === c.id} onClick={() => edit(toDraft(c))} />)}
+              <h4 className="admin-list-head">Eingebaut</h4>
+              {cats.filter((c) => c.builtin).map((c) => <CatButton key={c.id} c={c} active={draft?.id === c.id} onClick={() => edit(toDraft(c))} />)}
+            </>
+          )}
         </aside>
 
         <main className="panel admin-editor">
@@ -328,9 +332,14 @@ export function AdminPage() {
                 </button>
                 {dirty && <span className="muted small">Ungespeicherte Änderungen</span>}
                 <span className="admin-spacer" />
-                {draft.id && (
+                {draft.id && !draft.builtin && (
                   <button className="btn btn-danger" onClick={() => remove(cats!.find((c) => c.id === draft.id)!)} disabled={busy}>
                     Kategorie löschen
+                  </button>
+                )}
+                {draft.builtin && draft.modified && (
+                  <button className="btn btn-danger" onClick={() => remove(cats!.find((c) => c.id === draft.id)!)} disabled={busy} data-testid="admin-reset">
+                    Auf Original zurücksetzen
                   </button>
                 )}
               </div>
@@ -388,9 +397,22 @@ function FieldRow({ index, row, onChange, onImage, onRemove, onMove }: {
   );
 }
 
+function CatButton({ c, active, onClick }: { c: AdminCategory; active: boolean; onClick: () => void }) {
+  return (
+    <button className={`admin-cat ${active ? 'active' : ''}`} onClick={onClick} data-testid={`admin-cat-${c.title}`}>
+      <span>{c.title}</span>
+      <span className="muted small">
+        {c.fields.length} Felder{c.modified ? ' · geändert' : ''}
+      </span>
+    </button>
+  );
+}
+
 function toDraft(c: AdminCategory): Draft {
   return {
     id: c.id,
+    builtin: c.builtin,
+    modified: c.modified,
     title: c.title,
     theme: c.theme,
     rows: c.fields.map((f) => newRow({ id: f.id, name: f.name, alt: f.alt.join(', '), preview: f.image, image: f.image ? 'keep' : null })),

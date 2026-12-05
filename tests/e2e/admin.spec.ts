@@ -76,3 +76,17 @@ test('Eigene Kategorie anlegen und im Spiel nutzen', async ({ browser, page }) =
   await host.getByTestId('answer-search').press('Enter');
   await expect(stream.locator('.field-tile.is-used', { hasText: 'Glumanda' })).toBeVisible();
 });
+
+test('Eingebaute Kategorie bearbeiten und zurücksetzen', async ({ page }) => {
+  await page.goto('/admin#key=e2e-admin-schluessel');
+  const cat = page.getByTestId('admin-cat-Nintendo-Konsolen');
+  await cat.click();
+  await expect(page.getByTestId('admin-row-0').locator('img')).toHaveAttribute('src', /^\/assets\/consoles\//);
+  await page.getByTestId('admin-title').fill('Konsolen (bearbeitet)');
+  await page.getByTestId('admin-save').click();
+  await expect(page.getByTestId('admin-cat-Konsolen (bearbeitet)')).toContainText('geändert');
+  page.once('dialog', (d) => d.accept());
+  await page.getByTestId('admin-reset').click();
+  await expect(page.getByTestId('admin-msg')).toContainText('Originalzustand');
+  await expect(page.getByTestId('admin-cat-Nintendo-Konsolen')).not.toContainText('geändert');
+});

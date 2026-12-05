@@ -4,6 +4,7 @@
  */
 import { PLAYER_COLORS } from '../shared/colors';
 import type {
+  Category,
   CountdownState,
   FinalRow,
   HistoryEntry,
@@ -55,6 +56,8 @@ export interface Player {
 interface RoundState {
   gameIndex: number;
   categoryId: string;
+  /** Stand der Kategorie bei Rundenstart (spätere Änderungen auf der Admin-Seite wirken erst ab der nächsten Runde). */
+  cat: Category;
   /** Zufällige Anzeigereihenfolge der Felder in der Streamview (pro Spiel neu gemischt). */
   order: string[];
   used: Map<string, { playerId: string; at: number }>;
@@ -329,7 +332,8 @@ export class Game {
       p.eliminatedSeq = null;
       p.correctThisRound = 0;
     }
-    const ids = getCategory(categoryId)!.fields.map((f) => f.id);
+    const cat = getCategory(categoryId)!;
+    const ids = cat.fields.map((f) => f.id);
     for (let i = ids.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [ids[i], ids[j]] = [ids[j], ids[i]];
@@ -340,6 +344,7 @@ export class Game {
     this.round = {
       gameIndex,
       categoryId,
+      cat,
       order: ids,
       used: new Map(),
       turnPlayerId: this.players[0]?.id ?? null,
@@ -376,7 +381,7 @@ export class Game {
 
   private finishRound(reason: RoundResult['reason']) {
     const round = this.round!;
-    const cat = getCategory(round.categoryId)!;
+    const cat = round.cat;
     this.stopCountdownInternal();
     const active = this.players.filter((p) => p.eliminatedSeq !== -1);
     // Rangfolge: Herzen > später ausgeschieden > Punkte dieser Runde (richtige Antworten)
@@ -492,7 +497,7 @@ export class Game {
     const err = this.requireActiveTurn();
     if (err) return err;
     const round = this.round!;
-    const cat = getCategory(round.categoryId)!;
+    const cat = round.cat;
     const field = cat.fields.find((f) => f.id === fieldId);
     if (!field) return 'Unbekanntes Feld.';
     if (round.used.has(fieldId)) return `„${field.name}“ wurde bereits genannt.`;
@@ -813,7 +818,7 @@ export class Game {
     }));
     let round: PublicState['round'] = null;
     if (this.round && (this.phase === 'round' || this.phase === 'roundResult')) {
-      const cat = getCategory(this.round.categoryId)!;
+      const cat = this.round.cat;
       round = {
         gameIndex: this.round.gameIndex,
         categoryId: cat.id,
@@ -859,7 +864,7 @@ export class Game {
   hostState(streamKey: string): HostState {
     let roundFields: HostField[] | null = null;
     if (this.round) {
-      const cat = getCategory(this.round.categoryId)!;
+      const cat = this.round.cat;
       roundFields = cat.fields.map((f) => {
         const u = this.round!.used.get(f.id);
         return { ...f, usedBy: u?.playerId, usedAt: u?.at };

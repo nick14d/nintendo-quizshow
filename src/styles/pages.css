@@ -109,3 +109,5 @@
   .admin-row { grid-template-columns: 1fr 64px; }
   .admin-row-no { grid-column: 1 / -1; }
 }
+.admin-list-head { margin: 8px 2px 0; font-size: 12px; font-weight: 850; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.admin-list { max-height: calc(100vh - 40px); overflow-y: auto; }

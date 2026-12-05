@@ -56,6 +56,36 @@ describe('eigene Kategorien', () => {
     expect(fs.existsSync(path.join(dir, 'custom', saved.id))).toBe(false);
   });
 
+  it('eingebaute Kategorien lassen sich bearbeiten und zurücksetzen', async () => {
+    const store = createCustomCategories();
+    await store.ready;
+    const builtins = store.list().filter((c) => c.builtin);
+    expect(builtins.map((c) => c.id)).toContain('zelda');
+    // Jede eingebaute Kategorie lässt sich unverändert speichern (keine doppelten Namen o. Ä.)
+    for (const b of builtins) {
+      const saved = await store.save({ id: b.id, title: b.title, theme: b.theme, fields: b.fields.map((f) => ({ id: f.id, name: f.name, alt: f.alt, image: f.image ? 'keep' : null })) });
+      expect(saved).toMatchObject({ id: b.id, builtin: true, modified: true });
+      expect(saved.fields.map((f) => f.image)).toEqual(b.fields.map((f) => f.image));
+      await store.remove(b.id);
+    }
+    const z = store.list().find((c) => c.id === 'zelda')!;
+    expect(z.fields[0].image).toBe('/assets/zelda/loz.png');
+    await store.save({ id: 'zelda', title: 'Zelda (eigene Fassung)', theme: 'zelda', fields: [
+      { id: 'loz', name: 'The Legend of Zelda', image: 'keep' },
+      { name: 'Neues Spiel', image: PNG },
+    ] });
+    expect(categorySummaries().filter((c) => c.id === 'zelda')).toEqual([{ id: 'zelda', title: 'Zelda (eigene Fassung)', count: 2 }]);
+    expect(imageUrl(getCategory('zelda')!, 'loz')).toBe('/assets/zelda/loz.png');
+    // Neustart behält die Änderung
+    const reloaded = createCustomCategories();
+    await reloaded.ready;
+    expect(getCategory('zelda')!.fields).toHaveLength(2);
+    await reloaded.remove('zelda');
+    expect(getCategory('zelda')!.fields.length).toBeGreaterThan(40);
+    expect(reloaded.list().find((c) => c.id === 'zelda')!.modified).toBe(false);
+    await expect(reloaded.remove('zelda')).rejects.toThrow(/Originalzustand/);
+  });
+
   it('lehnt ungültige Eingaben ab', async () => {
     const store = createCustomCategories();
     await expect(store.save({ title: '', theme: 'default', fields: [{ name: 'x', image: null }] })).rejects.toThrow(/Kategorienamen/);
@@ -137,7 +167,7 @@ describe('eigene Kategorien im GitHub-Branch', () => {
       await reloaded.remove(cat.id);
       const empty = createCustomCategories();
       await empty.ready;
-      expect(empty.list()).toHaveLength(0);
+      expect(empty.list().filter((c) => !c.builtin)).toHaveLength(0);
     } finally {
       for (const k of ['GITHUB_TOKEN', 'GITHUB_REPO', 'CUSTOM_BRANCH', 'GITHUB_API_URL']) delete process.env[k];
       gh.server.close();

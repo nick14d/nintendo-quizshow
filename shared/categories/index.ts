@@ -24,21 +24,26 @@ export function setCustomCategories(list: Category[]) {
   customMap = Object.fromEntries(list.map((c) => [c.id, c]));
 }
 
+/** Eingebaute Kategorien (ggf. auf der Admin-Seite überarbeitet), danach eigene. */
 export function allCategories(): Category[] {
-  return [...CATEGORIES, ...custom];
+  return [...CATEGORIES.map((c) => customMap[c.id] ?? c), ...custom.filter((c) => !BUILTIN_MAP[c.id])];
+}
+
+export function isBuiltinCategory(id: string): boolean {
+  return !!BUILTIN_MAP[id];
 }
 
 /** Kategorie, die neu eingeplant werden darf. */
 export function isSelectableCategory(id: string): boolean {
-  return !!(BUILTIN_MAP[id] ?? customMap[id]);
+  return !!(customMap[id] ?? BUILTIN_MAP[id]);
 }
 
 export function getCategory(id: string): Category | undefined {
-  return BUILTIN_MAP[id] ?? customMap[id] ?? retired[id];
+  return customMap[id] ?? BUILTIN_MAP[id] ?? retired[id];
 }
 
 export function categorySummaries(): CategorySummary[] {
-  return allCategories().map((c) => ({ id: c.id, title: c.title, count: c.fields.length, ...(c.custom ? { custom: true } : {}) }));
+  return allCategories().map((c) => ({ id: c.id, title: c.title, count: c.fields.length, ...(c.custom && !BUILTIN_MAP[c.id] ? { custom: true } : {}) }));
 }
 
 export function imageUrl(cat: Category, fieldId: string): string | undefined {

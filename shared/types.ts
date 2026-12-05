@@ -41,6 +41,10 @@ export interface AdminCategory {
   theme: string;
   fields: { id: string; name: string; alt: string[]; image: string | null }[];
   updatedAt: number;
+  /** Fest eingebaute Kategorie. */
+  builtin?: boolean;
+  /** Eingebaute Kategorie wurde auf der Admin-Seite geändert (kann zurückgesetzt werden). */
+  modified?: boolean;
 }
 
 /** Feld beim Speichern: image = neue Bild-Daten-URL, 'keep' = bisheriges Bild behalten, null = kein Bild. */
