@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { HostState } from '../../shared/types';
 import { J_LIMITS, J_PRESETS, boardProblems, questionMissing, type JBoard, type JDesign, type JQuestion } from '../../shared/jeopardy';
 import { ApiError, jApi, mediaKind, mediaUrl } from './api';
@@ -56,13 +56,15 @@ export function JeopardyEditor({ hs, boardId, adminKey, setAdminKey, onClose }: 
   }, [adminKey, boardId]);
 
   // Größe des Arbeitsbereichs für Brett und Vorschau
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = boxRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setBox({ w: el.clientWidth, h: el.clientHeight }));
+    const measure = () => setBox((b) => (b.w === el.clientWidth && b.h === el.clientHeight ? b : { w: el.clientWidth, h: el.clientHeight }));
+    measure();
+    const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [draft === null]);
+  }, [draft === null, view]);
 
   useEffect(() => {
     if (!dirty) return;

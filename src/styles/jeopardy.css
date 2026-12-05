@@ -251,8 +251,8 @@
 .jed-confirm { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--radius-sm); background: #2a2412; border: 1px solid #5c4a17; font-weight: 750; }
 .jed-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: 16px; }
 .jed-main { min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 14px; }
-.jed-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.jed-canvas { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.jed-toolbar { flex: none; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.jed-canvas { flex: 1 1 0; min-height: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; }
 .jed-preview { position: relative; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px var(--line-strong); }
 .jed-tile-meta { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 6px 8px 10px; pointer-events: none; text-align: left; }
 .jed-tile-q { position: absolute; left: 8px; right: 8px; bottom: 9px; font-size: 11px; font-weight: 750; line-height: 1.15; color: color-mix(in srgb, var(--jb-text) 62%, transparent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -261,7 +261,7 @@
 .jed-dot.ok { background: var(--green); }
 .jed-dot.bad { background: #ff6b63; box-shadow: 0 0 0 3px rgba(255,107,99,.22); }
 .jed-head-dot { position: absolute; top: 8px; right: 8px; }
-.jed-values { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.jed-values { flex: none; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .jed-value-input { width: 92px; height: 36px; font-weight: 850; }
 .jed-values-sets { margin-left: auto; display: flex; gap: 4px; }
 .jed-side { min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
