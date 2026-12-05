@@ -109,14 +109,14 @@ if (typeof window !== 'undefined') {
   });
 }
 
-type SfxName = 'correct' | 'wrong' | 'eliminated' | 'tick' | 'roundStart' | 'roundEnd';
+type SfxName = 'correct' | 'eliminated' | 'tick' | 'roundStart' | 'roundEnd';
 const buffers = new Map<SfxName, AudioBuffer>();
 let loading: Promise<void> | null = null;
 
 /** Lädt die Sounddateien (CC0, siehe docs/SOUNDS.md) einmalig. */
 function preload(a: AudioContext) {
   loading ??= Promise.all(
-    (['correct', 'wrong', 'eliminated', 'tick', 'roundStart', 'roundEnd'] as SfxName[]).map(async (n) => {
+    (['correct', 'eliminated', 'tick', 'roundStart', 'roundEnd'] as SfxName[]).map(async (n) => {
       try {
         const res = await fetch(`/sounds/${n}.mp3`);
         buffers.set(n, await a.decodeAudioData(await res.arrayBuffer()));
@@ -140,9 +140,36 @@ function play(name: SfxName) {
   src.start();
 }
 
+/** Falsch-Sound: gedämpfter, tiefer Zwei-Ton abwärts (selbst erzeugt, auf Nicks Wunsch beibehalten). */
+function synthWrong() {
+  if (!soundEnabled() || soundVolume() === 0) return;
+  const a = audio();
+  if (!a || !master || a.state !== 'running') return;
+  const now = a.currentTime + 0.01;
+  const notes = [
+    { f: 329.63, t: 0, d: 0.16, to: 0 },
+    { f: 246.94, t: 0.13, d: 0.3, to: 246.94 * 0.97 },
+  ];
+  for (const n of notes) {
+    const o = a.createOscillator();
+    const g = a.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(n.f, now + n.t);
+    if (n.to) o.frequency.exponentialRampToValueAtTime(n.to, now + n.t + n.d);
+    // gleiche Lautheit wie früher (damals Master 0.16 bei Standardlautstärke)
+    const v = 0.75 * 0.33;
+    g.gain.setValueAtTime(0.0001, now + n.t);
+    g.gain.exponentialRampToValueAtTime(v, now + n.t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + n.t + n.d);
+    o.connect(g).connect(master);
+    o.start(now + n.t);
+    o.stop(now + n.t + n.d + 0.05);
+  }
+}
+
 export const sfx = {
   correct: () => play('correct'),
-  wrong: () => play('wrong'),
+  wrong: () => synthWrong(),
   eliminated: () => play('eliminated'),
   tick: () => play('tick'),
   roundStart: () => play('roundStart'),

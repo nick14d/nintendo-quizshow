@@ -8,8 +8,9 @@ auf Spitzenpegel normalisiert und als MP3 (96 kbit/s, mono) in `public/sounds/` 
 | Datei | Original | Wann |
 |---|---|---|
 | correct.mp3 | confirmation_002 | richtige Antwort |
-| wrong.mp3 | minimize_008 | falsche Antwort / Zeit abgelaufen |
 | eliminated.mp3 | minimize_006 | Spieler scheidet aus |
 | tick.mp3 | tick_001 | Countdown, letzte 3 Sekunden |
 | roundStart.mp3 | maximize_006 | Rundenstart |
 | roundEnd.mp3 | confirmation_004 | Rundenende / Endstand |
+
+Der Falsch-Sound wird im Browser erzeugt (`synthWrong` in `src/lib/sound.ts`), keine Datei.
