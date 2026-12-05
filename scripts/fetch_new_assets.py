@@ -51,9 +51,7 @@ ZELDA = {
     "a-link-between-worlds": "The Legend of Zelda: A Link Between Worlds",
     "tri-force-heroes": "The Legend of Zelda: Tri Force Heroes",
     "breath-of-the-wild": "The Legend of Zelda: Breath of the Wild",
-    "botw-switch-2": "The Legend of Zelda: Breath of the Wild",
     "tears-of-the-kingdom": "The Legend of Zelda: Tears of the Kingdom",
-    "totk-switch-2": "The Legend of Zelda: Tears of the Kingdom",
     "echoes-of-wisdom": "The Legend of Zelda: Echoes of Wisdom",
     "hyrule-warriors": "Hyrule Warriors",
     "hyrule-warriors-legends": "Hyrule Warriors",
@@ -84,8 +82,6 @@ ZELDA_LOGO_QUERY = {
     "wind-waker-hd": "The Wind Waker HD logo",
     "twilight-princess-hd": "Twilight Princess HD logo",
     "skyward-sword-hd": "Skyward Sword HD logo",
-    "botw-switch-2": "Breath of the Wild Nintendo Switch 2 Edition logo",
-    "totk-switch-2": "Tears of the Kingdom Nintendo Switch 2 Edition logo",
     "hyrule-warriors-legends": "Hyrule Warriors Legends logo",
     "hyrule-warriors-de": "Hyrule Warriors Definitive Edition logo",
 }

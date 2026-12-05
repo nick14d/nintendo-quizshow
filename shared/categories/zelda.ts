@@ -2,7 +2,7 @@ import type { Category } from '../types';
 import { fields } from './util';
 
 // Alle Spiele mit „Zelda“ im Titel (Hauptreihe, Ableger, CD-i, Satellaview) plus die Hyrule-Warriors-Reihe
-// und Cadence of Hyrule. Remakes, HD-Fassungen und Neuauflagen sind eigene Felder (Nicks Wunsch).
+// und Cadence of Hyrule. Remakes, HD-Fassungen und Neuauflagen sind eigene Felder (Nicks Wunsch); Switch-2-Editionen zählen zum Original.
 // Angezeigt wird das Spiellogo.
 export const zelda: Category = {
   id: 'zelda',
@@ -37,10 +37,8 @@ export const zelda: Category = {
     ['skyward-sword-hd', 'Skyward Sword HD'],
     ['a-link-between-worlds', 'A Link Between Worlds', 'ALBW'],
     ['tri-force-heroes', 'Tri Force Heroes', 'Triforce Heroes'],
-    ['breath-of-the-wild', 'Breath of the Wild', 'BotW'],
-    ['botw-switch-2', 'Breath of the Wild – Switch 2 Edition', 'BotW Switch 2 Edition'],
-    ['tears-of-the-kingdom', 'Tears of the Kingdom', 'TotK'],
-    ['totk-switch-2', 'Tears of the Kingdom – Switch 2 Edition', 'TotK Switch 2 Edition'],
+    ['breath-of-the-wild', 'Breath of the Wild', 'BotW', 'Breath of the Wild – Switch 2 Edition'],
+    ['tears-of-the-kingdom', 'Tears of the Kingdom', 'TotK', 'Tears of the Kingdom – Switch 2 Edition'],
     ['echoes-of-wisdom', 'Echoes of Wisdom'],
     ['hyrule-warriors', 'Hyrule Warriors'],
     ['hyrule-warriors-legends', 'Hyrule Warriors Legends'],
