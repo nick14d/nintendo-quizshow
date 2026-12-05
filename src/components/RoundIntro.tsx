@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { INTRO, type IntroPlan } from './roundIntro';
+import { INTRO, type IntroPlan } from './roundIntroPlan';
 
 /** Overlay für das Rundenintro. `at` = bereits vergangene Intro-Zeit beim Einblenden (ms). */
 export function RoundIntro({ plan, at, gameNo, total, categoryTitle }: { plan: IntroPlan; at: number; gameNo: number; total: number; categoryTitle: string }) {
