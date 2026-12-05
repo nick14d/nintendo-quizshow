@@ -1,5 +1,5 @@
 // Gemeinsame Typen für Server und Client.
-import type { JHostState, JPublicState } from './jeopardy';
+import type { JHostState, JPublicState, JeopardyCommand } from './jeopardy';
 
 export type Phase = 'lobby' | 'round' | 'roundResult' | 'final';
 
@@ -268,7 +268,8 @@ export type HostCommand =
   | { type: 'kickPlayer'; playerId: string }
   | { type: 'resetSession' }
   | { type: 'showFinal' }
-  | { type: 'spotlight'; target: string | null };
+  | { type: 'spotlight'; target: string | null }
+  | JeopardyCommand;
 
 export interface CommandResult {
   ok: boolean;

@@ -20,7 +20,7 @@ interface Current {
   judged: boolean;
   openedAt: number;
   /** Abspielstand von Ton/Video (vom Host gesteuert, alle Ansichten folgen). */
-  media: { playing: boolean; seq: number; at: number };
+  media: { playing: boolean; seq: number; at: number; restart: boolean };
   /** Host zeigt vorübergehend das Brett statt der Frage. */
   peek: boolean;
 }
@@ -136,7 +136,7 @@ export class JeopardyGame {
     if (this.s.played[ci as number][ri as number]) return 'Diese Frage wurde schon gespielt.';
     this.pushUndo();
     this.s.phase = 'question';
-    this.s.current = { ci: ci as number, ri: ri as number, revealed: false, resolved: false, judged: false, openedAt: this.now(), media: { playing: false, seq: 0, at: 0 }, peek: false };
+    this.s.current = { ci: ci as number, ri: ri as number, revealed: false, resolved: false, judged: false, openedAt: this.now(), media: { playing: false, seq: 0, at: 0, restart: false }, peek: false };
     this.resetBuzz();
     this.s.lockedOut = [];
     this.s.lastJudgement = null;
@@ -285,9 +285,9 @@ export class JeopardyGame {
     if (typeof cur === 'string') return cur;
     const q = this.q(cur.ci, cur.ri)!;
     if (!q.audio && !q.video) return 'Diese Frage hat keinen Ton und kein Video.';
-    if (action === 'play') cur.media = { playing: true, seq: cur.media.seq + 1, at: this.now() };
-    else if (action === 'restart') cur.media = { playing: true, seq: cur.media.seq + 1, at: this.now() };
-    else if (action === 'pause') cur.media = { playing: false, seq: cur.media.seq + 1, at: this.now() };
+    if (action === 'play') cur.media = { playing: true, seq: cur.media.seq + 1, at: this.now(), restart: cur.media.seq === 0 };
+    else if (action === 'restart') cur.media = { playing: true, seq: cur.media.seq + 1, at: this.now(), restart: true };
+    else if (action === 'pause') cur.media = { playing: false, seq: cur.media.seq + 1, at: this.now(), restart: false };
     else return 'Ungültige Aktion.';
     return null;
   }

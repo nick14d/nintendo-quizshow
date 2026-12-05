@@ -7,6 +7,7 @@ import './styles/base.css';
 import './styles/stage.css';
 import './styles/pages.css';
 import './styles/host.css';
+import './styles/jeopardy.css';
 import { ToastProvider } from './components/Toasts';
 import { HomePage } from './pages/HomePage';
 import { JoinPage } from './pages/JoinPage';
@@ -25,7 +26,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           <Route path="/join/:code" element={<JoinPage />} />
           <Route path="/play/:code" element={<PlayPage />} />
           <Route path="/stream/:code" element={<StreamPage />} />
-          <Route path="/host/:code" element={<HostPage />} />
+          <Route path="/host/:code/*" element={<HostPage />} />
           <Route path="/admin" element={<AdminPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

@@ -1,0 +1,287 @@
+import { useEffect, useRef, useState } from 'react';
+import type { HostState } from '../../shared/types';
+import type { JeopardyCommand } from '../../shared/jeopardy';
+import { colorFor } from '../../shared/colors';
+import { BoardView } from './BoardView';
+import { mediaUrl, mediaKind } from './api';
+
+interface Props {
+  hs: HostState;
+  send: (cmd: JeopardyCommand) => Promise<boolean>;
+  onBoards: () => void;
+  onExit: () => void;
+  streamUrl: string;
+}
+
+type Confirm = 'reset' | 'end' | 'exit' | 'restart' | null;
+
+/** Host-Pult während eines Jeopardy-Spiels. Zeigt Lösungen – nur im Host-Panel. */
+export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl }: Props) {
+  const st = hs.publicState;
+  const j = st.jeopardy!;
+  const jh = hs.jeopardy!;
+  const [confirm, setConfirm] = useState<Confirm>(null);
+  const boardBox = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState({ w: 900, h: 520 });
+  const q = j.question;
+  const fullQ = q ? jh.board.categories[q.categoryIndex]?.questions[q.rowIndex] : undefined;
+  const answering = st.players.find((p) => p.id === j.answeringId);
+  const nameOf = (id: string | null | undefined) => st.players.find((p) => p.id === id)?.name ?? '';
+  const fire = (cmd: JeopardyCommand) => void send(cmd);
+  const allPlayed = j.playedCount === j.totalCount;
+
+  useEffect(() => {
+    const el = boardBox.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setBox({ w: el.clientWidth, h: el.clientHeight }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [j.phase]);
+
+  // Tastenkürzel (nicht beim Tippen in Eingabefeldern)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT') || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      const k = e.key.toLowerCase();
+      if (k === 'p' && j.phase !== 'final') fire({ type: 'jPause', paused: !j.paused });
+      if (j.phase !== 'question' || !q) return;
+      if (k === 'b' && !q.resolved) fire({ type: 'jBuzzer', open: j.buzzer !== 'open' });
+      if (k === 'r' && j.answeringId && !q.resolved) fire({ type: 'jJudge', correct: true });
+      if (k === 'f' && j.answeringId && !q.resolved) fire({ type: 'jJudge', correct: false });
+      if (k === 'a' && !q.revealed) fire({ type: 'jReveal' });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  const confirmBox = (text: string, ok: string, run: () => void, testId: string) => (
+    <div className="confirm">
+      <span className="small">{text}</span>
+      <div className="confirm-actions">
+        <button className="btn btn-danger btn-sm" onClick={() => { run(); setConfirm(null); }} data-testid={testId}>{ok}</button>
+        <button className="btn btn-ghost btn-sm" onClick={() => setConfirm(null)}>Abbrechen</button>
+      </div>
+    </div>
+  );
+
+  const step = q?.value ?? 100;
+
+  return (
+    <div className="host-body jcontrol" data-testid="jeopardy-control">
+      {/* ---------- Teilnehmer und Punkte ---------- */}
+      <section className="host-col panel">
+        <div className="col-head">
+          <h2>Punkte</h2>
+          <span className="muted small">± {step}</span>
+        </div>
+        <div className="jplayers">
+          {st.players.length === 0 && <p className="muted">Keine Teilnehmer.</p>}
+          {[...st.players].map((p) => {
+            const score = j.scores[p.id] ?? 0;
+            const locked = j.lockedOut.includes(p.id);
+            return (
+              <div key={p.id} className={`jplayer ${j.answeringId === p.id ? 'is-answering' : ''} ${locked ? 'is-locked' : ''}`} data-testid={`jplayer-${p.name}`}>
+                <span className="jplayer-name">
+                  <span className="pm-dot" style={{ background: colorFor(p.color).hex }} />
+                  {p.name}
+                  {!p.connected && <span className="pm-tag out">getrennt</span>}
+                  {j.answeringId === p.id && <span className="pm-tag turn">antwortet</span>}
+                  {locked && <span className="pm-tag">gesperrt</span>}
+                </span>
+                <div className="jplayer-actions">
+                  <ScoreEdit score={score} onSet={(v) => fire({ type: 'jSetScore', playerId: p.id, score: v })} testId={`jscore-${p.name}`} />
+                  <span className="jplayer-spacer" />
+                  <button className="btn btn-sm btn-icon" onClick={() => fire({ type: 'jAdjust', playerId: p.id, delta: -step })} aria-label={`${p.name} minus ${step}`} data-testid={`jminus-${p.name}`}>−</button>
+                  <button className="btn btn-sm btn-icon" onClick={() => fire({ type: 'jAdjust', playerId: p.id, delta: step })} aria-label={`${p.name} plus ${step}`} data-testid={`jplus-${p.name}`}>+</button>
+                  {j.phase === 'question' && q && !q.resolved && j.answeringId !== p.id && (
+                    <button className="btn btn-sm" onClick={() => fire({ type: 'jGrant', playerId: p.id })} data-testid={`jgrant-${p.name}`}>Antwortrecht</button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* ---------- Brett / Frage / Endstand ---------- */}
+      <section className="host-col host-center">
+        {j.phase === 'board' && (
+          <div className="panel jc-board">
+            <div className="col-head">
+              <h2>{j.boardTitle}</h2>
+              <span className="muted">{j.playedCount} von {j.totalCount} gespielt · Feld anklicken zum Öffnen</span>
+            </div>
+            {allPlayed && <div className="jc-allplayed">Alle Fragen gespielt. Du kannst das Spiel jetzt beenden.</div>}
+            <div className="jc-board-box" ref={boardBox}>
+              <BoardView
+                categories={j.categories}
+                rows={j.rows}
+                design={j.design}
+                width={box.w}
+                height={box.h}
+                onTile={(ci, ri) => fire({ type: 'jOpen', categoryIndex: ci, rowIndex: ri })}
+                compact
+                testId="jc-board"
+                tileExtra={(ci, ri) => {
+                  const t = j.categories[ci].tiles[ri];
+                  const fq = jh.board.categories[ci]?.questions[ri];
+                  if (t?.played) return <span className="jc-tile-played">{t.wonBy ? nameOf(t.wonBy) : 'gespielt'}</span>;
+                  return fq ? <span className="jc-tile-q">{fq.answer}</span> : null;
+                }}
+              />
+            </div>
+          </div>
+        )}
+
+        {j.phase === 'question' && q && fullQ && (
+          <div className="panel jc-question" data-testid="jc-question">
+            <div className="jc-q-head">
+              <span className="jc-q-cat">{q.categoryTitle}</span>
+              <span className="jc-q-value display">{q.value}</span>
+              {q.peek && <span className="pm-tag turn">Stream zeigt gerade das Brett</span>}
+            </div>
+            <p className="jc-q-text">{fullQ.question}</p>
+            {(fullQ.image || fullQ.audio || fullQ.video) && (
+              <div className="jc-q-media">
+                {fullQ.image && <img src={mediaUrl(fullQ.image)!} alt="" />}
+                {(fullQ.audio || fullQ.video) && (
+                  <div className="jc-media-ctrl">
+                    <span className="small muted">{fullQ.video ? 'Video' : 'Ton'} für alle {q.media.playing ? 'läuft' : 'gestoppt'}</span>
+                    <button className="btn btn-sm" onClick={() => fire({ type: 'jMedia', action: q.media.playing ? 'pause' : 'play' })} data-testid="jc-media-toggle">{q.media.playing ? 'Pause' : 'Abspielen'}</button>
+                    <button className="btn btn-sm btn-ghost" onClick={() => fire({ type: 'jMedia', action: 'restart' })}>Von vorn</button>
+                    {mediaKind(fullQ.video) === 'video' && <span className="muted small">Ton im Stream nach Lautstärke-Regler</span>}
+                  </div>
+                )}
+              </div>
+            )}
+            <div className="jc-solution" data-testid="jc-solution">
+              <span className="jc-sol-label">Lösung {q.revealed ? '· im Stream sichtbar' : '· nur für dich'}</span>
+              <span className="jc-sol-answer display">{fullQ.answer}</span>
+              {fullQ.alt.length > 0 && <span className="jc-sol-alt">Auch richtig: {fullQ.alt.join(', ')}</span>}
+              {fullQ.hint && <span className="jc-sol-extra">Hinweis (im Stream): {fullQ.hint}</span>}
+              {fullQ.explanation && <span className="jc-sol-extra">Erklärung: {fullQ.explanation}</span>}
+            </div>
+
+            <div className={`jc-turn ${answering ? 'is-on' : ''}`}>
+              {q.resolved ? (
+                <span className="jc-turn-text">Frage aufgelöst{j.lastJudgement?.correct ? ` · ${nameOf(j.lastJudgement.playerId)} +${j.lastJudgement.delta}` : ''}</span>
+              ) : answering ? (
+                <>
+                  <span className="jc-turn-text" data-testid="jc-answering">
+                    <b>{answering.name}</b> {j.answeringBy === 'buzzer' ? 'hat zuerst gebuzzert' : 'hat das Antwortrecht'}
+                  </span>
+                  <div className="jc-judge">
+                    <button className="btn btn-success btn-lg" onClick={() => fire({ type: 'jJudge', correct: true })} data-testid="jc-correct">Richtig +{q.value} <kbd>R</kbd></button>
+                    <button className="btn btn-primary btn-lg" onClick={() => fire({ type: 'jJudge', correct: false })} data-testid="jc-wrong">Falsch −{q.value} <kbd>F</kbd></button>
+                    <button className="btn btn-ghost btn-sm" onClick={() => fire({ type: 'jGrant', playerId: null })}>Antwortrecht entziehen</button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <span className="jc-turn-text">
+                    {j.buzzer === 'open' ? 'Buzzer ist frei. Warte auf den ersten Buzzer …' : j.lockedOut.length ? `Falsch: ${j.lockedOut.map(nameOf).join(', ')}. Buzzer erneut freigeben oder Antwort aufdecken.` : 'Lies die Frage vor und gib dann den Buzzer frei.'}
+                  </span>
+                  <button className={`btn btn-lg ${j.buzzer === 'open' ? '' : 'btn-success'}`} onClick={() => fire({ type: 'jBuzzer', open: j.buzzer !== 'open' })} disabled={j.paused} data-testid="jc-buzzer">
+                    {j.buzzer === 'open' ? 'Buzzer sperren' : j.lockedOut.length ? 'Buzzer wieder freigeben' : 'Buzzer freigeben'} <kbd>B</kbd>
+                  </button>
+                </>
+              )}
+            </div>
+
+            <div className="jc-q-actions">
+              {!q.revealed && <button className="btn" onClick={() => fire({ type: 'jReveal' })} data-testid="jc-reveal">Antwort aufdecken <kbd>A</kbd></button>}
+              <button className={`btn ${q.resolved ? 'btn-primary' : ''}`} onClick={() => fire({ type: 'jClose' })} data-testid="jc-close">
+                {q.resolved || j.lockedOut.length ? 'Zurück zum Brett' : 'Frage zurücklegen'}
+              </button>
+              {!q.resolved && <button className="btn btn-ghost" onClick={() => fire({ type: 'jSkip' })} data-testid="jc-skip">Überspringen</button>}
+              <button className="btn btn-ghost" onClick={() => fire({ type: 'jPeek', board: !q.peek })} data-testid="jc-peek">{q.peek ? 'Frage im Stream zeigen' : 'Brett im Stream zeigen'}</button>
+            </div>
+          </div>
+        )}
+
+        {j.phase === 'final' && j.final && (
+          <div className="panel jc-final" data-testid="jc-final">
+            <div className="col-head"><h2>Endstand · {j.boardTitle}</h2></div>
+            <table className="host-table">
+              <thead><tr><th>Platz</th><th>Name</th><th>Punkte</th></tr></thead>
+              <tbody>
+                {j.final.map((r) => (
+                  <tr key={r.playerId} className={r.rank === 1 ? 'winner' : ''}><td>{r.rank}.</td><td>{r.name}</td><td>{r.score}</td></tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="muted small">Das Ergebnis wurde gespeichert und erscheint in der Board-Übersicht unter „Letzte Spiele“. Punktkorrekturen links aktualisieren den Endstand sofort.</p>
+            <div className="jc-final-actions">
+              <button className="btn btn-primary" onClick={() => setConfirm('restart')} data-testid="jc-restart">Neues Spiel mit diesem Board</button>
+              <button className="btn" onClick={onBoards} data-testid="jc-other-board">Anderes Board wählen</button>
+              <button className="btn btn-ghost" onClick={() => { fire({ type: 'jExit' }); onExit(); }} data-testid="jc-exit-final">Jeopardy verlassen</button>
+            </div>
+            {confirm === 'restart' && confirmBox('Neues Spiel starten? Alle Punkte beginnen bei 0.', 'Ja, neu starten', () => fire({ type: 'jRestart' }), 'jc-restart-confirm')}
+          </div>
+        )}
+      </section>
+
+      {/* ---------- Spielsteuerung ---------- */}
+      <section className="host-col host-side panel">
+        <div className="col-head"><h2>Spiel</h2></div>
+        <div className="side-actions">
+          <button className="btn" onClick={() => fire({ type: 'jPause', paused: !j.paused })} disabled={j.phase === 'final'} data-testid="jc-pause">{j.paused ? 'Fortsetzen' : 'Pausieren'} <kbd>P</kbd></button>
+          <button className="btn" onClick={() => fire({ type: 'jUndo' })} disabled={!jh.canUndo} data-testid="jc-undo">Rückgängig</button>
+        </div>
+        <a className="btn btn-ghost" href={streamUrl} target="_blank" rel="noopener">Streamview öffnen</a>
+        <div className="col-head"><h2>Verlauf</h2></div>
+        <div className="history jhistory" data-testid="jc-history">
+          {[...jh.history].reverse().map((h) => (
+            <div key={h.seq} className={`history-row ${h.kind === 'correct' ? 'correct' : h.kind === 'wrong' ? 'wrong' : ''}`}>
+              <span className="history-icon">{h.kind === 'correct' ? '✓' : h.kind === 'wrong' ? '✕' : '·'}</span>
+              <span className="history-what">{h.text}</span>
+            </div>
+          ))}
+          {jh.history.length === 0 && <span className="muted small">Noch nichts passiert.</span>}
+        </div>
+        <div className="side-spacer" />
+        <div className="danger-zone jdanger">
+          {confirm === 'end' ? (
+            confirmBox(j.phase === 'question' ? 'Spiel beenden? Die offene Frage wird geschlossen.' : 'Spiel beenden und Endstand zeigen?', 'Ja, beenden', () => fire({ type: 'jEnd' }), 'jc-end-confirm')
+          ) : confirm === 'reset' ? (
+            confirmBox('Alle Jeopardy-Punktestände auf 0 setzen? (Rückgängig möglich)', 'Ja, zurücksetzen', () => fire({ type: 'jResetScores' }), 'jc-reset-confirm')
+          ) : confirm === 'exit' ? (
+            confirmBox('Jeopardy verlassen? Stream und Teilnehmer wechseln zurück zu Letztes Herz, der Jeopardy-Stand geht verloren.', 'Ja, verlassen', () => { fire({ type: 'jExit' }); onExit(); }, 'jc-exit-confirm')
+          ) : (
+            <div className="jdanger-buttons">
+              {j.phase !== 'final' && (
+                <button className={`btn ${allPlayed ? 'btn-primary' : 'btn-danger'}`} onClick={() => setConfirm('end')} data-testid="jc-end">Spiel beenden</button>
+              )}
+              <button className="btn btn-ghost btn-sm" onClick={() => setConfirm('reset')} data-testid="jc-reset">Punktestände zurücksetzen</button>
+              <button className="btn btn-ghost btn-sm" onClick={() => setConfirm('exit')} data-testid="jc-exit">Jeopardy verlassen</button>
+            </div>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function ScoreEdit({ score, onSet, testId }: { score: number; onSet: (v: number) => void; testId: string }) {
+  const [edit, setEdit] = useState<string | null>(null);
+  if (edit !== null)
+    return (
+      <form
+        className="jscore-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const v = Math.round(Number(edit));
+          if (Number.isFinite(v) && v !== score) onSet(v);
+          setEdit(null);
+        }}
+      >
+        <input className="input pm-points-input" autoFocus type="number" value={edit} onChange={(e) => setEdit(e.target.value)} onBlur={() => setEdit(null)} onKeyDown={(e) => e.key === 'Escape' && setEdit(null)} data-testid={`${testId}-input`} />
+      </form>
+    );
+  return (
+    <button className="pm-points jscore" onClick={() => setEdit(String(score))} title="Klicken zum Ändern" data-testid={testId}>
+      {score < 0 ? `−${Math.abs(score)}` : score}
+    </button>
+  );
+}

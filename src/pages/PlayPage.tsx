@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { Stage } from '../components/Stage';
+import { JeopardyStage } from '../jeopardy/JeopardyStage';
+import { Buzzer } from '../jeopardy/Buzzer';
 import { useGameConnection } from '../lib/connection';
 import { describeCameraError, pendingCamera, useMediaMesh } from '../lib/media';
 import { storage } from '../lib/storage';
@@ -44,7 +46,14 @@ export function PlayPage() {
   const me = conn.state.players.find((p) => p.id === conn.playerId);
   return (
     <>
-      <Stage state={conn.state} clockOffset={conn.clockOffset} streams={media.streams} selfId={conn.playerId} localStream={media.localStream} />
+      {conn.state.mode === 'jeopardy' && conn.state.jeopardy ? (
+        <>
+          <JeopardyStage state={conn.state} clockOffset={conn.clockOffset} streams={media.streams} selfId={conn.playerId} localStream={media.localStream} />
+          <Buzzer socket={conn.socket} j={conn.state.jeopardy} selfId={conn.playerId} />
+        </>
+      ) : (
+        <Stage state={conn.state} clockOffset={conn.clockOffset} streams={media.streams} selfId={conn.playerId} localStream={media.localStream} />
+      )}
       <ConnectionBanner status={conn.status} />
       <DropMenu badge={conn.state.phase === 'lobby' && me && !me.ready ? <span className="self-menu-dot" title="Noch nicht bereit" /> : null}>
         <span className="self-name">{me?.name}</span>

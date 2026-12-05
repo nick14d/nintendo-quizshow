@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Logo } from '../components/Logo';
 import { Video } from '../components/Video';
 import { useToast } from '../components/Toasts';
@@ -18,6 +18,7 @@ import { NotFoundPage } from './NotFoundPage';
 import { DiagPanel } from '../components/DiagPanel';
 import { DropMenu } from '../components/DropMenu';
 import { SoundControls } from '../components/SoundControls';
+import { JeopardyArea, JeopardyLauncher } from '../jeopardy/JeopardyArea';
 
 /** Privates Host-Control-Panel. Nur mit Host-Token (aus dem Browser, der die Session erstellt hat) nutzbar. */
 export function HostPage() {
@@ -30,6 +31,11 @@ export function HostPage() {
   const [confirmReset, setConfirmReset] = useState(false);
   const [copied, setCopied] = useState(false);
   const [diagOpen, setDiagOpen] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
+  // Unterseiten: /host/CODE/jeopardy[/boards | /editor/<id>]
+  const sub = location.pathname.split('/').slice(3).filter(Boolean);
+  const inJeopardy = sub[0] === 'jeopardy';
 
   const send = useCallback(
     async (cmd: HostCommand) => {
@@ -63,7 +69,7 @@ export function HostPage() {
     }
   };
 
-  const phaseLabel = { lobby: 'Lobby', round: `Spiel ${(st.round?.gameIndex ?? 0) + 1} von ${st.totalGames}`, roundResult: `Spiel ${st.gamesPlayed} beendet`, final: 'Gesamtwertung' }[st.phase];
+  const phaseLabel = inJeopardy ? 'Jeopardy' : { lobby: 'Lobby', round: `Spiel ${(st.round?.gameIndex ?? 0) + 1} von ${st.totalGames}`, roundResult: `Spiel ${st.gamesPlayed} beendet`, final: 'Gesamtwertung' }[st.phase];
   const nextCatId = hs.settings.categoryPlan[st.gamesPlayed];
   const nextCat = hs.categories.find((c) => c.id === nextCatId);
 
@@ -113,6 +119,11 @@ export function HostPage() {
       )}
       {media.cameraError && <div className="host-alert error-text">{describeCameraError(media.cameraError)}</div>}
 
+      {inJeopardy ? (
+        <JeopardyArea hs={hs} sub={sub} conn={conn} streamUrl={streamUrl} go={(path) => navigate(`/host/${code}${path}`)} />
+      ) : (
+      <>
+      <JeopardyLauncher hs={hs} onOpen={() => navigate(`/host/${code}/jeopardy`)} />
       <div className={`host-body phase-${st.phase}`}>
         <section className="host-col host-players panel">
           <div className="col-head">
@@ -196,6 +207,8 @@ export function HostPage() {
           </div>
         </section>
       </div>
+      </>
+      )}
     </div>
   );
 }

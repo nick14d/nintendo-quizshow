@@ -189,7 +189,7 @@ export interface JPublicQuestion {
   resolved: boolean;
   openedAt: number;
   /** Ton/Video: Host startet/stoppt für alle. restart = neue seq mit playing. */
-  media: { playing: boolean; seq: number; at: number };
+  media: { playing: boolean; seq: number; at: number; restart: boolean };
   /** Host zeigt gerade das Brett statt der Frage. */
   peek: boolean;
 }
