@@ -59,7 +59,7 @@
 }
 .sidebar-band .logo-top { color: var(--t-band-ink); }
 .sidebar-band .logo svg path { stroke: rgba(0,0,0,.55); }
-.sidebar-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; padding: 16px 18px 18px; }
+.sidebar-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px 18px 18px; }
 .sidebar-spacer { flex: 1; }
 .game-progress { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .game-progress-label { font-weight: 900; font-size: 15px; text-transform: uppercase; letter-spacing: .1em; color: #fff; }
@@ -209,7 +209,7 @@
 @keyframes flash-correct { 0% { box-shadow: inset 0 0 0 5px var(--green); background: rgba(53,196,111,.18); } 100% { box-shadow: inset 0 0 0 0 transparent; background: transparent; } }
 .cam-tile:has(.cam-flash.wrong) .cam-frame { animation: shake .45s ease-in-out; }
 @keyframes shake { 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
-.cam-name { height: 46px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 6px; }
+.cam-name { height: 58px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 6px 0; box-sizing: border-box; }
 .cam-name-text { font-weight: 900; font-size: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--pc, #1e3360); color: var(--pc-ink, #fff); padding: 3px 14px; border-radius: 999px; box-shadow: inset 0 -3px 0 rgba(0,0,0,.25); max-width: 100%; }
 .cam-tile.is-active .cam-name-text { outline: 3px solid var(--yellow); outline-offset: 2px; text-shadow: none; }
 .cam-points { flex: none; min-width: 34px; height: 28px; padding: 0 8px; border-radius: 8px; background: var(--surface-3); display: grid; place-items: center; font-weight: 900; font-size: 16px; color: var(--yellow); }

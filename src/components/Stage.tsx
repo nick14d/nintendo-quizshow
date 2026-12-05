@@ -7,11 +7,12 @@ import { Logo } from './Logo';
 import { colorFor } from '../../shared/colors';
 import { Hearts } from './Heart';
 import { useCountdownRemaining } from './useCountdown';
+import { useStageSounds } from './useStageSounds';
 
 const PAD = 24;
 const GAP = 24;
 const SIDEBAR_W = 400;
-const NAME_H = 46;
+const NAME_H = 58;
 
 interface Props {
   state: PublicState;
@@ -25,7 +26,7 @@ interface Props {
 function camTileWidth(n: number) {
   const avail = STAGE_W - PAD * 2;
   const gap = n > 8 ? 12 : 16;
-  return { width: Math.floor(Math.min(272, (avail - gap * Math.max(0, n - 1)) / Math.max(1, n))), gap };
+  return { width: Math.floor(Math.min(310, (avail - gap * Math.max(0, n - 1)) / Math.max(1, n))), gap };
 }
 
 /** Die öffentliche Spieloberfläche (Streamview). Enthält ausschließlich öffentliche Informationen. */
@@ -37,6 +38,8 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
   const mainH = STAGE_H - PAD * 2 - GAP - camRowH;
   const round = state.round;
   const ev = round?.lastEvent ?? null;
+
+  useStageSounds(state, clockOffset);
 
   const streamFor = (id: string) => (id === selfId && localStream ? localStream : streams.get(id) ?? null);
 
@@ -123,7 +126,7 @@ function Sidebar({ state, clockOffset, hostStream }: { state: PublicState; clock
       </div>
       <div className="sidebar-body">
       <div className="host-cam">
-        <CameraTile name={state.hostName} width={SIDEBAR_W - 120} stream={hostStream} showVideo={state.hostHasCamera} mirrored={state.hostMirrored} isHost connected={state.hostConnected} color="#e4312b" />
+        <CameraTile name={state.hostName} width={SIDEBAR_W - 150} stream={hostStream} showVideo={state.hostHasCamera} mirrored={state.hostMirrored} isHost connected={state.hostConnected} color="#e4312b" />
         <span className="host-tag">Host</span>
       </div>
 

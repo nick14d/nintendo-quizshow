@@ -45,7 +45,7 @@
 .self-menu.open .self-menu-toggle svg { transform: rotate(180deg); }
 .self-menu-dot { position: absolute; top: 7px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--yellow); }
 .self-bar {
-  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: min(640px, 92vw);
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: min(780px, 94vw);
   padding: 8px 10px; border-radius: 12px; background: rgba(23,28,35,.95); border: 1px solid var(--line-strong);
   animation: menu-drop .2s var(--ease);
 }
@@ -60,3 +60,7 @@
 .swatch:hover:not(:disabled) { transform: scale(1.12); }
 .swatch.is-mine { border: 3px solid #fff; box-shadow: 0 0 0 2px rgba(0,0,0,.6); }
 .swatch:disabled { opacity: .25; cursor: not-allowed; }
+.sound-ctl { display: flex; align-items: center; gap: 6px; padding: 0 4px; }
+.sound-ctl .is-muted { color: var(--red); }
+.sound-ctl input[type="range"] { width: 96px; accent-color: var(--yellow); }
+.sound-ctl input[type="range"]:disabled { opacity: .35; }

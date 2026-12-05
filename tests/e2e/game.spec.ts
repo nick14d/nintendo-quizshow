@@ -35,6 +35,13 @@ test('kompletter Ablauf: Session, Beitritt, Antworten, Herzen, Countdown, Spielw
   await anna.page.getByTestId('color-7').click();
   await expect(anna.page.getByTestId('color-7')).toHaveAttribute('aria-checked', 'true');
   await expect(anna.page.getByTestId('color-1')).toBeDisabled();
+
+  // Sounds: Lautstärke und Stummschalten bleiben auf dem Gerät gespeichert
+  await anna.page.getByTestId('sound-volume').fill('30');
+  await anna.page.getByTestId('sound-toggle').click();
+  await expect(anna.page.getByTestId('sound-volume')).toBeDisabled();
+  expect(await anna.page.evaluate(() => [localStorage.getItem('lh:volume'), localStorage.getItem('lh:sound')])).toEqual(['30', 'off']);
+  await anna.page.getByTestId('sound-toggle').click();
   await expect(stream.getByTestId('cam-Anna')).toHaveAttribute('style', /--pc: #e5528f/);
   await expect(host.getByTestId('pm-Anna')).toContainText('Bereit');
 
