@@ -126,6 +126,8 @@ export class Game {
   hostHasCamera = false;
   hostMirrored = false;
   hostConnected = false;
+  /** Spotlight in der Streamview (Spieler-ID oder 'host'); gehört nicht zum Rückgängig-Verlauf. */
+  spotlight: string | null = null;
   round: RoundState | null = null;
   results: RoundResult[] = [];
   gamesPlayed = 0;
@@ -323,7 +325,19 @@ export class Game {
     return null;
   }
 
+  setSpotlight(target: unknown): string | null {
+    if (target === null || target === undefined || target === '') {
+      this.spotlight = null;
+      return null;
+    }
+    if (target !== 'host' && !this.getPlayer(String(target))) return 'Teilnehmer nicht gefunden.';
+    this.spotlight = String(target);
+    return null;
+  }
+
   private startRound(gameIndex: number) {
+    // Neue Runde: Brett zeigen
+    this.spotlight = null;
     const categoryId = this.settings.categoryPlan[gameIndex] ?? this.settings.categoryPlan[0];
     this.eliminationCounter = 0;
     for (const p of this.players) {
@@ -851,6 +865,7 @@ export class Game {
       hostHasCamera: this.hostHasCamera,
       hostMirrored: this.hostMirrored,
       hostConnected: this.hostConnected,
+      spotlight: this.spotlight === 'host' || (this.spotlight && this.getPlayer(this.spotlight)) ? this.spotlight : null,
       totalGames: this.settings.totalGames,
       gamesPlayed: this.gamesPlayed,
       showPoints: this.settings.showPoints,

@@ -25,6 +25,11 @@ interface Props {
   color?: string;
   /** Textfarbe auf der Spielerfarbe. */
   ink?: string;
+  /** Große Spotlight-Darstellung. */
+  big?: boolean;
+  /** Diese Person ist gerade im Spotlight (Markierung in der Kamerareihe). */
+  spotlit?: boolean;
+  testId?: string;
 }
 
 function initials(name: string) {
@@ -50,18 +55,19 @@ function useHeartDelta(hearts: number) {
 
 /** Rahmenstärke der Karte (muss zu .cam-tile in stage.css passen). */
 const CARD_BORDER = 3;
+const CARD_BORDER_BIG = 5;
 
 export function CameraTile(p: Props) {
-  const videoH = Math.round(p.width * 0.75) - CARD_BORDER;
+  const videoH = Math.round(p.width * 0.75) - (p.big ? CARD_BORDER_BIG : CARD_BORDER);
   const hearts = p.hearts ?? 0;
   const delta = useHeartDelta(hearts);
   const total = Math.max(p.maxHearts ?? 0, hearts);
-  const heartSize = Math.max(20, Math.min(34, Math.round(p.width / 8.5)));
-  const cls = ['cam-tile', p.active && 'is-active', p.eliminated && 'is-eliminated', p.connected === false && 'is-offline', p.isHost && 'is-host']
+  const heartSize = p.big ? Math.round(Math.min(56, p.width / 14)) : Math.max(20, Math.min(34, Math.round(p.width / 8.5)));
+  const cls = ['cam-tile', p.big && 'is-big', p.spotlit && 'is-spotlit', p.active && 'is-active', p.eliminated && 'is-eliminated', p.connected === false && 'is-offline', p.isHost && 'is-host']
     .filter(Boolean)
     .join(' ');
   return (
-    <div className={cls} style={{ width: p.width, ['--pc' as string]: p.color ?? '#34507f', ['--pc-ink' as string]: p.ink ?? '#fff' }} data-testid={p.isHost ? 'cam-host' : `cam-${p.name}`}>
+    <div className={cls} style={{ width: p.width, ['--pc' as string]: p.color ?? '#34507f', ['--pc-ink' as string]: p.ink ?? '#fff' }} data-testid={p.testId ?? (p.isHost ? 'cam-host' : `cam-${p.name}`)}>
       <div className="cam-frame" style={{ height: videoH }}>
         {p.showVideo && p.stream ? (
           <Video stream={p.stream} mirrored={p.mirrored} />

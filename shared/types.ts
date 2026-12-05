@@ -209,6 +209,8 @@ export interface PublicState {
   hostHasCamera: boolean;
   hostMirrored: boolean;
   hostConnected: boolean;
+  /** Spotlight: große Kamera statt Spielbrett. Spieler-ID, 'host' oder null. */
+  spotlight: string | null;
   totalGames: number;
   gamesPlayed: number;
   showPoints: boolean;
@@ -258,7 +260,8 @@ export type HostCommand =
   | { type: 'shuffleOrder' }
   | { type: 'kickPlayer'; playerId: string }
   | { type: 'resetSession' }
-  | { type: 'showFinal' };
+  | { type: 'showFinal' }
+  | { type: 'spotlight'; target: string | null };
 
 export interface CommandResult {
   ok: boolean;

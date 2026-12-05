@@ -436,6 +436,8 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
         return null;
       case 'showFinal':
         return g.showFinal();
+      case 'spotlight':
+        return g.setSpotlight(cmd.target);
       default:
         return 'Unbekannter Befehl.';
     }

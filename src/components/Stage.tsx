@@ -43,6 +43,8 @@ const SIDEBAR_W = 400;
 const NAME_H = 42;
 /** Volle Kachelbreite; Host-Kamera ist genauso groß wie die Spielerkameras (bei vielen Spielern bleibt sie bei dieser Größe). */
 const CAM_MAX_W = 310;
+/** Namensschild der großen Spotlight-Kamera (muss zu .cam-tile.is-big passen). */
+const SPOT_NAME_H = 64;
 
 interface Props {
   state: PublicState;
@@ -73,6 +75,30 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
   const intro = useIntro(state, clockOffset);
 
   const streamFor = (id: string) => (id === selfId && localStream ? localStream : streams.get(id) ?? null);
+  const tileProps = (p: PublicState['players'][number]) => ({
+    color: colorFor(p.color).hex,
+    ink: colorFor(p.color).ink,
+    name: p.name,
+    stream: streamFor(p.id),
+    showVideo: p.hasCamera || (p.id === selfId && !!localStream),
+    mirrored: p.mirrored,
+    hearts: state.phase === 'lobby' ? undefined : p.hearts,
+    maxHearts: state.phase === 'lobby' ? undefined : p.maxHearts,
+    points: p.points,
+    showPoints: state.showPoints,
+    active: state.phase === 'round' && round?.turnPlayerId === p.id,
+    eliminated: state.phase !== 'lobby' && p.eliminated,
+    connected: p.connected,
+    ready: p.ready,
+    showReady: state.phase === 'lobby',
+    wrongSeq: ev && (ev.type === 'wrong' || ev.type === 'timeout') && ev.playerId === p.id ? ev.seq : null,
+    correctSeq: ev && ev.type === 'correct' && ev.playerId === p.id ? ev.seq : null,
+  });
+  // Spotlight: große Kamera einer Person statt Spielbrett/Lobby/Ergebnis
+  const spot = state.spotlight;
+  const spotPlayer = spot && spot !== 'host' ? state.players.find((p) => p.id === spot) ?? null : null;
+  const showSpot = spot === 'host' || !!spotPlayer;
+  const spotW = Math.floor(Math.min(mainW - 40, (mainH - SPOT_NAME_H) / 0.75));
   const stageTheme = state.round && (state.phase === 'round' || state.phase === 'roundResult') ? state.round.theme : 'default';
 
   return (
@@ -89,19 +115,42 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
         </aside>
 
         <main className="stage-main" style={{ left: PAD + SIDEBAR_W + GAP, top: PAD, width: mainW, height: mainH }}>
-          {state.phase === 'lobby' && <LobbyMain state={state} />}
-          {state.phase === 'round' && round && (
-            <FieldGrid
-              fields={round.fields}
-              width={mainW}
-              height={mainH}
-              lastEvent={ev}
-              roundKey={`${round.gameIndex}-${round.categoryId}`}
-              wave={intro ? { startMs: intro.plan.waveStart - intro.at } : null}
-            />
+          {showSpot ? (
+            <div className="spotlight" key={spot!} data-testid="spotlight">
+              {spotPlayer ? (
+                <CameraTile {...tileProps(spotPlayer)} width={spotW} big testId="spotlight-cam" />
+              ) : (
+                <CameraTile
+                  name={state.hostName}
+                  width={spotW}
+                  stream={streams.get('host') ?? null}
+                  showVideo={state.hostHasCamera}
+                  mirrored={state.hostMirrored}
+                  isHost
+                  connected={state.hostConnected}
+                  color="#e4312b"
+                  big
+                  testId="spotlight-cam"
+                />
+              )}
+            </div>
+          ) : (
+            <>
+            {state.phase === 'lobby' && <LobbyMain state={state} />}
+            {state.phase === 'round' && round && (
+              <FieldGrid
+                fields={round.fields}
+                width={mainW}
+                height={mainH}
+                lastEvent={ev}
+                roundKey={`${round.gameIndex}-${round.categoryId}`}
+                wave={intro ? { startMs: intro.plan.waveStart - intro.at } : null}
+              />
+            )}
+            {state.phase === 'roundResult' && state.lastResult && <ResultMain result={state.lastResult} state={state} />}
+            {state.phase === 'final' && state.finalRows && <FinalMain rows={state.finalRows} showPoints={state.showPoints} />}
+            </>
           )}
-          {state.phase === 'roundResult' && state.lastResult && <ResultMain result={state.lastResult} state={state} />}
-          {state.phase === 'final' && state.finalRows && <FinalMain rows={state.finalRows} showPoints={state.showPoints} />}
           {ev && (ev.type === 'wrong' || ev.type === 'timeout') && state.phase === 'round' && (
             <div key={`wf${ev.seq}`} className="main-flash wrong" data-testid="wrong-flash" />
           )}
@@ -118,27 +167,7 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
 
         <footer className="stage-cams" style={{ left: PAD, right: PAD, bottom: PAD, height: camRowH, gap: camGap }}>
           {state.players.map((p) => (
-            <CameraTile
-              key={p.id}
-              color={colorFor(p.color).hex}
-              ink={colorFor(p.color).ink}
-              name={p.name}
-              width={tileW}
-              stream={streamFor(p.id)}
-              showVideo={p.hasCamera || (p.id === selfId && !!localStream)}
-              mirrored={p.mirrored}
-              hearts={state.phase === 'lobby' ? undefined : p.hearts}
-              maxHearts={state.phase === 'lobby' ? undefined : p.maxHearts}
-              points={p.points}
-              showPoints={state.showPoints}
-              active={state.phase === 'round' && round?.turnPlayerId === p.id}
-              eliminated={state.phase !== 'lobby' && p.eliminated}
-              connected={p.connected}
-              ready={p.ready}
-              showReady={state.phase === 'lobby'}
-              wrongSeq={ev && (ev.type === 'wrong' || ev.type === 'timeout') && ev.playerId === p.id ? ev.seq : null}
-              correctSeq={ev && ev.type === 'correct' && ev.playerId === p.id ? ev.seq : null}
-            />
+            <CameraTile key={p.id} {...tileProps(p)} width={tileW} spotlit={spot === p.id} />
           ))}
           {n === 0 && <div className="cams-empty">Noch keine Teilnehmer in der Lobby</div>}
         </footer>

@@ -9,6 +9,7 @@ import { describeCameraError, useMediaMesh } from '../lib/media';
 import { storage } from '../lib/storage';
 import type { HostCommand } from '../../shared/types';
 import { PlayerManager } from '../host/PlayerManager';
+import { SpotlightPanel } from '../host/SpotlightPanel';
 import { SettingsPanel } from '../host/SettingsPanel';
 import { RoundControl } from '../host/RoundControl';
 import { History } from '../host/History';
@@ -120,6 +121,7 @@ export function HostPage() {
               <button className="btn btn-sm" onClick={() => fire({ type: 'shuffleOrder' })}>Reihenfolge mischen</button>
             )}
           </div>
+          <SpotlightPanel hs={hs} send={fire} />
           <PlayerManager hs={hs} send={fire} rtc={rtcByPlayer} />
         </section>
 

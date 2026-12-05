@@ -375,3 +375,24 @@
 @media (prefers-reduced-motion: reduce) {
   .field-tile.wave-in { animation-duration: 1ms !important; }
 }
+
+/* ---------- Spotlight: große Kamera statt Spielbrett ---------- */
+.spotlight { width: 100%; height: 100%; display: grid; place-items: center; animation: spot-in .45s var(--ease); }
+@keyframes spot-in { from { opacity: 0; transform: scale(.94); } }
+.cam-tile.is-big { border-width: 5px; border-radius: calc(var(--r-panel) + 4px); box-shadow: 0 4px 0 rgba(0,0,0,.35), 0 20px 50px rgba(0,0,0,.45); }
+.cam-tile.is-big.is-active { transform: none; box-shadow: 0 0 0 6px rgba(248,197,55,.28), 0 20px 50px rgba(0,0,0,.45); }
+.cam-tile.is-big .cam-frame { border-radius: calc(var(--r-panel) - 2px) calc(var(--r-panel) - 2px) 0 0; }
+.cam-tile.is-big .cam-name { height: 59px; padding: 0 12px 0 22px; gap: 14px; }
+.cam-tile.is-big .cam-name-text { font-size: 34px; font-family: var(--font-display); font-weight: 400; }
+.cam-tile.is-big :is(.cam-score, .cam-role) { height: 40px; padding: 7px 14px 0; border-radius: 8px; }
+.cam-tile.is-big .cam-points { font-size: 30px; }
+.cam-tile.is-big .cam-points-unit { font-size: 16px; }
+.cam-tile.is-big .cam-role { padding-top: 0; font-size: 16px; }
+.cam-tile.is-big .cam-initials { font-size: 220px; }
+.cam-tile.is-big .cam-hearts { top: 16px; right: 16px; gap: 6px; padding: 8px 12px; border-radius: 12px; }
+.cam-tile.is-big .turn-badge { top: 16px; left: 16px; font-size: 18px; padding: 7px 14px 7px 10px; }
+.cam-tile.is-big .turn-badge svg { width: 24px; height: 24px; }
+.cam-tile.is-big .eliminated-label { font-size: 48px; bottom: 28px; }
+.cam-tile.is-big .offline-label { left: 16px; bottom: 16px; font-size: 16px; }
+/* Wer gerade groß zu sehen ist, ist in der Reihe dezent markiert */
+.cam-tile.is-spotlit:not(.is-active) { box-shadow: 0 0 0 3px rgba(255,255,255,.55), var(--lift); }

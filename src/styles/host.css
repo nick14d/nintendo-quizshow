@@ -146,3 +146,18 @@
 
 .plan-row select { min-width: 0; width: 100%; }
 .host-side .history { max-height: 38vh; overflow-y: auto; flex: none; }
+
+/* Spotlight */
+.spotlight-panel { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+.spotlight-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.spotlight-title { font-weight: 900; font-size: 14px; text-transform: uppercase; letter-spacing: .1em; }
+.spotlight-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.spot-chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 11px; border-radius: 8px; cursor: pointer;
+  font: inherit; font-weight: 850; font-size: 14px; color: var(--text); background: var(--surface-3); border: 2px solid transparent;
+  box-shadow: inset 4px 0 0 var(--pc);
+}
+.spot-chip:hover { border-color: var(--line-strong); }
+.spot-chip.on { background: var(--pc); color: var(--pc-ink); border-color: #fff; box-shadow: none; }
+.spot-chip-role { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; opacity: .75; }
+.spot-off { align-self: flex-start; }
