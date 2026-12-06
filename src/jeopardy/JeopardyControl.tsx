@@ -66,6 +66,8 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl }: Props
   );
 
   const step = q?.value ?? 100;
+  /** Punkte, um die es bei der aktuellen Antwort geht (beim Klauen die Hälfte). */
+  const pts = q ? (j.steal ? j.stealValue ?? q.value : q.value) : 0;
 
   return (
     <div className="host-body jcontrol" data-testid="jeopardy-control">
@@ -87,6 +89,7 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl }: Props
                   {p.name}
                   {!p.connected && <span className="pm-tag out">getrennt</span>}
                   {j.answeringId === p.id && <span className="pm-tag turn">antwortet</span>}
+                  {j.phase === 'board' && j.turnId === p.id && <span className="pm-tag turn" data-testid={`jturn-tag-${p.name}`}>am Zug</span>}
                   {locked && <span className="pm-tag">gesperrt</span>}
                 </span>
                 <div className="jplayer-actions">
@@ -94,6 +97,9 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl }: Props
                   <span className="jplayer-spacer" />
                   <button className="btn btn-sm btn-icon" onClick={() => fire({ type: 'jAdjust', playerId: p.id, delta: -step })} aria-label={`${p.name} minus ${step}`} data-testid={`jminus-${p.name}`}>−</button>
                   <button className="btn btn-sm btn-icon" onClick={() => fire({ type: 'jAdjust', playerId: p.id, delta: step })} aria-label={`${p.name} plus ${step}`} data-testid={`jplus-${p.name}`}>+</button>
+                  {j.phase === 'board' && j.turnId !== p.id && (
+                    <button className="btn btn-sm btn-ghost" onClick={() => fire({ type: 'jTurn', playerId: p.id })} title="Diese Person wählt das nächste Feld" data-testid={`jturn-${p.name}`}>Am Zug</button>
+                  )}
                   {j.phase === 'question' && q && !q.resolved && j.answeringId !== p.id && (
                     <button className="btn btn-sm" onClick={() => fire({ type: 'jGrant', playerId: p.id })} data-testid={`jgrant-${p.name}`}>Antwortrecht</button>
                   )}
@@ -110,7 +116,10 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl }: Props
           <div className="panel jc-board">
             <div className="col-head">
               <h2>{j.boardTitle}</h2>
-              <span className="muted">{j.playedCount} von {j.totalCount} gespielt · Feld anklicken zum Öffnen</span>
+              <span className="muted">{j.playedCount} von {j.totalCount} gespielt</span>
+            </div>
+            <div className="jc-turnline" data-testid="jc-turnline">
+              {j.turnId ? <><b>{nameOf(j.turnId)}</b> ist am Zug. Klick das Feld an, das {nameOf(j.turnId)} wählt.</> : 'Feld anklicken zum Öffnen.'}
             </div>
             {allPlayed && <div className="jc-allplayed">Alle Fragen gespielt. Du kannst das Spiel jetzt beenden.</div>}
             <div className="jc-board-box" ref={boardBox}>
@@ -140,6 +149,7 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl }: Props
             <div className="jc-q-head">
               <span className="jc-q-cat">{q.categoryTitle}</span>
               <span className="jc-q-value display">{q.value}</span>
+              {j.steal && !q.resolved && <span className="pm-tag turn" data-testid="jc-steal">Klauen · halbe Punkte: {j.stealValue}</span>}
               {q.peek && <span className="pm-tag turn">Stream zeigt gerade das Brett</span>}
             </div>
             <p className="jc-q-text">{fullQ.question}</p>
@@ -170,18 +180,18 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl }: Props
               ) : answering ? (
                 <>
                   <span className="jc-turn-text" data-testid="jc-answering">
-                    <b>{answering.name}</b> {j.answeringBy === 'buzzer' ? 'hat zuerst gebuzzert' : 'hat das Antwortrecht'}
+                    <b>{answering.name}</b> {j.answeringBy === 'buzzer' ? (j.steal ? `hat gebuzzert und will ${j.stealValue} Punkte klauen` : 'hat zuerst gebuzzert') : j.answeringBy === 'turn' ? 'hat das Feld gewählt und antwortet' : 'hat das Antwortrecht'}
                   </span>
                   <div className="jc-judge">
-                    <button className="btn btn-success btn-lg" onClick={() => fire({ type: 'jJudge', correct: true })} data-testid="jc-correct">Richtig +{q.value} <kbd>R</kbd></button>
-                    <button className="btn btn-primary btn-lg" onClick={() => fire({ type: 'jJudge', correct: false })} data-testid="jc-wrong">Falsch −{q.value} <kbd>F</kbd></button>
+                    <button className="btn btn-success btn-lg" onClick={() => fire({ type: 'jJudge', correct: true })} data-testid="jc-correct">Richtig +{pts} <kbd>R</kbd></button>
+                    <button className="btn btn-primary btn-lg" onClick={() => fire({ type: 'jJudge', correct: false })} data-testid="jc-wrong">Falsch −{pts} <kbd>F</kbd></button>
                     <button className="btn btn-ghost btn-sm" onClick={() => fire({ type: 'jGrant', playerId: null })}>Antwortrecht entziehen</button>
                   </div>
                 </>
               ) : (
                 <>
                   <span className="jc-turn-text">
-                    {j.buzzer === 'open' ? 'Buzzer ist frei. Warte auf den ersten Buzzer …' : j.lockedOut.length ? `Falsch: ${j.lockedOut.map(nameOf).join(', ')}. Buzzer erneut freigeben oder Antwort aufdecken.` : 'Lies die Frage vor und gib dann den Buzzer frei.'}
+                    {j.buzzer === 'open' ? (j.steal ? `Falsch: ${j.lockedOut.map(nameOf).join(', ')}. Buzzer ist frei: Die anderen können ${j.stealValue} Punkte klauen.` : 'Buzzer ist frei. Warte auf den ersten Buzzer …') : j.lockedOut.length ? `Falsch: ${j.lockedOut.map(nameOf).join(', ')}. Buzzer erneut freigeben oder Antwort aufdecken.` : 'Lies die Frage vor und gib dann den Buzzer frei.'}
                   </span>
                   <button className={`btn btn-lg ${j.buzzer === 'open' ? '' : 'btn-success'}`} onClick={() => fire({ type: 'jBuzzer', open: j.buzzer !== 'open' })} disabled={j.paused} data-testid="jc-buzzer">
                     {j.buzzer === 'open' ? 'Buzzer sperren' : j.lockedOut.length ? 'Buzzer wieder freigeben' : 'Buzzer freigeben'} <kbd>B</kbd>

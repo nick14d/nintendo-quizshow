@@ -34,8 +34,14 @@ interface PlayState {
   buzzerRound: number;
   buzzOrder: string[];
   answeringId: string | null;
-  answeringBy: 'buzzer' | 'host' | null;
+  answeringBy: 'buzzer' | 'host' | 'turn' | null;
   lockedOut: string[];
+  /** Wer reihum als Nächstes ein Feld wählt (Spieler-ID). */
+  turnId: string | null;
+  /** Wer die offene Frage gewählt hat und zuerst antworten darf. */
+  chooserId: string | null;
+  /** Nach einer Falschantwort dürfen die anderen für die halben Punkte buzzern. */
+  steal: boolean;
   scores: Record<string, number>;
   lastJudgement: JJudgement | null;
   final: JFinalRow[] | null;
@@ -74,6 +80,9 @@ export class JeopardyGame {
       answeringId: null,
       answeringBy: null,
       lockedOut: [],
+      turnId: this.players()[0]?.id ?? null,
+      chooserId: null,
+      steal: false,
       scores: {},
       lastJudgement: null,
       final: null,
@@ -116,6 +125,36 @@ export class JeopardyGame {
     return null;
   }
 
+  /** Wer gerade am Zug ist. Ist der gespeicherte Spieler weg, geht der Zug an den Ersten. */
+  private turnPlayer(): string | null {
+    const ps = this.players();
+    if (this.s.turnId && ps.some((p) => p.id === this.s.turnId)) return this.s.turnId;
+    return ps[0]?.id ?? null;
+  }
+
+  /** Reihum weiter: der Spieler nach dem, der die Frage gewählt hat. */
+  private advanceTurn(from: string | null) {
+    const ps = this.players();
+    if (!ps.length) return void (this.s.turnId = null);
+    const i = ps.findIndex((p) => p.id === from);
+    this.s.turnId = ps[(i + 1) % ps.length].id;
+  }
+
+  /** Punkte für die aktuelle Antwort: voll für den Wählenden, halb beim Klauen. */
+  private valueNow(base: number) {
+    return this.s.steal ? Math.round(base / 2) : base;
+  }
+
+  /** Host legt fest, wer als Nächstes wählt. */
+  setTurn(playerId: unknown): string | null {
+    if (this.s.phase === 'final') return 'Das Spiel ist beendet.';
+    if (typeof playerId !== 'string' || !this.players().some((p) => p.id === playerId)) return 'Spieler nicht gefunden.';
+    this.pushUndo();
+    this.s.turnId = playerId;
+    this.log('info', `${this.name(playerId)} ist am Zug`);
+    return null;
+  }
+
   private q(ci: number, ri: number) {
     return this.board.categories[ci]?.questions[ri];
   }
@@ -140,7 +179,15 @@ export class JeopardyGame {
     this.resetBuzz();
     this.s.lockedOut = [];
     this.s.lastJudgement = null;
-    this.log('info', `${this.board.categories[ci as number].title} · ${q.value} geöffnet`);
+    this.s.steal = false;
+    // Wer am Zug ist, hat die Frage gewählt und antwortet zuerst, ohne zu buzzern.
+    const chooser = this.turnPlayer();
+    this.s.chooserId = chooser;
+    if (chooser) {
+      this.s.answeringId = chooser;
+      this.s.answeringBy = 'turn';
+    }
+    this.log('info', `${chooser ? `${this.name(chooser)} wählt ` : ''}${this.board.categories[ci as number].title} · ${q.value}`);
     return null;
   }
 
@@ -213,7 +260,8 @@ export class JeopardyGame {
     if (!pid) return 'Niemand hat gerade das Antwortrecht.';
     const q = this.q(cur.ci, cur.ri)!;
     this.pushUndo();
-    const delta = correct ? q.value : -q.value;
+    const value = this.valueNow(q.value);
+    const delta = correct ? value : -value;
     this.s.scores[pid] = (this.s.scores[pid] ?? 0) + delta;
     this.s.lastJudgement = { seq: ++this.seq, playerId: pid, correct, delta };
     cur.judged = true;
@@ -222,13 +270,21 @@ export class JeopardyGame {
       cur.revealed = true;
       this.s.played[cur.ci][cur.ri] = { wonBy: pid };
       this.s.buzzer = 'locked';
-      this.log('correct', `${this.name(pid)} richtig: +${q.value}`);
+      this.log('correct', `${this.name(pid)} richtig: +${value}`);
     } else {
       if (!this.s.lockedOut.includes(pid)) this.s.lockedOut.push(pid);
       this.s.answeringId = null;
       this.s.answeringBy = null;
       this.s.buzzer = 'locked';
-      this.log('wrong', `${this.name(pid)} falsch: −${q.value}`);
+      this.log('wrong', `${this.name(pid)} falsch: −${value}`);
+      // Jetzt dürfen die anderen für die halben Punkte klauen: Buzzer geht sofort auf.
+      this.s.steal = true;
+      const left = this.players().filter((p) => !this.s.lockedOut.includes(p.id));
+      if (left.length && !this.paused) {
+        this.s.buzzer = 'open';
+        this.s.buzzerRound++;
+        this.s.buzzOrder = [];
+      }
     }
     return null;
   }
@@ -258,10 +314,8 @@ export class JeopardyGame {
     this.pushUndo();
     if ((cur.resolved || cur.judged) && !this.s.played[cur.ci][cur.ri]) this.s.played[cur.ci][cur.ri] = { wonBy: null };
     const kept = !this.s.played[cur.ci][cur.ri];
-    this.s.phase = 'board';
-    this.s.current = null;
-    this.resetBuzz();
-    this.s.lockedOut = [];
+    if (!kept) this.advanceTurn(this.s.chooserId);
+    this.leaveQuestion();
     if (kept) this.log('info', 'Frage zurückgelegt');
     return null;
   }
@@ -271,12 +325,19 @@ export class JeopardyGame {
     if (typeof cur === 'string') return cur;
     this.pushUndo();
     if (!this.s.played[cur.ci][cur.ri]) this.s.played[cur.ci][cur.ri] = { wonBy: null };
+    this.advanceTurn(this.s.chooserId);
+    this.leaveQuestion();
+    this.log('skip', 'Frage übersprungen');
+    return null;
+  }
+
+  private leaveQuestion() {
     this.s.phase = 'board';
     this.s.current = null;
     this.resetBuzz();
     this.s.lockedOut = [];
-    this.log('skip', 'Frage übersprungen');
-    return null;
+    this.s.chooserId = null;
+    this.s.steal = false;
   }
 
   /** Ton/Video der offenen Frage für alle starten, anhalten oder von vorn abspielen. */
@@ -411,6 +472,10 @@ export class JeopardyGame {
       answeringId: this.s.answeringId,
       answeringBy: this.s.answeringBy,
       lockedOut: this.s.lockedOut,
+      turnId: this.s.phase === 'final' ? null : this.turnPlayer(),
+      chooserId: this.s.chooserId,
+      steal: this.s.steal,
+      stealValue: q ? Math.round(q.value / 2) : null,
       buzzOrder: this.s.buzzOrder,
       buzzerRound: this.s.buzzerRound,
       scores: { ...this.s.scores },

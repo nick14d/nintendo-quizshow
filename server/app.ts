@@ -510,6 +510,8 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
         return j.setBuzzer(!!cmd.open);
       case 'jGrant':
         return j.grant(cmd.playerId);
+      case 'jTurn':
+        return j.setTurn(cmd.playerId);
       case 'jJudge':
         return j.judge(!!cmd.correct);
       case 'jReveal':

@@ -56,3 +56,11 @@ gesperrt), `revealed`, `lastJudgement`, Verlauf, Undo-Stapel (Snapshots wie bei 
   `herz` wird exakt der bisherige Code ausgeführt.
 * Jeopardy startet nur, wenn bei Letztes Herz keine Runde läuft; umgekehrt kann Letztes Herz nicht starten,
   solange Jeopardy aktiv ist. Herzen, Punkte und Ergebnisse von Letztes Herz werden nicht angefasst.
+
+## Spielregel: Zug reihum und Klauen (seit 06.12.2026)
+
+- Reihum in Beitrittsreihenfolge: Wer am Zug ist, wählt ein Feld (der Host klickt es an) und antwortet sofort, ohne Buzzer.
+- Richtig: volle Punkte. Falsch: volle Punkte Abzug, danach ist der Buzzer automatisch für alle anderen frei.
+- Klauen: Wer jetzt zuerst buzzert, antwortet für die halben Punkte (gerundet). Falsch kostet ebenfalls die Hälfte, danach dürfen die Übrigen weiter buzzern.
+- Ist das Feld gespielt (richtig, aufgedeckt oder übersprungen), geht der Zug an die Person nach der, die gewählt hat. Eine zurückgelegte, noch unbewertete Frage behält den Zug.
+- Der Host kann den Zug von Hand setzen („Am Zug“ im Punkte-Panel) und das Antwortrecht weiterhin manuell vergeben.
