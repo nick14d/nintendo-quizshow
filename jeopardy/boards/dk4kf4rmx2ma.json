@@ -2,183 +2,64 @@
   "id": "dk4kf4rmx2ma",
   "title": "Neues Board",
   "design": {
-    "preset": "buehne",
-    "background": "#0b1222",
-    "category": "#e4312b",
-    "tile": "#1e3360",
-    "text": "#ffffff",
-    "value": "#f8c537",
-    "border": "#2c4a83",
-    "accent": "#f8c537"
+    "preset": "arena",
+    "background": "#120d0b",
+    "category": "#e0601a",
+    "tile": "#3a2219",
+    "text": "#ffe6d6",
+    "value": "#ffb36b",
+    "border": "#5a3526",
+    "accent": "#ffb36b"
   },
   "categories": [
     {
       "id": "yoqy6lwuzy",
       "title": "Geile Männer",
-      "color": null,
+      "color": "#e4312b",
       "image": null,
       "questions": [
         {
           "id": "aciwpbmdqb",
           "value": 100,
           "question": "Wie heißt dieser YouTuber?",
-          "answer": "",
+          "answer": "Naives",
           "alt": [],
           "image": "drnbkbvewngn6iog.png",
           "video": null,
-          "audio": null
-        },
-        {
-          "id": "itldhebqml",
-          "value": 200,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "6aus7j5whf",
-          "value": 300,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "5kd1xcbkqx",
-          "value": 400,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "1ac22xa2gs",
-          "value": 500,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
+          "audio": null,
+          "hint": "onstream eingeschissen btw"
         }
       ]
     },
     {
       "id": "yroboqtf50",
-      "title": "",
-      "color": null,
+      "title": "sex",
+      "color": "#c9930f",
       "image": null,
       "questions": [
         {
           "id": "ig3wx252di",
           "value": 100,
-          "question": "",
-          "answer": "",
+          "question": "Aus welchem Game ist das?",
+          "answer": "mk 8",
           "alt": [],
           "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "5713zbzpts",
-          "value": 200,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "utig4ezyhi",
-          "value": 300,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "5bjjj14vo1",
-          "value": 400,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "fcfivuqjbq",
-          "value": 500,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
+          "video": "5ko3hbx0dbt9gmat.mp4",
           "audio": null
         }
       ]
     },
     {
       "id": "r5gkvvzp43",
-      "title": "",
-      "color": null,
+      "title": "anus",
+      "color": "#8a3fa0",
       "image": null,
       "questions": [
         {
           "id": "dsk923lbcm",
           "value": 100,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "t977rayb6b",
-          "value": 200,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "adn7wprsxr",
-          "value": 300,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "ixyjx1tn6m",
-          "value": 400,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "6vmfwxipxi",
-          "value": 500,
-          "question": "",
-          "answer": "",
+          "question": "penis?",
+          "answer": "Penis!",
           "alt": [],
           "image": null,
           "video": null,
@@ -188,55 +69,15 @@
     },
     {
       "id": "ytp5vgde94",
-      "title": "",
-      "color": null,
+      "title": "schwanz",
+      "color": "#828282",
       "image": null,
       "questions": [
         {
           "id": "1t3a4tdkt9",
           "value": 100,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "inadcks2yt",
-          "value": 200,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "lvyykpescg",
-          "value": 300,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "ldwg9t1xz9",
-          "value": 400,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "w345u7cnoe",
-          "value": 500,
-          "question": "",
-          "answer": "",
+          "question": "Erstes pokemon im pokesex?",
+          "answer": "Bisacum",
           "alt": [],
           "image": null,
           "video": null,
@@ -246,63 +87,23 @@
     },
     {
       "id": "w0c73tmcxa",
-      "title": "",
-      "color": null,
+      "title": "mumu",
+      "color": "#e4312b",
       "image": null,
       "questions": [
         {
           "id": "2pbeyxu7jy",
           "value": 100,
-          "question": "",
-          "answer": "",
+          "question": "Armends schwanzlänge?",
+          "answer": "30cm",
           "alt": [],
           "image": null,
           "video": null,
-          "audio": null
-        },
-        {
-          "id": "gha3xpndec",
-          "value": 200,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "xds5astjjj",
-          "value": 300,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "jsrwt0a248",
-          "value": 400,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "dvu8wolfnh",
-          "value": 500,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
+          "audio": "libwdb9qdau7v5sp.mp3"
         }
       ]
     }
   ],
   "createdAt": 1796494443693,
-  "updatedAt": 1796555645218
+  "updatedAt": 1796556091999
 }
