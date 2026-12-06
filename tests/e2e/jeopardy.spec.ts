@@ -237,26 +237,41 @@ test('Spielablauf mit Host, 4 Testspielern und Streamview', async ({ browser, re
   await expect(host.getByTestId('jc-solution')).toContainText('GEHEIM-10');
   await shot(stream, '04-frage-offen');
 
-  // Buzzer erst nach Freigabe
-  await expect(p2.getByTestId('buzzer')).toBeDisabled();
-  await host.getByTestId('jc-buzzer').click();
-  await expect(p2.getByTestId('buzzer')).toBeEnabled();
+  // Reihum: Testspieler 1 hat das Feld gewählt und antwortet ohne Buzzer
+  for (const p of all) await expect(p.getByTestId('jq-answering')).toContainText('Testspieler 1');
+  await expect(p1.getByTestId('buzzer')).toHaveAttribute('data-tone', 'mine');
+  for (const p of [p2, p3, p4]) {
+    await expect(p.getByTestId('buzzer')).toBeDisabled();
+    await expect(p.getByTestId('buzzer')).toHaveAttribute('data-tone', 'idle');
+  }
+  await expect(host.getByTestId('jc-answering')).toContainText('hat das Feld gewählt');
+  await expect(host.getByTestId('jc-correct')).toContainText('+100');
+  await shot(host, '07-host-frage');
+
+  // Falsch → −100, der Buzzer ist sofort für die anderen frei, es geht um die halben Punkte
+  await host.getByTestId('jc-wrong').click();
+  for (const p of all) await expect(score(p, 'Testspieler 1')).toHaveText('−100');
+  await expect(stream.getByTestId('wrong-flash')).toBeAttached();
+  await expect(p1.getByTestId('buzzer')).toHaveAttribute('data-tone', 'out');
+  for (const p of [p2, p3, p4]) await expect(p.getByTestId('buzzer')).toBeEnabled();
+  await expect(stream.getByTestId('jq-steal')).toContainText('50');
+  await expect(host.getByTestId('jc-steal')).toContainText('50');
+  await shot(stream, '06-falsch');
   await p2.getByTestId('buzzer').click();
   for (const p of all) await expect(p.getByTestId('jq-answering')).toContainText('Testspieler 2');
-  for (const p of [p1, p3, p4]) {
+  for (const p of [p3, p4]) {
     await expect(p.getByTestId('buzzer')).toBeDisabled();
     await expect(p.getByTestId('buzzer')).toHaveAttribute('data-tone', 'late');
   }
   await expect(p2.getByTestId('buzzer')).toHaveAttribute('data-tone', 'mine');
-  await expect(host.getByTestId('jc-answering')).toContainText('Testspieler 2');
+  await expect(host.getByTestId('jc-correct')).toContainText('+50');
   await shot(stream, '05-buzzer');
-  await shot(p1, '05-buzzer-teilnehmer-zu-spaet');
-  await shot(host, '07-host-frage');
+  await shot(p3, '05-buzzer-teilnehmer-zu-spaet');
 
-  // Richtig → +100 für Testspieler 2, Antwort sichtbar, Feld gespielt
+  // Richtig geklaut → +50 für Testspieler 2, Antwort sichtbar, Feld gespielt
   await host.getByTestId('jc-correct').click();
   for (const p of all) {
-    await expect(score(p, 'Testspieler 2')).toHaveText('100');
+    await expect(score(p, 'Testspieler 2')).toHaveText('50');
     await expect(p.getByTestId('jq-answer')).toContainText('GEHEIM-10');
   }
   await host.getByTestId('jc-close').click();
@@ -264,49 +279,66 @@ test('Spielablauf mit Host, 4 Testspielern und Streamview', async ({ browser, re
   // Gespielte Frage lässt sich nicht erneut öffnen
   await expect(host.getByTestId('jb-tile-1-0')).toBeDisabled();
 
-  // Nächste Frage: Testspieler 3 falsch, Testspieler 1 bekommt manuell das Antwortrecht und liegt richtig
+  // Der Zug geht reihum weiter: jetzt Testspieler 2
+  await expect(host.getByTestId('jc-turnline')).toContainText('Testspieler 2 ist am Zug');
+  await expect(host.getByTestId('jturn-tag-Testspieler 2')).toBeVisible();
+  await expect(stream.getByTestId('jeopardy-status')).toContainText('Testspieler 2 wählt');
   await host.getByTestId('jb-tile-0-1').click();
-  await host.getByTestId('jc-buzzer').click();
-  await p3.getByTestId('buzzer').click();
-  await expect(host.getByTestId('jc-answering')).toContainText('Testspieler 3');
+  await expect(host.getByTestId('jc-answering')).toContainText('Testspieler 2');
+  await host.getByTestId('jc-correct').click();
+  for (const p of all) await expect(score(p, 'Testspieler 2')).toHaveText('250');
+  await host.getByTestId('jc-close').click();
+
+  // Testspieler 3 falsch, Testspieler 4 klaut auch falsch, dann vergibt der Host das Antwortrecht von Hand
+  await expect(host.getByTestId('jc-turnline')).toContainText('Testspieler 3 ist am Zug');
+  await host.getByTestId('jb-tile-2-0').click();
   await host.getByTestId('jc-wrong').click();
-  for (const p of all) await expect(score(p, 'Testspieler 3')).toHaveText('−200');
-  await expect(stream.getByTestId('wrong-flash')).toBeAttached();
-  await shot(stream, '06-falsch');
-  // Testspieler 3 ist für diese Frage gesperrt, auch nach erneuter Freigabe
-  await host.getByTestId('jc-buzzer').click();
+  for (const p of all) await expect(score(p, 'Testspieler 3')).toHaveText('−100');
+  await p4.getByTestId('buzzer').click();
+  await expect(host.getByTestId('jc-answering')).toContainText('Testspieler 4');
+  await host.getByTestId('jc-wrong').click();
+  for (const p of all) await expect(score(p, 'Testspieler 4')).toHaveText('−50');
+  // Gesperrt bleibt gesperrt, die übrigen dürfen weiter klauen
   await expect(p3.getByTestId('buzzer')).toHaveAttribute('data-tone', 'out');
-  await expect(p3.getByTestId('buzzer')).toBeDisabled();
-  await host.getByTestId('jc-buzzer').click(); // wieder sperren
+  await expect(p4.getByTestId('buzzer')).toHaveAttribute('data-tone', 'out');
+  await expect(p1.getByTestId('buzzer')).toBeEnabled();
+  await host.getByTestId('jc-buzzer').click(); // sperren
   await host.getByTestId('jgrant-Testspieler 1').click();
   await expect(p1.getByTestId('buzzer')).toHaveAttribute('data-tone', 'mine');
   await host.getByTestId('jc-correct').click();
-  for (const p of all) await expect(score(p, 'Testspieler 1')).toHaveText('200');
+  for (const p of all) await expect(score(p, 'Testspieler 1')).toHaveText('−50');
   await host.getByTestId('jc-close').click();
 
   // Frage ohne richtige Antwort: aufdecken
-  await host.getByTestId('jb-tile-2-0').click();
-  await host.getByTestId('jc-buzzer').click();
-  await p4.getByTestId('buzzer').click();
+  await expect(host.getByTestId('jc-turnline')).toContainText('Testspieler 4 ist am Zug');
+  await host.getByTestId('jb-tile-1-1').click();
   await host.getByTestId('jc-wrong').click();
+  for (const p of all) await expect(score(p, 'Testspieler 4')).toHaveText('−250');
   await host.getByTestId('jc-reveal').click();
-  for (const p of all) await expect(p.getByTestId('jq-answer')).toContainText('GEHEIM-20');
+  for (const p of all) await expect(p.getByTestId('jq-answer')).toContainText('GEHEIM-11');
   await shot(stream, '06-antwort-aufgedeckt');
   await host.getByTestId('jc-close').click();
 
+  // Nach Testspieler 4 ist wieder Testspieler 1 dran; der Host kann den Zug auch von Hand setzen
+  await expect(host.getByTestId('jc-turnline')).toContainText('Testspieler 1 ist am Zug');
+  await host.getByTestId('jturn-Testspieler 3').click();
+  await expect(host.getByTestId('jc-turnline')).toContainText('Testspieler 3 ist am Zug');
+  await expect(stream.getByTestId('jeopardy-status')).toContainText('Testspieler 3 wählt');
+
   // Rangliste im Stream
   const rank = stream.getByTestId('jeopardy-ranking');
-  await expect(rank.locator('.jrank-row').first()).toContainText('Testspieler 1');
+  await expect(rank.locator('.jrank-row').first()).toContainText('Testspieler 2');
   await expect(rank.locator('.jrank-row.is-lead')).toHaveCount(1);
 
   // Spiel beenden → Endstand
   await host.getByTestId('jc-end').click();
   await host.getByTestId('jc-end-confirm').click();
-  for (const p of all) await expect(p.getByTestId('jeopardy-final')).toContainText('Testspieler 1 gewinnt!');
+  for (const p of all) await expect(p.getByTestId('jeopardy-final')).toContainText('Testspieler 2 gewinnt!');
   const rows = stream.locator('.jfinal-row');
   await expect(rows).toHaveCount(4);
-  await expect(rows.nth(0)).toContainText('Testspieler 1');
-  await expect(rows.nth(1)).toContainText('Testspieler 2');
+  await expect(rows.nth(0)).toContainText('Testspieler 2');
+  await expect(rows.nth(1)).toContainText('Testspieler 1');
+  await expect(rows.nth(3)).toContainText('Testspieler 4');
   await expect(host.getByTestId('jc-final')).toBeVisible();
   await stream.waitForTimeout(900);
   await shot(stream, '08-endstand');
@@ -325,19 +357,23 @@ test('Spielablauf mit Host, 4 Testspielern und Streamview', async ({ browser, re
 test('Gleichzeitige und mehrfache Buzzer, Verbindungsabbruch, Rückgängig, Ende bei offener Frage', async ({ browser, request }) => {
   test.setTimeout(150_000);
   const { host, players, stream, code } = await setupGame(browser, request, 'E2E Stress');
-  const [p1, p2, p3] = players;
+  const [p1, p2, p3, p4] = players;
+  const stealers = [p2, p3, p4];
 
-  // Drei Teilnehmer buzzern im selben Moment, einer klickt zusätzlich mehrfach
+  // Testspieler 1 wählt und liegt falsch → drei Teilnehmer buzzern im selben Moment zum Klauen, einer mehrfach
   await host.getByTestId('jb-tile-0-0').click();
-  await host.getByTestId('jc-buzzer').click();
-  await Promise.all(players.map((p) => expect(p.getByTestId('buzzer')).toBeEnabled()));
+  await host.getByTestId('jc-wrong').click();
+  await expect(score(stream, 'Testspieler 1')).toHaveText('−100');
+  await Promise.all(stealers.map((p) => expect(p.getByTestId('buzzer')).toBeEnabled()));
+  await expect(p1.getByTestId('buzzer')).toBeDisabled();
   // force: alle Klicks gehen ab, auch wenn ein Button schon gesperrt ist (wie ein echter Klick im selben Moment)
   const hit = (p: Page) => p.getByTestId('buzzer').click({ force: true, timeout: 3000 }).catch(() => {});
-  await Promise.all([hit(p1), hit(p2), hit(p3), hit(p3), hit(p3), p3.keyboard.press('Space')]);
+  await Promise.all([hit(p2), hit(p3), hit(p4), hit(p4), hit(p4), p4.keyboard.press('Space'), hit(p1)]);
   await expect(host.getByTestId('jc-answering')).toBeVisible();
   const answering = (await host.getByTestId('jc-answering').locator('b').textContent())!;
   // Genau eine Person hat das Antwortrecht, alle Ansichten sind sich einig
   for (const p of [...players, stream]) await expect(p.getByTestId('jq-answering')).toContainText(answering);
+  expect(answering).not.toBe('Testspieler 1');
   const mine = await Promise.all(players.map((p) => p.getByTestId('buzzer').getAttribute('data-tone')));
   expect(mine.filter((t) => t === 'mine')).toHaveLength(1);
   // Verlauf: genau ein Buzzer-Eintrag
@@ -345,23 +381,24 @@ test('Gleichzeitige und mehrfache Buzzer, Verbindungsabbruch, Rückgängig, Ende
 
   // Versehentlich falsch bewertet → Rückgängig stellt Punkte und Antwortrecht wieder her
   await host.getByTestId('jc-wrong').click();
-  await expect(score(stream, answering)).toHaveText('−100');
+  await expect(score(stream, answering)).toHaveText('−50');
   await host.getByTestId('jc-undo').click();
   await expect(score(stream, answering)).toHaveText('0');
   await expect(host.getByTestId('jc-answering')).toContainText(answering);
   await host.getByTestId('jc-correct').click();
-  await expect(score(stream, answering)).toHaveText('100');
+  await expect(score(stream, answering)).toHaveText('50');
   await host.getByTestId('jc-close').click();
 
   // Punkte von Hand korrigieren
-  await host.getByTestId('jplus-Testspieler 4').click();
-  await expect(score(stream, 'Testspieler 4')).toHaveText('100');
+  await host.getByTestId('jplus-Testspieler 1').click();
+  await expect(score(stream, 'Testspieler 1')).toHaveText('0');
   await host.getByTestId('jscore-Testspieler 4').click();
   await host.getByTestId('jscore-Testspieler 4-input').fill('450');
   await host.getByTestId('jscore-Testspieler 4-input').press('Enter');
   await expect(score(stream, 'Testspieler 4')).toHaveText('450');
 
-  // Verbindungsabbruch: Testspieler 2 schließt den Tab und kommt zurück → Stand wird wiederhergestellt
+  // Verbindungsabbruch: Testspieler 2 ist am Zug, wählt, schließt den Tab und kommt zurück → Stand wird wiederhergestellt
+  await expect(host.getByTestId('jc-turnline')).toContainText('Testspieler 2 ist am Zug');
   await host.getByTestId('jb-tile-1-1').click();
   const ctx2 = p2.context();
   const url2 = p2.url();
@@ -372,8 +409,7 @@ test('Gleichzeitige und mehrfache Buzzer, Verbindungsabbruch, Rückgängig, Ende
   await expect(p2b.getByTestId('jq-text')).toHaveText('Frage 2.2 zu Mario');
   await expect(score(p2b, 'Testspieler 4')).toHaveText('450');
   await expect(host.getByTestId('jplayer-Testspieler 2')).not.toContainText('getrennt');
-  await host.getByTestId('jc-buzzer').click();
-  await p2b.getByTestId('buzzer').click();
+  await expect(p2b.getByTestId('buzzer')).toHaveAttribute('data-tone', 'mine');
   await expect(host.getByTestId('jc-answering')).toContainText('Testspieler 2');
 
   // Rohzugriff per Socket: Teilnehmer können keine Host-Befehle, und vor dem Aufdecken keine Lösung sehen

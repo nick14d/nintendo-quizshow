@@ -93,8 +93,8 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
                 mirrored={p.mirrored}
                 points={j.scores[p.id] ?? 0}
                 showPoints
-                active={(j.phase === 'question' && j.answeringId === p.id) || won}
-                activeLabel={won ? 'Sieger' : 'Antwortet'}
+                active={(j.phase === 'question' && j.answeringId === p.id) || (j.phase === 'board' && j.turnId === p.id) || won}
+                activeLabel={won ? 'Sieger' : j.phase === 'board' ? 'Am Zug' : 'Antwortet'}
                 connected={p.connected}
                 badge={locked ? 'Gesperrt' : undefined}
                 wrongSeq={lj && !lj.correct && lj.playerId === p.id ? lj.seq : null}
@@ -137,6 +137,7 @@ function JSidebar({ state, j, hostStream }: { state: PublicState; j: JPublicStat
   const camW = fit >= 3 ? 190 : fit >= 2 ? 240 : CAM_MAX_W;
   const top = j.final?.filter((r) => r.rank === 1) ?? [];
   const answering = state.players.find((p) => p.id === j.answeringId);
+  const turnName = j.phase === 'board' ? state.players.find((p) => p.id === j.turnId)?.name ?? null : null;
   const q = j.question;
   return (
     <div className="sidebar-inner">
@@ -160,13 +161,17 @@ function JSidebar({ state, j, hostStream }: { state: PublicState; j: JPublicStat
             {j.phase === 'final'
               ? top.length === 1 ? `${top[0].name} gewinnt` : top.length > 1 ? 'Gleichstand' : 'Spiel beendet'
               : j.phase !== 'question'
-                ? 'Frage wählen'
+                ? turnName
+                  ? `${turnName} wählt`
+                  : 'Frage wählen'
                 : q?.resolved
                   ? 'Aufgelöst'
                   : answering
                     ? `${answering.name} antwortet`
                     : j.buzzer === 'open'
-                      ? 'Buzzer frei'
+                      ? j.steal
+                        ? `Klauen: ${j.stealValue}`
+                        : 'Buzzer frei'
                       : 'Buzzer gesperrt'}
           </span>
         </div>
@@ -209,7 +214,13 @@ function QuestionCard({ q, j, state, width, height, clockOffset, silent }: { q: 
     <div className="jq-card" style={{ width, height, ...(cat?.color ? { ['--jb-cat' as string]: cat.color } : {}) }} data-testid="jeopardy-question">
       <div className="jq-head">
         <span className="jq-cat display">{q.categoryTitle}</span>
-        <span className="jq-value display">{q.value}</span>
+        {j.steal && !q.resolved ? (
+          <span className="jq-value is-steal display" data-testid="jq-steal">
+            <small>Klauen</small> {j.stealValue}
+          </span>
+        ) : (
+          <span className="jq-value display">{q.value}</span>
+        )}
       </div>
       <div className={`jq-body ${hasVisual ? 'has-visual' : ''} ${q.revealed ? 'is-revealed' : ''}`}>
         {q.image && <img className="jq-image" src={q.image.url} alt="" data-testid="jq-image" />}
@@ -240,10 +251,10 @@ function QuestionCard({ q, j, state, width, height, clockOffset, silent }: { q: 
         )}
         {!q.resolved && answering && (
           <span key={`a${answering.id}`} className="jq-turn" style={{ ['--pc' as string]: colorFor(answering.color).hex, ['--pc-ink' as string]: colorFor(answering.color).ink }} data-testid="jq-answering">
-            {answering.name} {j.answeringBy === 'buzzer' ? 'hat gebuzzert' : 'antwortet'}
+            {answering.name} {j.answeringBy === 'buzzer' ? (j.steal ? 'will klauen' : 'hat gebuzzert') : 'antwortet'}
           </span>
         )}
-        {!q.resolved && !answering && j.buzzer === 'open' && <span className="jq-buzz-open" data-testid="jq-buzz-open">Buzzer frei</span>}
+        {!q.resolved && !answering && j.buzzer === 'open' && <span className="jq-buzz-open" data-testid="jq-buzz-open">{j.steal ? `Buzzer frei · ${j.stealValue} Punkte klauen` : 'Buzzer frei'}</span>}
       </div>
     </div>
   );

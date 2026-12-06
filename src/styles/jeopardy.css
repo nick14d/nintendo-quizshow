@@ -375,3 +375,7 @@
 .jlauncher { right: 30px; bottom: 28px; }
 
 .jb-board.is-still :is(.jb-head, .jb-tile) { animation: none; }
+.jc-turnline { font-size: 17px; color: var(--text-2); margin: -2px 0 2px; }
+.jc-turnline b { color: var(--yellow); }
+.jq-value.is-steal { display: inline-flex; align-items: baseline; gap: 10px; }
+.jq-value.is-steal small { font-family: var(--font-body); font-size: 15px; font-weight: 900; text-transform: uppercase; letter-spacing: .08em; color: var(--jb-text); opacity: .85; }

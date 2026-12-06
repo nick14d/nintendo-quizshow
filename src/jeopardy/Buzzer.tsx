@@ -44,9 +44,10 @@ export function Buzzer({ socket, j, selfId }: { socket: Socket | null; j: JPubli
   let tone = 'idle';
   if (mine) [label, tone] = ['Du bist dran!', 'mine'];
   else if (lockedOut) [label, tone] = ['Gesperrt', 'out'];
+  else if (j.answeringId && j.answeringBy === 'turn') [label, tone] = ['Warte …', 'idle'];
   else if (j.answeringId) [label, tone] = ['Zu spät', 'late'];
   else if (sentRound === j.buzzerRound && j.buzzer === 'open') [label, tone] = [rejected ?? 'Gesendet …', 'late'];
-  else if (j.buzzer === 'open' && !j.paused) [label, tone] = ['Buzzer', 'ready'];
+  else if (j.buzzer === 'open' && !j.paused) [label, tone] = [j.steal ? 'Klauen!' : 'Buzzer', 'ready'];
   return (
     <div className={`jbuzzer tone-${tone}`} data-testid="buzzer-wrap">
       <button type="button" className="jbuzzer-btn" onClick={buzz} disabled={!canBuzz} data-testid="buzzer" data-tone={tone} aria-label="Buzzer">

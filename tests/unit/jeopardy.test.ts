@@ -54,6 +54,73 @@ describe('Jeopardy-Engine', () => {
     expect(JSON.stringify(st)).not.toContain('Antwort 0/0');
   });
 
+  it('Zug reihum: wer wählt, antwortet ohne Buzzer; nach Falsch klauen die anderen für die Hälfte', () => {
+    expect(j.publicState().turnId).toBe('p1');
+    j.open(0, 0); // 100
+    let st = j.publicState();
+    expect(st.answeringId).toBe('p1');
+    expect(st.answeringBy).toBe('turn');
+    expect(st.buzzer).toBe('locked');
+    expect(j.buzz('p2').ok).toBe(false); // niemand kann dazwischenbuzzern
+    j.judge(false);
+    st = j.publicState();
+    expect(st.scores.p1).toBe(-100);
+    expect(st.steal).toBe(true);
+    expect(st.stealValue).toBe(50);
+    expect(st.buzzer).toBe('open'); // geht von selbst auf
+    expect(j.buzz('p1').ok).toBe(false); // wer falsch lag, ist raus
+    expect(j.buzz('p3').ok).toBe(true);
+    j.judge(false);
+    expect(j.publicState().scores.p3).toBe(-50);
+    expect(j.publicState().buzzer).toBe('open'); // die Übrigen dürfen weiter
+    expect(j.buzz('p2').ok).toBe(true);
+    j.judge(true);
+    expect(j.publicState().scores.p2).toBe(50);
+    j.close();
+    st = j.publicState();
+    expect(st.turnId).toBe('p2'); // der Nächste nach dem, der gewählt hat
+    expect(st.steal).toBe(false);
+    j.open(1, 1); // 200
+    expect(j.publicState().answeringId).toBe('p2');
+    j.judge(true);
+    expect(j.publicState().scores.p2).toBe(250);
+    j.close();
+    expect(j.publicState().turnId).toBe('p3');
+  });
+
+  it('Zug: Zurücklegen behält den Zug, Überspringen gibt ihn weiter, Host kann ihn setzen, Rückgängig stellt ihn her', () => {
+    j.open(0, 0);
+    j.close(); // ohne Bewertung zurückgelegt
+    expect(j.publicState().turnId).toBe('p1');
+    j.open(0, 0);
+    j.skip();
+    expect(j.publicState().turnId).toBe('p2');
+    expect(j.setTurn('p4')).toBeNull();
+    expect(j.publicState().turnId).toBe('p4');
+    expect(j.setTurn('niemand')).toMatch(/nicht gefunden/);
+    j.open(0, 1);
+    j.judge(true);
+    j.close();
+    expect(j.publicState().turnId).toBe('p1'); // nach dem Letzten wieder der Erste
+    j.undo();
+    expect(j.publicState().turnId).toBe('p4');
+    // 75 Punkte: Hälfte wird gerundet
+    const b = board();
+    b.categories[0].questions[0].value = 75;
+    const k = new JeopardyGame(b, () => players);
+    k.open(0, 0);
+    k.judge(false);
+    expect(k.publicState().stealValue).toBe(38);
+  });
+
+  it('Zug: geht der Spieler am Zug, wählt der Erste', () => {
+    const ps = [...players];
+    const k = new JeopardyGame(board(), () => ps);
+    k.setTurn('p3');
+    ps.splice(2, 1);
+    expect(k.publicState().turnId).toBe('p1');
+  });
+
   it('erster Buzzer gewinnt, danach ist gesperrt; Doppelklicks zählen nicht', () => {
     j.open(0, 0);
     expect(j.buzz('p2').ok).toBe(false); // Buzzer noch gesperrt

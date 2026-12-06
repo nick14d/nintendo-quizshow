@@ -207,7 +207,15 @@ export interface JPublicState {
   /** Spieler mit Antwortrecht (erster gültiger Buzzer oder vom Host vergeben). */
   answeringId: string | null;
   /** Wie das Antwortrecht zustande kam. */
-  answeringBy: 'buzzer' | 'host' | null;
+  answeringBy: 'buzzer' | 'host' | 'turn' | null;
+  /** Wer reihum als Nächstes ein Feld wählt. */
+  turnId: string | null;
+  /** Wer die offene Frage gewählt hat (antwortet zuerst ohne Buzzer). */
+  chooserId: string | null;
+  /** Nach einer Falschantwort: andere buzzern für die halben Punkte. */
+  steal: boolean;
+  /** Halbe Punkte der offenen Frage (für die Anzeige beim Klauen). */
+  stealValue: number | null;
   /** Spieler, die bei dieser Frage schon falsch lagen (für den Buzzer gesperrt). */
   lockedOut: string[];
   /** Buzzer-Eingänge in Server-Reihenfolge seit der letzten Freigabe. */
@@ -251,6 +259,7 @@ export type JeopardyCommand =
   | { type: 'jOpen'; categoryIndex: number; rowIndex: number }
   | { type: 'jBuzzer'; open: boolean }
   | { type: 'jGrant'; playerId: string | null }
+  | { type: 'jTurn'; playerId: string }
   | { type: 'jJudge'; correct: boolean }
   | { type: 'jReveal' }
   | { type: 'jClose' }
