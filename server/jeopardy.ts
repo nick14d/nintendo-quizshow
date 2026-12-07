@@ -248,7 +248,7 @@ export class JeopardyGame {
     this.s.buzzer = 'locked';
     this.s.answeringId = playerId;
     this.s.answeringBy = 'host';
-    this.log('grant', `Antwortrecht an ${this.name(playerId)}`);
+    this.log('grant', `${this.name(playerId)} hat das Antwortrecht`);
     return null;
   }
 

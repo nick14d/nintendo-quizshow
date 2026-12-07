@@ -49,7 +49,7 @@ export function HostPage() {
 
   if (!creds || conn.status === 'denied')
     return <NotFoundPage title="Kein Host-Zugriff" text="Das Host-Panel lässt sich nur in dem Browser öffnen, in dem die Show erstellt wurde." />;
-  if (conn.status === 'notfound') return <NotFoundPage title="Session nicht gefunden" text="Diese Show existiert nicht mehr. Erstelle eine neue." />;
+  if (conn.status === 'notfound') return <NotFoundPage title="Show nicht gefunden" text="Diese Show existiert nicht mehr. Erstelle eine neue." />;
   const hs = conn.hostState;
   if (!hs) return <div className="page page-narrow"><p className="muted">Verbinde mit der Show …</p></div>;
   const st = hs.publicState;
@@ -65,7 +65,7 @@ export function HostPage() {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      toast('Kopieren nicht möglich – bitte Link manuell markieren.');
+      toast('Kopieren nicht möglich. Markiere den Link und kopiere ihn von Hand.');
     }
   };
 
@@ -127,7 +127,7 @@ export function HostPage() {
       <div className={`host-body phase-${st.phase}`}>
         <section className="host-col host-players panel">
           <div className="col-head">
-            <h2>Teilnehmer <span className="muted">{st.players.length}</span></h2>
+            <h2>Spieler <span className="muted">{st.players.length}</span></h2>
             {st.phase !== 'round' && st.players.length > 1 && (
               <button className="btn btn-sm" onClick={() => fire({ type: 'shuffleOrder' })}>Reihenfolge mischen</button>
             )}
@@ -145,8 +145,8 @@ export function HostPage() {
               <SettingsPanel hs={hs} send={fire} />
               <div className="host-start">
                 <div>
-                  <b>{st.players.length}</b> Teilnehmer, davon <b>{st.players.filter((p) => p.ready).length}</b> bereit.
-                  {st.players.length === 0 && <span className="muted"> Ohne Teilnehmer kann das Spiel nicht starten.</span>}
+                  <b>{st.players.length}</b> Spieler, davon <b>{st.players.filter((p) => p.ready).length}</b> bereit.
+                  {st.players.length === 0 && <span className="muted"> Ohne Spieler kann das Spiel nicht starten.</span>}
                 </div>
                 <button className="btn btn-primary btn-lg" disabled={st.players.length === 0} onClick={() => fire({ type: 'startGame' })} data-testid="start-game">
                   Show starten
@@ -181,8 +181,8 @@ export function HostPage() {
                   <History hs={hs} />
                 </>
               )}
-              <div className="col-head"><h2>Session</h2></div>
-              <p className="muted small">Code <b className="code">{st.code}</b>. Die Streamview kannst du als Browserquelle in OBS einbinden (1920 × 1080). Sie zeigt keine Lösungen und keine Host-Steuerung.</p>
+              <div className="col-head"><h2>Show</h2></div>
+              <p className="muted small">Code <b className="code">{st.code}</b>. Die Streamview kannst du in OBS als Browserquelle mit 1920 × 1080 Pixeln einbinden. Sie zeigt keine Lösungen und keine Host-Steuerung.</p>
               {st.phase !== 'lobby' && (
                 <div className="field">
                   <span>Kommende Spiele</span>
@@ -195,14 +195,14 @@ export function HostPage() {
           <div className="danger-zone">
             {confirmReset ? (
               <div className="confirm">
-                <span className="small">Alle Herzen, Punkte und Ergebnisse zurücksetzen? Teilnehmer bleiben verbunden.</span>
+                <span className="small">Alle Herzen, Punkte und Ergebnisse zurücksetzen? Die Spieler bleiben verbunden.</span>
                 <div className="confirm-actions">
                   <button className="btn btn-danger btn-sm" onClick={() => { fire({ type: 'resetSession' }); setConfirmReset(false); }} data-testid="reset-confirm">Ja, zurücksetzen</button>
                   <button className="btn btn-ghost btn-sm" onClick={() => setConfirmReset(false)}>Abbrechen</button>
                 </div>
               </div>
             ) : (
-              <button className="btn btn-ghost btn-sm" onClick={() => setConfirmReset(true)} data-testid="reset-session">Session zurücksetzen</button>
+              <button className="btn btn-ghost btn-sm" onClick={() => setConfirmReset(true)} data-testid="reset-session">Show zurücksetzen</button>
             )}
           </div>
         </section>

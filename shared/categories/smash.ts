@@ -6,7 +6,7 @@ import { fields } from './util';
 // Stand: finaler DLC (Sora, 2021).
 export const smash: Category = {
   id: 'smash',
-  title: 'Super Smash Bros. Ultimate – Kämpfer',
+  title: 'Kämpfer aus Super Smash Bros. Ultimate',
   assetDir: '/assets/smash',
   source: 'Offizielle Kämpferliste smashbros.com, 89 Kämpfer (finaler Stand)',
   fields: fields([

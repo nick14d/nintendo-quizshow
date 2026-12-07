@@ -141,7 +141,7 @@ export class CustomCategories {
       for (const [i, raw] of input.fields.entries()) {
         const name = clean(raw?.name, 60);
         if (!name) throw new UserError(`Feld ${i + 1} hat keinen Namen.`);
-        if (names.has(name.toLowerCase())) throw new UserError(`„${name}“ kommt doppelt vor.`);
+        if (names.has(name.toLowerCase())) throw new UserError(`"${name}" kommt doppelt vor.`);
         names.add(name.toLowerCase());
         const alt = (Array.isArray(raw.alt) ? raw.alt : []).map((a) => clean(a, 60)).filter(Boolean).slice(0, 10);
         const old = raw.id ? oldFields.get(raw.id) : undefined;
@@ -150,8 +150,8 @@ export class CustomCategories {
         if (raw.image === 'keep') image = old?.image;
         else if (typeof raw.image === 'string') {
           const decoded = decodeImage(raw.image);
-          if (!decoded) throw new UserError(`Das Bild von „${name}“ ist kein PNG, JPG oder WebP.`);
-          if (decoded.buf.length > MAX_IMAGE_BYTES) throw new UserError(`Das Bild von „${name}“ ist zu groß.`);
+          if (!decoded) throw new UserError(`Das Bild von "${name}" ist kein PNG, JPG oder WebP.`);
+          if (decoded.buf.length > MAX_IMAGE_BYTES) throw new UserError(`Das Bild von "${name}" ist zu groß.`);
           // Zufälliger Dateiname: unbenutzte Felder lassen sich nicht erraten, und Browser-Caches sehen ein neues Bild sofort
           image = `${fid}-${rid(6)}.${decoded.ext}`;
           changes.push({ path: `custom/${id}/${image}`, content: decoded.buf });
@@ -164,7 +164,7 @@ export class CustomCategories {
 
       const stored: StoredCategory = { id, title, theme, fields, updatedAt: Date.now() };
       changes.push({ path: `custom/${id}/category.json`, content: Buffer.from(JSON.stringify(stored, null, 2) + '\n') });
-      await this.store.commit(changes, `Kategorie „${title}“ ${existing ? 'aktualisiert' : 'angelegt'}`);
+      await this.store.commit(changes, `Kategorie "${title}" ${existing ? 'aktualisiert' : 'angelegt'}`);
       // Wird eine eingebaute Kategorie überarbeitet, liegt danach eine Kopie im Speicher, die das Original ersetzt
       this.apply(changes);
       this.cats.set(id, stored);
@@ -179,7 +179,7 @@ export class CustomCategories {
       const cat = this.cats.get(id);
       if (!cat) throw new UserError(isBuiltinCategory(id) ? 'Diese Kategorie ist bereits im Originalzustand.' : 'Diese Kategorie gibt es nicht.');
       const changes: Change[] = [...this.files.keys()].filter((p) => p.startsWith(`custom/${id}/`)).map((p) => ({ path: p, content: null }));
-      await this.store.commit(changes, `Kategorie „${cat.title}“ gelöscht`);
+      await this.store.commit(changes, `Kategorie "${cat.title}" gelöscht`);
       this.apply(changes);
       this.cats.delete(id);
       this.publish();

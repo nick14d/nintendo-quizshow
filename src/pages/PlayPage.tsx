@@ -34,13 +34,13 @@ export function PlayPage() {
   if (!creds) return <Navigate to={`/join/${code}`} replace />;
   if (conn.status === 'kicked') {
     storage.clearPlayer(code);
-    return <NotFoundPage title="Du wurdest entfernt" text="Der Host hat dich aus dieser Session entfernt." />;
+    return <NotFoundPage title="Du wurdest entfernt" text="Der Host hat dich aus dieser Show entfernt." />;
   }
   if (conn.status === 'denied') {
     storage.clearPlayer(code);
     return <Navigate to={`/join/${code}`} replace />;
   }
-  if (conn.status === 'notfound') return <NotFoundPage title="Session beendet" text="Diese Show gibt es nicht mehr." />;
+  if (conn.status === 'notfound') return <NotFoundPage title="Show beendet" text="Diese Show gibt es nicht mehr." />;
   if (!conn.state) return <div className="page page-narrow"><p className="muted">Verbinde …</p></div>;
 
   const me = conn.state.players.find((p) => p.id === conn.playerId);

@@ -18,7 +18,7 @@ export function JeopardyLauncher({ hs, onOpen }: { hs: HostState; onOpen: () => 
       </span>
       <span className="jlauncher-text">
         <span className="jlauncher-title display">Jeopardy</span>
-        <span className="jlauncher-sub">{live ? 'läuft gerade · zum Pult' : 'Boards & Spiel'}</span>
+        <span className="jlauncher-sub">{live ? 'läuft gerade · zum Jeopardy-Pult' : 'Boards & Spiel'}</span>
       </span>
     </button>
   );

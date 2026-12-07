@@ -7,7 +7,7 @@ export const consoles: Category = {
   id: 'consoles',
   title: 'Nintendo-Konsolen',
   assetDir: '/assets/consoles',
-  source: 'Nintendo Fandom „List of best-selling consoles“ / Wikipedia „List of best-selling game consoles“ (Dezember 2026)',
+  source: 'Nintendo Fandom "List of best-selling consoles" / Wikipedia "List of best-selling game consoles" (Dezember 2026)',
   fields: fields([
     ['color-tv-game', 'Color TV-Game'],
     ['game-and-watch', 'Game & Watch'],

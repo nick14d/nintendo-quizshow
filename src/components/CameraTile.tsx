@@ -30,9 +30,9 @@ interface Props {
   /** Diese Person ist gerade im Spotlight (Markierung in der Kamerareihe). */
   spotlit?: boolean;
   testId?: string;
-  /** Beschriftung des Markers bei active (Standard „Am Zug“). */
+  /** Beschriftung des Markers bei active (Standard "Am Zug"). */
   activeLabel?: string;
-  /** Kleines Schild oben links (z. B. „Gesperrt“ bei Jeopardy), nur wenn nicht active. */
+  /** Kleines Schild oben links (z. B. "Gesperrt" bei Jeopardy), nur wenn nicht active. */
   badge?: string;
   /** Akzent des Schilds. */
   badgeTone?: 'muted' | 'gold';

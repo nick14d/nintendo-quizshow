@@ -196,7 +196,7 @@ export interface PublicRound {
   speed: boolean;
   /** Doppelte Punkte in diesem Spiel. */
   double: boolean;
-  /** Server-Zeit, zu der das Rundenintro (Abdunkeln, „Runde x von y“, Kategorie, Felder) endet. */
+  /** Server-Zeit, zu der das Rundenintro (Abdunkeln, "Runde x von y", Kategorie, Felder) endet. */
   introStartedAt: number;
   introEndsAt: number;
 }

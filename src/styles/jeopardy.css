@@ -80,7 +80,7 @@
 .sidebar-body.fit-2 .jrank-row { padding: 5px 10px; font-size: 17px; }
 .sidebar-body.fit-2 .jstatus-text { font-size: 28px; }
 
-/* Schild in der Kamerakarte (z. B. „Gesperrt“) */
+/* Schild in der Kamerakarte (z. B. "Gesperrt") */
 .cam-badge.tone-muted { background: rgba(8,10,13,.78); color: #ff9b94; }
 .cam-badge.tone-gold { background: var(--yellow); color: #2a1d00; }
 

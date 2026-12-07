@@ -37,7 +37,7 @@ export function DiagPanel({ peers, names, diagnostics, onClose }: Props) {
     if (!p) return 'Unbekannt';
     if (p.kind === 'host') return 'Host';
     if (p.kind === 'stream') return 'Streamview';
-    return names[p.playerId ?? ''] ?? 'Teilnehmer';
+    return names[p.playerId ?? ''] ?? 'Spieler';
   };
   const ok = (b: boolean | undefined) => (b === undefined ? '…' : b ? '✓' : '✕');
 
@@ -60,7 +60,7 @@ export function DiagPanel({ peers, names, diagnostics, onClose }: Props) {
       )}
       {probe && !probe.relay && (
         <p className="diag-hint">
-          Der Vermittler-Server ist von hier nicht erreichbar. Bei strengen Netzen (DS-Lite, Mobilfunk) kommen Kameras dann nicht an.
+          Der Vermittler-Server ist von hier nicht erreichbar. Bei strengen Netzen wie DS-Lite oder Mobilfunk kommen Kameras dann nicht an.
           {probe.candidateErrors.length > 0 && <><br />Fehler: {probe.candidateErrors.slice(0, 4).join(' · ')}</>}
           {probe.error && <><br />{probe.error}</>}
         </p>

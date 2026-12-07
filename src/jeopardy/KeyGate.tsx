@@ -8,8 +8,8 @@ export function KeyGate({ adminKey, onKey, error, children }: { adminKey: string
     <div className="panel jkey" data-testid="jeopardy-keygate">
       <h2>Jeopardy freischalten</h2>
       <p className="muted">
-        Boards enthalten alle Fragen und Lösungen. Deshalb sind Editor und Board-Verwaltung mit deinem Admin-Schlüssel geschützt, demselben wie für die Admin-Seite
-        (Umgebungsvariable <code>ADMIN_KEY</code>). Er bleibt nur in diesem Browser gespeichert.
+        Boards enthalten alle Fragen und Lösungen. Deshalb schützt dein Admin-Schlüssel den Editor und die Board-Verwaltung.
+        Es ist derselbe Schlüssel wie für die Admin-Seite, also die Umgebungsvariable <code>ADMIN_KEY</code>. Er bleibt nur in diesem Browser gespeichert.
       </p>
       <form
         className="jkey-form"

@@ -5,7 +5,7 @@ export const INTRO = {
   dimIn: 0,
   roundIn: 250,
   roundOut: 2350,
-  /** Dauer je Sondertafel („Speedrunde“, „Doppelte Punkte“). Muss zu EXTRA_INTRO_MS auf dem Server passen. */
+  /** Dauer je Sondertafel ("Speedrunde", "Doppelte Punkte"). Muss zu EXTRA_INTRO_MS auf dem Server passen. */
   extra: 1600,
   catHold: 2200,
   /** Pro Diagonale (Zeile + Spalte) so viel später. */

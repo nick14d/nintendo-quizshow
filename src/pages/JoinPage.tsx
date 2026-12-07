@@ -91,7 +91,7 @@ export function JoinPage() {
             <>
               <label className="field">
                 <span>Dein Name</span>
-                <span className="muted small">Rausgeflogen? Gib einfach denselben Namen wie vorher ein, dann bekommst du deinen Platz mit Herzen und Punkten zurück.</span>
+                <span className="muted small">Rausgeflogen? Gib denselben Namen wie vorher ein. Dann bekommst du deinen Platz mit Herzen und Punkten zurück.</span>
                 <input className="input" autoFocus value={name} maxLength={20} onChange={(e) => setName(e.target.value)} placeholder="So erscheinst du unter deiner Kamera" data-testid="join-name" />
               </label>
               <div className="field">
@@ -117,7 +117,7 @@ export function JoinPage() {
           <div className="join-preview-frame">
             {stream ? <Video stream={stream} mirrored /> : <span className="muted">Kamera-Vorschau</span>}
           </div>
-          <p className="muted small">{info.playerCount} {info.playerCount === 1 ? 'Person ist' : 'Personen sind'} schon in der Lobby.</p>
+          <p className="muted small">{info.playerCount} {info.playerCount === 1 ? 'Spieler ist' : 'Spieler sind'} schon in der Lobby.</p>
         </div>
       </div>
     </div>

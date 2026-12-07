@@ -62,8 +62,8 @@ export function ResultPanel({ hs, send, nextCategoryTitle }: Props) {
             </tbody>
           </table>
           <div className="host-start">
-            <span>Noch eine Runde? Setzt Herzen, Punkte und Ergebnisse zurück, Teilnehmer bleiben.</span>
-            <button className="btn btn-primary btn-lg" onClick={() => send({ type: 'resetSession' })} data-testid="new-show">Neue Show mit denselben Leuten</button>
+            <span>Noch eine Show? Das setzt Herzen, Punkte und Ergebnisse zurück. Die Spieler bleiben dabei.</span>
+            <button className="btn btn-primary btn-lg" onClick={() => send({ type: 'resetSession' })} data-testid="new-show">Neue Show mit denselben Spielern</button>
           </div>
         </>
       )}

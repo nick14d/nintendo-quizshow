@@ -170,12 +170,12 @@ export function JeopardyEditor({ hs, boardId, adminKey, setAdminKey, onClose }: 
   return (
     <div className="jeditor" data-testid="jeopardy-editor">
       <div className="jed-top">
-        <button className="btn btn-ghost" onClick={leave} data-testid="jed-back">← Boards</button>
+        <button className="btn btn-ghost" onClick={leave} data-testid="jed-back">Zurück zu den Boards</button>
         <input
           className="input jed-title"
           value={draft.title}
           maxLength={J_LIMITS.maxTitle}
-          placeholder="Name des Boards, z. B. Nintendo Jeopardy"
+          placeholder="Name des Boards, zum Beispiel Nintendo Jeopardy"
           onChange={(e) => update((b) => void (b.title = e.target.value))}
           data-testid="jed-title"
         />
@@ -214,7 +214,7 @@ export function JeopardyEditor({ hs, boardId, adminKey, setAdminKey, onClose }: 
               </>
             ) : (
               <>
-                <span className="muted small">{previewOpen ? 'Ausgewählte Frage, wie der Stream sie zeigt.' : 'Spielbrett, wie der Stream es zeigt. Wähle eine Frage, um sie geöffnet zu sehen.'}</span>
+                <span className="muted small">{previewOpen ? 'Ausgewählte Frage, wie die Streamview sie zeigt.' : 'Spielbrett, wie die Streamview es zeigt. Wähle eine Frage, um sie geöffnet zu sehen.'}</span>
                 {previewOpen && (
                   <label className="check small"><input type="checkbox" checked={showAnswer} onChange={(e) => setShowAnswer(e.target.checked)} /> Antwort aufgedeckt</label>
                 )}
@@ -320,13 +320,13 @@ export function JeopardyEditor({ hs, boardId, adminKey, setAdminKey, onClose }: 
               </div>
               <MediaField label="Bild oder Icon (optional)" kind="image" value={draft.categories[sel.ci].image} adminKey={adminKey} onChange={(id) => update((b) => void (b.categories[sel.ci].image = id))} />
               <div className="jform-row">
-                <button className="btn btn-sm" disabled={sel.ci === 0} onClick={() => { update((b) => { const [c] = b.categories.splice(sel.ci, 1); b.categories.splice(sel.ci - 1, 0, c); }); setSel({ kind: 'category', ci: sel.ci - 1 }); }} data-testid="jed-cat-left">← Nach links</button>
-                <button className="btn btn-sm" disabled={sel.ci >= draft.categories.length - 1} onClick={() => { update((b) => { const [c] = b.categories.splice(sel.ci, 1); b.categories.splice(sel.ci + 1, 0, c); }); setSel({ kind: 'category', ci: sel.ci + 1 }); }} data-testid="jed-cat-right">Nach rechts →</button>
+                <button className="btn btn-sm" disabled={sel.ci === 0} onClick={() => { update((b) => { const [c] = b.categories.splice(sel.ci, 1); b.categories.splice(sel.ci - 1, 0, c); }); setSel({ kind: 'category', ci: sel.ci - 1 }); }} data-testid="jed-cat-left">Nach links</button>
+                <button className="btn btn-sm" disabled={sel.ci >= draft.categories.length - 1} onClick={() => { update((b) => { const [c] = b.categories.splice(sel.ci, 1); b.categories.splice(sel.ci + 1, 0, c); }); setSel({ kind: 'category', ci: sel.ci + 1 }); }} data-testid="jed-cat-right">Nach rechts</button>
               </div>
               <div className="danger-zone">
                 {confirmDeleteCat === sel.ci ? (
                   <div className="confirm">
-                    <span className="small">Kategorie „{draft.categories[sel.ci].title || 'ohne Namen'}“ mit allen Fragen löschen?</span>
+                    <span className="small">Kategorie "{draft.categories[sel.ci].title || 'ohne Namen'}" mit allen Fragen löschen?</span>
                     <div className="confirm-actions">
                       <button className="btn btn-sm btn-danger" onClick={() => { update((b) => void b.categories.splice(sel.ci, 1)); setSel(null); setConfirmDeleteCat(null); }} data-testid="jed-cat-delete-confirm">Ja, löschen</button>
                       <button className="btn btn-sm btn-ghost" onClick={() => setConfirmDeleteCat(null)}>Abbrechen</button>
@@ -387,7 +387,7 @@ function QuestionForm({ q, catTitle, pos, adminKey, onChange, onNext }: { q: JQu
         </label>
       </div>
       <label className="field">
-        <span>Auch richtig (eine pro Zeile, nur für dich sichtbar)</span>
+        <span>Auch richtig, eine Antwort pro Zeile, nur für dich sichtbar</span>
         <textarea
           className="input jtextarea"
           rows={2}
@@ -407,11 +407,11 @@ function QuestionForm({ q, catTitle, pos, adminKey, onChange, onNext }: { q: JQu
       <details className="jmore" open={!!(q.hint || q.explanation || q.source)}>
         <summary>Hinweis, Erklärung, Quelle</summary>
         <label className="field">
-          <span>Hinweis (im Stream sichtbar, solange die Antwort verdeckt ist)</span>
+          <span>Hinweis, in der Streamview sichtbar, solange die Antwort verdeckt ist</span>
           <input className="input" maxLength={J_LIMITS.maxExtra} value={q.hint ?? ''} onChange={(e) => onChange((x) => void (x.hint = e.target.value))} data-testid="jed-q-hint" />
         </label>
         <label className="field">
-          <span>Erklärung (erscheint mit der Antwort)</span>
+          <span>Erklärung, erscheint mit der Antwort</span>
           <textarea className="input jtextarea" rows={2} maxLength={J_LIMITS.maxExtra} value={q.explanation ?? ''} onChange={(e) => onChange((x) => void (x.explanation = e.target.value))} data-testid="jed-q-explain" />
         </label>
         <label className="field">
@@ -419,7 +419,7 @@ function QuestionForm({ q, catTitle, pos, adminKey, onChange, onNext }: { q: JQu
           <input className="input" maxLength={J_LIMITS.maxExtra} value={q.source ?? ''} onChange={(e) => onChange((x) => void (x.source = e.target.value))} data-testid="jed-q-source" />
         </label>
       </details>
-      <button className="btn btn-sm" onClick={onNext} data-testid="jed-next">Nächstes Feld →</button>
+      <button className="btn btn-sm" onClick={onNext} data-testid="jed-next">Nächstes Feld</button>
     </div>
   );
 }
@@ -438,7 +438,7 @@ function MediaField({ label, kind, value, adminKey, onChange }: { label: string;
   const upload = async (f: File | undefined) => {
     if (!f) return;
     setErr(null);
-    if (f.size > MAX[kind]) return setErr(`Zu groß (höchstens ${Math.round(MAX[kind] / 1_000_000)} MB).`);
+    if (f.size > MAX[kind]) return setErr(`Zu groß. Erlaubt sind höchstens ${Math.round(MAX[kind] / 1_000_000)} MB.`);
     setBusy(true);
     try {
       const m = await jApi.upload(adminKey, f);

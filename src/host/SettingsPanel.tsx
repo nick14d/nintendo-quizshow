@@ -28,7 +28,7 @@ export function SettingsPanel({ hs, send }: Props) {
     <div className="settings" data-testid="settings">
       <div className="settings-row">
         <label className="field">
-          <span>Herzen pro Person</span>
+          <span>Herzen pro Spieler</span>
           <div className="segmented">
             {[1, 2, 3, 4, 5].map((n) => (
               <button key={n} className={s.heartsPerPlayer === n ? 'on' : ''} disabled={!lobby} onClick={() => update({ heartsPerPlayer: n })} data-testid={`hearts-${n}`}>{n}</button>
@@ -120,8 +120,8 @@ export function SettingsPanel({ hs, send }: Props) {
 
       <div className="settings-checks">
         <label className="check"><input type="checkbox" checked={s.showPoints} onChange={(e) => update({ showPoints: e.target.checked })} /> Punkte in der Streamview anzeigen</label>
-        <label className="check"><input type="checkbox" checked={s.endWhenOneLeft} onChange={(e) => update({ endWhenOneLeft: e.target.checked })} /> Spiel endet, sobald nur noch eine Person Herzen hat</label>
-        <label className="check"><input type="checkbox" checked={s.joinOpen} onChange={(e) => update({ joinOpen: e.target.checked })} /> Neue Teilnehmer dürfen beitreten</label>
+        <label className="check"><input type="checkbox" checked={s.endWhenOneLeft} onChange={(e) => update({ endWhenOneLeft: e.target.checked })} /> Spiel endet, sobald nur noch ein Spieler Herzen hat</label>
+        <label className="check"><input type="checkbox" checked={s.joinOpen} onChange={(e) => update({ joinOpen: e.target.checked })} /> Neue Spieler dürfen beitreten</label>
       </div>
 
       <div className="settings-row">

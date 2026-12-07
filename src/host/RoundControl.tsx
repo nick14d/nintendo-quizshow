@@ -137,7 +137,7 @@ export function RoundControl({ hs, send, clockOffset }: Props) {
 
       {dupe && (
         <div className="rc-dupe" data-testid="dupe-bar">
-          <span>„{dupe.name}“ wurde schon von <b>{nameOf(dupe.usedBy)}</b> genannt.</span>
+          <span>"{dupe.name}" wurde schon von <b>{nameOf(dupe.usedBy)}</b> genannt.</span>
           <button className="btn btn-danger btn-sm" onClick={() => void wrong(`Doppelt: ${dupe.name}`)} data-testid="dupe-wrong">Als falsch werten</button>
           <button className="btn btn-ghost btn-sm" onClick={() => setDupe(null)}>Ignorieren</button>
         </div>
@@ -150,7 +150,7 @@ export function RoundControl({ hs, send, clockOffset }: Props) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={onSearchKey}
-          placeholder="Antwort tippen, Enter = richtig  (Taste / zum Fokussieren)"
+          placeholder="Antwort tippen. Enter wertet sie als richtig, die Taste / springt hierher."
           data-testid="answer-search"
           autoComplete="off"
         />
@@ -174,8 +174,8 @@ export function RoundControl({ hs, send, clockOffset }: Props) {
         ))}
         {query && filtered.length === 0 && (
           <div className="rc-nomatch">
-            <span>Kein Treffer für „{query}“.</span>
-            <button className="btn btn-danger btn-sm" onClick={() => void wrong(query)}>„{query}“ als falsch werten</button>
+            <span>Kein Treffer für "{query}".</span>
+            <button className="btn btn-danger btn-sm" onClick={() => void wrong(query)}>"{query}" als falsch werten</button>
           </div>
         )}
       </div>

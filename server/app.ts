@@ -154,7 +154,7 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
   });
 
   app.post('/api/sessions', (req, res) => {
-    if (!createLimiter.allow(req.ip ?? 'x')) return res.status(429).json({ error: 'Zu viele Sessions erstellt. Bitte kurz warten.' });
+    if (!createLimiter.allow(req.ip ?? 'x')) return res.status(429).json({ error: 'Zu viele Shows erstellt. Bitte kurz warten.' });
     let code = newSessionCode();
     while (sessions.has(code)) code = newSessionCode();
     const game = new Game(code);
@@ -495,8 +495,8 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
       const b = typeof cmd.boardId === 'string' ? boards.get(cmd.boardId) : null;
       if (!b) return 'Dieses Board gibt es nicht.';
       const problems = boardProblems(b);
-      if (problems.length) return `Das Board ist noch nicht vollständig (${problems.length} ${problems.length === 1 ? 'Angabe fehlt' : 'Angaben fehlen'}).`;
-      if (g.players.length < 1) return 'Es ist noch kein Teilnehmer beigetreten.';
+      if (problems.length) return `Das Board ist noch nicht vollständig. ${problems.length} ${problems.length === 1 ? 'Angabe fehlt' : 'Angaben fehlen'}.`;
+      if (g.players.length < 1) return 'Es ist noch kein Spieler beigetreten.';
       g.spotlight = null;
       g.jeopardy = new JeopardyGame(b, players, (g.jeopardy?.gameSeq ?? 0) + 1);
       return null;

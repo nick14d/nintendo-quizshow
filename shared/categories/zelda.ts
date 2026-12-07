@@ -1,14 +1,14 @@
 import type { Category } from '../types';
 import { fields } from './util';
 
-// Alle Spiele mit „Zelda“ im Titel (Hauptreihe, Ableger, CD-i, Satellaview) plus die Hyrule-Warriors-Reihe
+// Alle Spiele mit "Zelda" im Titel (Hauptreihe, Ableger, CD-i, Satellaview) plus die Hyrule-Warriors-Reihe
 // und Cadence of Hyrule. Remakes, HD-Fassungen und Neuauflagen sind eigene Felder (Nicks Wunsch); Switch-2-Editionen zählen zum Original.
 // Angezeigt wird das Spiellogo.
 export const zelda: Category = {
   id: 'zelda',
-  title: 'The Legend of Zelda – Spiele',
+  title: 'Spiele der Reihe The Legend of Zelda',
   assetDir: '/assets/zelda',
-  source: 'Offizielle Zelda-Veröffentlichungen 1986 – 2026 (Nintendo), Stand Dezember 2026',
+  source: 'Offizielle Zelda-Veröffentlichungen von 1986 bis 2026 (Nintendo), Stand Dezember 2026',
   fields: fields([
     ['loz', 'The Legend of Zelda', 'Zelda 1', 'Legend of Zelda'],
     ['adventure-of-link', 'Zelda II: The Adventure of Link', 'Zelda 2', 'Adventure of Link'],

@@ -40,7 +40,7 @@ export function StreamPage() {
   }, []);
 
   if (!streamKey || conn.status === 'denied') return <NotFoundPage title="Kein Zugriff" text="Die Streamview öffnest du über den Button im Host-Panel." />;
-  if (conn.status === 'notfound') return <NotFoundPage title="Session beendet" text="Diese Show gibt es nicht mehr." />;
+  if (conn.status === 'notfound') return <NotFoundPage title="Show beendet" text="Diese Show gibt es nicht mehr." />;
   if (!conn.state) return <div className="page page-narrow"><p className="muted">Verbinde …</p></div>;
   return (
     <>

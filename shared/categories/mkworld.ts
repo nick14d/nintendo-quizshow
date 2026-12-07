@@ -5,7 +5,7 @@ import { fields } from './util';
 // Kostüme zählen nicht als eigene Fahrer.
 export const mkworld: Category = {
   id: 'mkworld',
-  title: 'Mario Kart World – Charaktere',
+  title: 'Charaktere aus Mario Kart World',
   assetDir: '/assets/mkworld',
   source: 'GamesRadar+ / Nintendo Life Charakterliste, Basisspiel (Stand Recherche Dez. 2026)',
   fields: fields([

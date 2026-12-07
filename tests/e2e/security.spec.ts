@@ -113,7 +113,7 @@ test('Entfernte Teilnehmer kommen mit ihrem Token nicht zurück; Beitritt kann g
   await expect(host.getByTestId('pm-Kim')).toHaveCount(0);
   expect((await connect({ role: 'player', code, token })).error).toBe('kicked');
 
-  await host.getByText('Neue Teilnehmer dürfen beitreten').click();
+  await host.getByText('Neue Spieler dürfen beitreten').click();
   const r = await request.post(`/api/sessions/${code}/join`, { data: { name: 'Spät' } });
   expect(r.status()).toBe(400);
   expect((await r.json()).error).toMatch(/geschlossen/);

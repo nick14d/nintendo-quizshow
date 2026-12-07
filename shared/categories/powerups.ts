@@ -6,9 +6,9 @@ import { fields } from './util';
 // deutsche Bezeichnungen sind als Alternativen für den Host hinterlegt.
 export const powerups: Category = {
   id: 'powerups',
-  title: 'Mario – Power-ups & Items',
+  title: 'Power-ups und Items aus Mario-Spielen',
   assetDir: '/assets/powerups',
-  source: 'Zusammengestellt aus offiziellen Mario-Spielen (SMB 1985 – Super Mario Bros. Wonder, Mario Kart)',
+  source: 'Zusammengestellt aus offiziellen Mario-Spielen von Super Mario Bros. (1985) bis Super Mario Bros. Wonder, dazu Mario Kart',
   fields: fields([
     ['super-mushroom', 'Super Mushroom', 'Superpilz', 'Pilz'],
     ['1-up-mushroom', '1-Up Mushroom', '1-Up-Pilz', 'Grüner Pilz'],

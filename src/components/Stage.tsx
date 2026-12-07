@@ -193,7 +193,7 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
           {rowPlayers.map((p) => (
             <CameraTile key={p.id} {...tileProps(p)} width={tileW} />
           ))}
-          {state.players.length === 0 && <div className="cams-empty">Noch keine Teilnehmer in der Lobby</div>}
+          {state.players.length === 0 && <div className="cams-empty">Noch keine Spieler in der Lobby</div>}
         </footer>
       </div>
     </StageScaler>
@@ -274,7 +274,7 @@ function Sidebar({ state, clockOffset, hostStream, revealDelay, hideHost }: { st
           {state.phase !== 'lobby' && <Standings state={state} />}
           {state.phase === 'lobby' && (
             <span className="status-sub">
-              {state.players.length} {state.players.length === 1 ? 'Teilnehmer' : 'Teilnehmer'} · {state.players.filter((p) => p.ready).length} bereit
+              {state.players.length} {state.players.length === 1 ? 'Spieler' : 'Spieler'} · {state.players.filter((p) => p.ready).length} bereit
             </span>
           )}
         </div>
@@ -291,7 +291,7 @@ const MAX_FIT = 3;
 
 /**
  * Die Seitenleiste hat eine feste Höhe. Passt der Inhalt nicht hinein (z. B. mit Rundenabzeichen und
- * „Zuletzt falsch“-Karte), wird sie stufenweise kompakter: kleinere Schrift/Abstände, zuletzt kleinere Host-Kamera.
+ * "Zuletzt falsch"-Karte), wird sie stufenweise kompakter: kleinere Schrift/Abstände, zuletzt kleinere Host-Kamera.
  */
 function useSidebarFit(deps: unknown[]) {
   const ref = useRef<HTMLDivElement>(null);
@@ -406,7 +406,7 @@ function ResultMain({ result, state }: { result: RoundResult; state: PublicState
   const winners = result.rows.filter((r) => result.winnerIds.includes(r.playerId));
   const reasonText = {
     allEliminated: 'Alle Herzen sind aufgebraucht.',
-    oneLeft: 'Nur noch eine Person ist übrig.',
+    oneLeft: 'Nur noch ein Spieler ist übrig.',
     allUsed: 'Alle Felder wurden genannt.',
     host: 'Der Host hat die Runde beendet.',
   }[result.reason];
@@ -418,7 +418,7 @@ function ResultMain({ result, state }: { result: RoundResult; state: PublicState
           {winners.length === 1
             ? `${winners[0].name} gewinnt!`
             : winners.length === 2
-              ? `Unentschieden: ${winners[0].name} & ${winners[1].name}`
+              ? `Unentschieden zwischen ${winners[0].name} und ${winners[1].name}`
               : winners.length > 2
                 ? `Unentschieden zwischen ${winners.length} Spielern`
                 : 'Spiel beendet'}

@@ -136,7 +136,7 @@ export function boardProblems(b: Pick<JBoard, 'title' | 'categories'>): MissingI
 
 export function questionMissing(q: Pick<JQuestion, 'question' | 'answer' | 'value' | 'image' | 'video' | 'audio'>): string[] {
   const miss: string[] = [];
-  // Eine Frage darf auch nur aus einem Bild/Ton/Video bestehen (z. B. „Wer ist das?“ steht dann im Text) –
+  // Eine Frage darf auch nur aus einem Bild/Ton/Video bestehen (z. B. "Wer ist das?" steht dann im Text) –
   // ein Fragetext ist trotzdem Pflicht, damit der Stream nie eine leere Karte zeigt.
   if (!q.question.trim()) miss.push('Fragetext');
   if (!q.answer.trim()) miss.push('Antwort');

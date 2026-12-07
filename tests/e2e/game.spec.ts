@@ -58,7 +58,7 @@ test('kompletter Ablauf: Session, Beitritt, Antworten, Herzen, Countdown, Spielw
   await expect(stream.getByTestId('round-intro')).toBeVisible();
   await expect(stream.getByTestId('round-intro')).toContainText('Runde 1 von 2');
   await expect(stream.getByTestId('round-intro')).toBeHidden({ timeout: 10_000 });
-  await expect(stream.getByTestId('category-title')).toHaveText('Mario – Power-ups & Items');
+  await expect(stream.getByTestId('category-title')).toHaveText('Power-ups und Items aus Mario-Spielen');
   await expect(stream.getByTestId('game-progress')).toContainText('Spiel 1 von 2');
   await expect(stream.getByTestId('turn-card')).toContainText('Anna');
 
