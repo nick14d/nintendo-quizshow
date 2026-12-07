@@ -75,7 +75,7 @@ interface RoundState {
 
 /** Dauer des Rundenintros in ms (muss zu src/components/RoundIntro.tsx passen). */
 export const INTRO_MS = 6000;
-/** Zusätzliche Intro-Zeit je Sondertafel („Speedrunde“, „Doppelte Punkte“). */
+/** Zusätzliche Intro-Zeit je Sondertafel ("Speedrunde", "Doppelte Punkte"). */
 export const EXTRA_INTRO_MS = 1600;
 export const SPEED_SECONDS = 10;
 
@@ -150,8 +150,8 @@ export class Game {
     const name = sanitizeName(rawName);
     if (!name) return 'Bitte gib einen Namen ein.';
     if (!this.settings.joinOpen) return 'Der Host hat den Beitritt geschlossen.';
-    if (this.players.length >= LIMITS.maxPlayers) return `Maximal ${LIMITS.maxPlayers} Teilnehmer.`;
-    if (this.players.some((p) => p.name.toLowerCase() === name.toLowerCase())) return 'Dieser Name ist schon vergeben und die Person ist gerade verbunden.';
+    if (this.players.length >= LIMITS.maxPlayers) return `Maximal ${LIMITS.maxPlayers} Spieler.`;
+    if (this.players.some((p) => p.name.toLowerCase() === name.toLowerCase())) return 'Dieser Name ist schon vergeben und der Spieler ist gerade verbunden.';
     const inRound = this.phase === 'round';
     const p: Player = {
       id,
@@ -309,7 +309,7 @@ export class Game {
   startGame(): string | null {
     if (this.jeopardy) return 'Gerade läuft Jeopardy. Beende es zuerst im Jeopardy-Pult.';
     if (this.phase !== 'lobby') return 'Das Spiel läuft bereits.';
-    if (this.players.length < 1) return 'Es ist noch kein Teilnehmer beigetreten.';
+    if (this.players.length < 1) return 'Es ist noch kein Spieler beigetreten.';
     this.gamesPlayed = 0;
     this.results = [];
     for (const p of this.players) {
@@ -325,7 +325,7 @@ export class Game {
     if (this.jeopardy) return 'Gerade läuft Jeopardy. Beende es zuerst im Jeopardy-Pult.';
     if (this.phase !== 'roundResult') return 'Es gibt gerade kein abgeschlossenes Spiel.';
     if (this.gamesPlayed >= this.settings.totalGames) return 'Alle Spiele sind gespielt. Zeige die Gesamtwertung.';
-    if (this.players.length < 1) return 'Es sind keine Teilnehmer mehr da.';
+    if (this.players.length < 1) return 'Es sind keine Spieler mehr da.';
     this.startRound(this.gamesPlayed);
     return null;
   }
@@ -335,7 +335,7 @@ export class Game {
       this.spotlight = null;
       return null;
     }
-    if (target !== 'host' && !this.getPlayer(String(target))) return 'Teilnehmer nicht gefunden.';
+    if (target !== 'host' && !this.getPlayer(String(target))) return 'Spieler nicht gefunden.';
     this.spotlight = String(target);
     return null;
   }
@@ -519,7 +519,7 @@ export class Game {
     const cat = round.cat;
     const field = cat.fields.find((f) => f.id === fieldId);
     if (!field) return 'Unbekanntes Feld.';
-    if (round.used.has(fieldId)) return `„${field.name}“ wurde bereits genannt.`;
+    if (round.used.has(fieldId)) return `"${field.name}" wurde bereits genannt.`;
     const player = this.getPlayer(round.turnPlayerId!)!;
     this.pushUndo();
     const at = this.now();

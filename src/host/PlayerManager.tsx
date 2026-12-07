@@ -44,7 +44,7 @@ export function PlayerManager({ hs, send, rtc = {} }: Props) {
                 {isTurn && <span className="pm-tag turn">Am Zug</span>}
                 {st.phase === 'lobby' && <span className={`pm-tag ${p.ready ? 'ready' : ''}`}>{p.ready ? 'Bereit' : 'Wartet'}</span>}
                 {p.eliminated && st.phase !== 'lobby' && <span className="pm-tag out">Raus</span>}
-                <span className={`pm-cam rtc-${rtc[p.id] ?? 'none'}`} title="Status der direkten Videoverbindung zwischen dir und dieser Person">
+                <span className={`pm-cam rtc-${rtc[p.id] ?? 'none'}`} title="Status der direkten Videoverbindung zwischen dir und diesem Spieler">
                   {p.hasCamera ? 'Kamera an' : 'Kamera aus'}
                   {p.connected && rtc[p.id] ? ` · ${RTC_LABEL[rtc[p.id]]}` : ''}
                 </span>

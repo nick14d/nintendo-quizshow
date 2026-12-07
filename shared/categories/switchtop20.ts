@@ -2,14 +2,14 @@ import type { Category } from '../types';
 import { fields } from './util';
 
 // Die 20 meistverkauften Spiele für Nintendo Switch (nicht Switch 2).
-// Plätze 1–10: Nintendo IR, Stand 30.09.2026; Plätze 11–20: Wikipedia „List of best-selling Nintendo Switch video games“
+// Plätze 1–10: Nintendo IR, Stand 30.09.2026; Plätze 11–20: Wikipedia "List of best-selling Nintendo Switch video games"
 // (letzte offizielle Zahlen, Stand Dezember 2026).
 export const switchtop20: Category = {
   id: 'switchtop20',
-  title: 'Top 20 – meistverkaufte Switch-Spiele',
+  title: 'Die 20 meistverkauften Switch-Spiele',
   assetDir: '/assets/switchtop20',
   source:
-    'Nintendo IR „Top Selling Title Sales Units“ (Stand 30.09.2026) und Wikipedia „List of best-selling Nintendo Switch video games“ (Dezember 2026)',
+    'Nintendo IR "Top Selling Title Sales Units" (Stand 30.09.2026) und Wikipedia "List of best-selling Nintendo Switch video games" (Dezember 2026)',
   fields: fields([
     ['mario-kart-8-deluxe', 'Mario Kart 8 Deluxe', 'MK8DX'],
     ['animal-crossing-new-horizons', 'Animal Crossing: New Horizons', 'ACNH'],

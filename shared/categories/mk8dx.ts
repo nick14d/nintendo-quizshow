@@ -5,9 +5,9 @@ import { fields } from './util';
 // Farbvarianten (Yoshi, Shy Guy, Inklinge, Birdo) und Link-Outfits zählen nicht als eigene Fahrer.
 export const mk8dx: Category = {
   id: 'mk8dx',
-  title: 'Mario Kart 8 Deluxe – Charaktere',
+  title: 'Charaktere aus Mario Kart 8 Deluxe',
   assetDir: '/assets/mk8dx',
-  source: 'Nintendo / Super Mario Wiki, Stand inkl. Booster-Streckenpass Welle 6 (2023)',
+  source: 'Nintendo / Super Mario Wiki, Stand einschließlich Booster-Streckenpass Welle 6 (2023)',
   fields: fields([
     ['mario', 'Mario'],
     ['luigi', 'Luigi'],

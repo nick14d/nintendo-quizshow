@@ -78,7 +78,7 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl }: Props
           <span className="muted small">± {step}</span>
         </div>
         <div className="jplayers">
-          {st.players.length === 0 && <p className="muted">Keine Teilnehmer.</p>}
+          {st.players.length === 0 && <p className="muted">Keine Spieler.</p>}
           {[...st.players].map((p) => {
             const score = j.scores[p.id] ?? 0;
             const locked = j.lockedOut.includes(p.id);
@@ -98,7 +98,7 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl }: Props
                   <button className="btn btn-sm btn-icon" onClick={() => fire({ type: 'jAdjust', playerId: p.id, delta: -step })} aria-label={`${p.name} minus ${step}`} data-testid={`jminus-${p.name}`}>−</button>
                   <button className="btn btn-sm btn-icon" onClick={() => fire({ type: 'jAdjust', playerId: p.id, delta: step })} aria-label={`${p.name} plus ${step}`} data-testid={`jplus-${p.name}`}>+</button>
                   {j.phase === 'board' && j.turnId !== p.id && (
-                    <button className="btn btn-sm btn-ghost" onClick={() => fire({ type: 'jTurn', playerId: p.id })} title="Diese Person wählt das nächste Feld" data-testid={`jturn-${p.name}`}>Am Zug</button>
+                    <button className="btn btn-sm btn-ghost" onClick={() => fire({ type: 'jTurn', playerId: p.id })} title="Dieser Spieler wählt das nächste Feld" data-testid={`jturn-${p.name}`}>Am Zug</button>
                   )}
                   {j.phase === 'question' && q && !q.resolved && j.answeringId !== p.id && (
                     <button className="btn btn-sm" onClick={() => fire({ type: 'jGrant', playerId: p.id })} data-testid={`jgrant-${p.name}`}>Antwortrecht</button>
@@ -150,7 +150,7 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl }: Props
               <span className="jc-q-cat">{q.categoryTitle}</span>
               <span className="jc-q-value display">{q.value}</span>
               {j.steal && !q.resolved && <span className="pm-tag turn" data-testid="jc-steal">Klauen · halbe Punkte: {j.stealValue}</span>}
-              {q.peek && <span className="pm-tag turn">Stream zeigt gerade das Brett</span>}
+              {q.peek && <span className="pm-tag turn">Streamview zeigt gerade das Brett</span>}
             </div>
             <p className="jc-q-text">{fullQ.question}</p>
             {(fullQ.image || fullQ.audio || fullQ.video) && (
@@ -161,16 +161,16 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl }: Props
                     <span className="small muted">{fullQ.video ? 'Video' : 'Ton'} für alle {q.media.playing ? 'läuft' : 'gestoppt'}</span>
                     <button className="btn btn-sm" onClick={() => fire({ type: 'jMedia', action: q.media.playing ? 'pause' : 'play' })} data-testid="jc-media-toggle">{q.media.playing ? 'Pause' : 'Abspielen'}</button>
                     <button className="btn btn-sm btn-ghost" onClick={() => fire({ type: 'jMedia', action: 'restart' })}>Von vorn</button>
-                    {mediaKind(fullQ.video) === 'video' && <span className="muted small">Ton im Stream nach Lautstärke-Regler</span>}
+                    {mediaKind(fullQ.video) === 'video' && <span className="muted small">Ton in der Streamview nach Lautstärkeregler</span>}
                   </div>
                 )}
               </div>
             )}
             <div className="jc-solution" data-testid="jc-solution">
-              <span className="jc-sol-label">Lösung {q.revealed ? '· im Stream sichtbar' : '· nur für dich'}</span>
+              <span className="jc-sol-label">Lösung {q.revealed ? '· in der Streamview sichtbar' : '· nur für dich'}</span>
               <span className="jc-sol-answer display">{fullQ.answer}</span>
               {fullQ.alt.length > 0 && <span className="jc-sol-alt">Auch richtig: {fullQ.alt.join(', ')}</span>}
-              {fullQ.hint && <span className="jc-sol-extra">Hinweis (im Stream): {fullQ.hint}</span>}
+              {fullQ.hint && <span className="jc-sol-extra">Hinweis für die Streamview: {fullQ.hint}</span>}
               {fullQ.explanation && <span className="jc-sol-extra">Erklärung: {fullQ.explanation}</span>}
             </div>
 
@@ -191,7 +191,7 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl }: Props
               ) : (
                 <>
                   <span className="jc-turn-text">
-                    {j.buzzer === 'open' ? (j.steal ? `Falsch: ${j.lockedOut.map(nameOf).join(', ')}. Buzzer ist frei: Die anderen können ${j.stealValue} Punkte klauen.` : 'Buzzer ist frei. Warte auf den ersten Buzzer …') : j.lockedOut.length ? `Falsch: ${j.lockedOut.map(nameOf).join(', ')}. Buzzer erneut freigeben oder Antwort aufdecken.` : 'Lies die Frage vor und gib dann den Buzzer frei.'}
+                    {j.buzzer === 'open' ? (j.steal ? `Falsch: ${j.lockedOut.map(nameOf).join(', ')}. Buzzer ist frei. Die anderen können ${j.stealValue} Punkte klauen.` : 'Buzzer ist frei. Warte auf den ersten Buzzer …') : j.lockedOut.length ? `Falsch: ${j.lockedOut.map(nameOf).join(', ')}. Buzzer erneut freigeben oder Antwort aufdecken.` : 'Lies die Frage vor und gib dann den Buzzer frei.'}
                   </span>
                   <button className={`btn btn-lg ${j.buzzer === 'open' ? '' : 'btn-success'}`} onClick={() => fire({ type: 'jBuzzer', open: j.buzzer !== 'open' })} disabled={j.paused} data-testid="jc-buzzer">
                     {j.buzzer === 'open' ? 'Buzzer sperren' : j.lockedOut.length ? 'Buzzer wieder freigeben' : 'Buzzer freigeben'} <kbd>B</kbd>
@@ -206,7 +206,7 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl }: Props
                 {q.resolved || j.lockedOut.length ? 'Zurück zum Brett' : 'Frage zurücklegen'}
               </button>
               {!q.resolved && <button className="btn btn-ghost" onClick={() => fire({ type: 'jSkip' })} data-testid="jc-skip">Überspringen</button>}
-              <button className="btn btn-ghost" onClick={() => fire({ type: 'jPeek', board: !q.peek })} data-testid="jc-peek">{q.peek ? 'Frage im Stream zeigen' : 'Brett im Stream zeigen'}</button>
+              <button className="btn btn-ghost" onClick={() => fire({ type: 'jPeek', board: !q.peek })} data-testid="jc-peek">{q.peek ? 'Frage in der Streamview zeigen' : 'Brett in der Streamview zeigen'}</button>
             </div>
           </div>
         )}
@@ -222,7 +222,7 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl }: Props
                 ))}
               </tbody>
             </table>
-            <p className="muted small">Das Ergebnis wurde gespeichert und erscheint in der Board-Übersicht unter „Letzte Spiele“. Punktkorrekturen links aktualisieren den Endstand sofort.</p>
+            <p className="muted small">Das Ergebnis wurde gespeichert und erscheint in der Board-Übersicht unter "Letzte Spiele". Punktkorrekturen links aktualisieren den Endstand sofort.</p>
             <div className="jc-final-actions">
               <button className="btn btn-primary" onClick={() => setConfirm('restart')} data-testid="jc-restart">Neues Spiel mit diesem Board</button>
               <button className="btn" onClick={onBoards} data-testid="jc-other-board">Anderes Board wählen</button>
@@ -256,9 +256,9 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl }: Props
           {confirm === 'end' ? (
             confirmBox(j.phase === 'question' ? 'Spiel beenden? Die offene Frage wird geschlossen.' : 'Spiel beenden und Endstand zeigen?', 'Ja, beenden', () => fire({ type: 'jEnd' }), 'jc-end-confirm')
           ) : confirm === 'reset' ? (
-            confirmBox('Alle Jeopardy-Punktestände auf 0 setzen? (Rückgängig möglich)', 'Ja, zurücksetzen', () => fire({ type: 'jResetScores' }), 'jc-reset-confirm')
+            confirmBox('Alle Jeopardy-Punktestände auf 0 setzen? Du kannst das rückgängig machen.', 'Ja, zurücksetzen', () => fire({ type: 'jResetScores' }), 'jc-reset-confirm')
           ) : confirm === 'exit' ? (
-            confirmBox('Jeopardy verlassen? Stream und Teilnehmer wechseln zurück zu Letztes Herz, der Jeopardy-Stand geht verloren.', 'Ja, verlassen', () => { fire({ type: 'jExit' }); onExit(); }, 'jc-exit-confirm')
+            confirmBox('Jeopardy verlassen? Streamview und Spieler wechseln zurück zu Letztes Herz. Der Jeopardy-Stand geht verloren.', 'Ja, verlassen', () => { fire({ type: 'jExit' }); onExit(); }, 'jc-exit-confirm')
           ) : (
             <div className="jdanger-buttons">
               {j.phase !== 'final' && (

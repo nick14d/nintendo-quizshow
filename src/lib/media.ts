@@ -322,7 +322,7 @@ export type CameraError = 'denied' | 'notfound' | 'busy' | 'insecure' | 'unknown
 export function describeCameraError(e: CameraError): string {
   switch (e) {
     case 'denied':
-      return 'Kamerazugriff wurde verweigert. Du kannst ihn in den Browser-Einstellungen (Schloss-Symbol neben der Adresse) erlauben.';
+      return 'Der Browser hat den Kamerazugriff verweigert. Klicke auf das Schloss-Symbol neben der Adresse und erlaube die Kamera.';
     case 'notfound':
       return 'Es wurde keine Kamera gefunden.';
     case 'busy':

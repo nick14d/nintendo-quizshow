@@ -138,7 +138,7 @@ export function AdminPage() {
         rows: d.rows.map((r) => (r.key === rowKey ? { ...r, image: url, preview: url, name: r.name || nameFromFile(file) } : r)),
       }));
     } catch {
-      setMsg({ kind: 'error', text: `„${file.name}“ konnte nicht gelesen werden.` });
+      setMsg({ kind: 'error', text: `"${file.name}" konnte nicht gelesen werden.` });
     }
   };
 
@@ -181,7 +181,7 @@ export function AdminPage() {
       const saved = await adminApi<AdminCategory>(key, '/categories', { method: 'POST', body: JSON.stringify(input) });
       setDraft(toDraft(saved));
       setDirty(false);
-      setMsg({ kind: 'ok', text: `Gespeichert. „${saved.title}“ ist jetzt im Host-Panel auswählbar.` });
+      setMsg({ kind: 'ok', text: `Gespeichert. "${saved.title}" ist jetzt im Host-Panel auswählbar.` });
       load();
     } catch (e) {
       setMsg({ kind: 'error', text: (e as Error).message });
@@ -191,13 +191,13 @@ export function AdminPage() {
   };
 
   const remove = async (c: AdminCategory) => {
-    if (!window.confirm(c.builtin ? `„${c.title}“ auf den Originalzustand zurücksetzen? Deine Änderungen gehen verloren.` : `„${c.title}“ wirklich löschen?`)) return;
+    if (!window.confirm(c.builtin ? `"${c.title}" auf den Originalzustand zurücksetzen? Deine Änderungen gehen verloren.` : `"${c.title}" löschen?`)) return;
     setBusy(true);
     try {
       await adminApi(key, `/categories/${encodeURIComponent(c.id)}`, { method: 'DELETE' });
       setDraft(null);
       setDirty(false);
-      setMsg({ kind: 'ok', text: c.builtin ? `„${c.title}“ ist wieder im Originalzustand.` : `„${c.title}“ wurde gelöscht.` });
+      setMsg({ kind: 'ok', text: c.builtin ? `"${c.title}" ist wieder im Originalzustand.` : `"${c.title}" wurde gelöscht.` });
       load();
     } catch (e) {
       setMsg({ kind: 'error', text: (e as Error).message });
@@ -272,7 +272,7 @@ export function AdminPage() {
               <div className="admin-meta">
                 <label className="field">
                   <span>Kategoriename</span>
-                  <input className="input" value={draft.title} maxLength={60} onChange={(e) => update((d) => ({ ...d, title: e.target.value }))} placeholder="z. B. Pokémon der 1. Generation" data-testid="admin-title" />
+                  <input className="input" value={draft.title} maxLength={60} onChange={(e) => update((d) => ({ ...d, title: e.target.value }))} placeholder="zum Beispiel Pokémon der 1. Generation" data-testid="admin-title" />
                 </label>
                 <div className="field admin-theme-field">
                   <span>Farbton auf der Bühne: {THEMES.find((t) => t.id === draft.theme)?.label ?? 'Standard'}</span>
@@ -302,7 +302,7 @@ export function AdminPage() {
                   <input type="file" accept="image/*" multiple hidden onChange={(e) => { addMany(e.target.files); e.target.value = ''; }} data-testid="admin-many" />
                 </label>
               </div>
-              <p className="muted small">Pro Feld ein Name und optional ein Bild. Alternativen (mit Komma getrennt) sieht nur der Host. Bilder werden automatisch verkleinert.</p>
+              <p className="muted small">Pro Feld ein Name und optional ein Bild. Alternativen trennst du mit Komma, sie sieht nur der Host. Die Seite verkleinert Bilder beim Hochladen.</p>
 
               <div className="admin-rows">
                 {draft.rows.map((r, i) => (
@@ -381,7 +381,7 @@ function FieldRow({ index, row, onChange, onImage, onRemove, onMove }: {
         onDragLeave={() => setOver(false)}
         onDrop={drop}
         onClick={() => fileRef.current?.click()}
-        title="Bild hochladen (oder hierher ziehen)"
+        title="Bild hochladen oder hierher ziehen"
       >
         {row.preview ? <img src={row.preview} alt="" /> : <span>Bild</span>}
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { onImage(e.target.files?.[0]); e.target.value = ''; }} data-testid={`admin-file-${index}`} />

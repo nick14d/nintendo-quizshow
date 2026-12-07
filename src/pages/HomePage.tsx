@@ -11,13 +11,13 @@ const MODE_KEY = 'lh:homeMode';
 const MODES: Record<Mode, { label: string; tagline: string; host: string }> = {
   herz: {
     label: 'Letztes Herz',
-    tagline: 'Die Quizshow für Nintendo-Fans. Reihum Begriffe nennen, Herzen verteidigen, als Letzte:r übrig bleiben.',
-    host: 'Du bekommst ein privates Steuerpult, einen Einladungslink für deine Mitspieler und eine Streamview für OBS oder Discord.',
+    tagline: 'Die Quizshow für Nintendo-Fans. Ihr nennt reihum Begriffe aus einer Kategorie. Wer am Ende noch Herzen hat, gewinnt.',
+    host: 'Du bekommst ein privates Host-Panel, einen Einladungslink für deine Spieler und eine Streamview für OBS oder Discord.',
   },
   jeopardy: {
     label: 'Jeopardy',
-    tagline: 'Eigene Boards mit Kategorien und Punktwerten. Wer zuerst buzzert, darf antworten. Richtig gibt Punkte, falsch kostet sie.',
-    host: 'Du bekommst das Jeopardy-Pult mit deinen Boards, einen Einladungslink für deine Mitspieler und eine Streamview für OBS oder Discord.',
+    tagline: 'Du baust eigene Boards mit Kategorien und Punktwerten. Wer zuerst buzzert, darf antworten. Richtig gibt Punkte, falsch kostet sie.',
+    host: 'Du bekommst das Jeopardy-Pult mit deinen Boards, einen Einladungslink für deine Spieler und eine Streamview für OBS oder Discord.',
   },
 };
 
@@ -96,7 +96,7 @@ export function HomePage() {
           <p className="muted">{info.host}</p>
           <label className="field">
             <span>Dein Name in der Show</span>
-            <input className="input" value={hostName} maxLength={20} placeholder="z. B. Nick" onChange={(e) => setHostName(e.target.value)} data-testid="host-name" />
+            <input className="input" value={hostName} maxLength={20} placeholder="zum Beispiel Nick" onChange={(e) => setHostName(e.target.value)} data-testid="host-name" />
           </label>
           <button className="btn btn-primary btn-lg" onClick={create} disabled={busy} data-testid="create-session">
             {busy ? 'Wird erstellt …' : mode === 'jeopardy' ? 'Neue Jeopardy-Show erstellen' : 'Neue Show erstellen'}
@@ -106,12 +106,12 @@ export function HomePage() {
 
         <section className="panel home-card">
           <h2>Mitspielen</h2>
-          <p className="muted">Du hast einen Link bekommen? Öffne ihn einfach. Alternativ hier den Code oder Link einfügen.</p>
+          <p className="muted">Du hast einen Link bekommen? Dann öffne ihn. Du kannst den Code oder Link auch hier einfügen.</p>
           <form onSubmit={join} className="join-inline">
-            <input className="input" value={joinCode} onChange={(e) => setJoinCode(e.target.value)} placeholder="Code, z. B. 7KQ2M9XA" />
+            <input className="input" value={joinCode} onChange={(e) => setJoinCode(e.target.value)} placeholder="Code, zum Beispiel 7KQ2M9XA" />
             <button className="btn" type="submit">Beitreten</button>
           </form>
-          <p className="muted small">Gesprochen wird im Discord-Call. Die Seite überträgt nur Kamerabilder, keinen Ton.</p>
+          <p className="muted small">Ihr sprecht im Discord-Call. Die Seite überträgt nur Kamerabilder, keinen Ton.</p>
         </section>
 
       </div>

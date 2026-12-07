@@ -102,7 +102,7 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
               />
             );
           })}
-          {n === 0 && <div className="cams-empty">Noch keine Teilnehmer in der Lobby</div>}
+          {n === 0 && <div className="cams-empty">Noch keine Spieler in der Lobby</div>}
         </footer>
       </div>
     </StageScaler>

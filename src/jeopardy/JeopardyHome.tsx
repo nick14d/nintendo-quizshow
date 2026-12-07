@@ -97,7 +97,7 @@ export function JeopardyHome({ hs, adminKey, setAdminKey, onEdit, onStart, onBac
             {!data && !error && <p className="muted">Lade Boards …</p>}
             {data && data.boards.length === 0 && (
               <div className="jempty">
-                <p>Noch keine Boards. Leg dein erstes an, zum Beispiel „Nintendo Jeopardy“ mit fünf Kategorien.</p>
+                <p>Noch keine Boards. Leg dein erstes an, zum Beispiel "Nintendo Jeopardy" mit fünf Kategorien.</p>
               </div>
             )}
             <div className="jboard-list" role="listbox" aria-label="Boards">
@@ -141,13 +141,13 @@ export function JeopardyHome({ hs, adminKey, setAdminKey, onEdit, onStart, onBac
                     {sel.categoryTitles.map((t, i) => <span key={i} className="jstart-cat">{t || '…'}</span>)}
                   </div>
                 </div>
-                {!sel.complete && <p className="error-text small" data-testid="jeopardy-incomplete">Noch nicht startbereit: {sel.missing} {sel.missing === 1 ? 'Angabe fehlt' : 'Angaben fehlen'}. Im Editor sind sie rot markiert.</p>}
+                {!sel.complete && <p className="error-text small" data-testid="jeopardy-incomplete">Noch nicht startbereit. {sel.missing} {sel.missing === 1 ? 'Angabe fehlt' : 'Angaben fehlen'}. Im Editor sind sie rot markiert.</p>}
               </>
             ) : (
               <p className="muted">Wähle links ein Board aus.</p>
             )}
             <ul className="jchecks">
-              <li className={players > 0 ? 'ok' : 'bad'}>{players} {players === 1 ? 'Teilnehmer' : 'Teilnehmer'} in der Lobby{players === 0 ? '. Lade über den Einladungslink oben ein.' : ', niemand muss sich neu anmelden.'}</li>
+              <li className={players > 0 ? 'ok' : 'bad'}>{players} {players === 1 ? 'Spieler' : 'Spieler'} in der Lobby{players === 0 ? '. Lade über den Einladungslink oben ein.' : ', niemand muss sich neu anmelden.'}</li>
               {lhRound && <li className="bad">Bei Letztes Herz läuft gerade eine Runde. Beende sie zuerst.</li>}
               {running && <li className="bad">Es läuft schon ein Jeopardy-Spiel.</li>}
             </ul>
@@ -159,7 +159,7 @@ export function JeopardyHome({ hs, adminKey, setAdminKey, onEdit, onStart, onBac
             >
               Jeopardy starten
             </button>
-            <p className="muted small">Die Vorlage bleibt unverändert. Das Spiel läuft mit einer Kopie, du kannst das Board währenddessen weiter bearbeiten.</p>
+            <p className="muted small">Das Spiel läuft mit einer Kopie des Boards. Du kannst das Board währenddessen bearbeiten, das laufende Spiel ändert sich dadurch nicht.</p>
 
             {data && data.results.length > 0 && (
               <div className="jresults">

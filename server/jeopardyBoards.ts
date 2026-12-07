@@ -177,7 +177,7 @@ export class JeopardyBoards {
     if (!ext) throw new UserError('Dieses Dateiformat wird nicht unterstützt. Erlaubt sind PNG, JPG, WebP, GIF, MP3, OGG, WAV, M4A, MP4 und WebM.');
     const kind = MEDIA_TYPES[ext].kind;
     const max = kind === 'image' ? J_LIMITS.maxImageBytes : kind === 'audio' ? J_LIMITS.maxAudioBytes : J_LIMITS.maxVideoBytes;
-    if (buf.length > max) throw new UserError(`Die Datei ist zu groß (höchstens ${Math.round(max / 1_000_000)} MB für ${kind === 'image' ? 'Bilder' : kind === 'audio' ? 'Töne' : 'Videos'}).`);
+    if (buf.length > max) throw new UserError(`Die Datei ist zu groß. ${kind === 'image' ? 'Bilder' : kind === 'audio' ? 'Töne' : 'Videos'} dürfen höchstens ${Math.round(max / 1_000_000)} MB haben.`);
     const h = sha(buf);
     const existing = this.mediaByHash.get(h);
     if (existing && this.media.has(existing)) {
@@ -204,7 +204,7 @@ export class JeopardyBoards {
     const changes: Change[] = [{ path: `jeopardy/boards/${boardId}.json`, content: Buffer.from(JSON.stringify(board, null, 2) + '\n') }];
     const next = new Map(this.boards).set(boardId, board);
     changes.push(...this.orphanedMedia(next));
-    await this.store.commit(changes, `Jeopardy: Board „${board.title || 'Ohne Titel'}“ ${old ? 'aktualisiert' : 'angelegt'}`);
+    await this.store.commit(changes, `Jeopardy: Board "${board.title || 'Ohne Titel'}" ${old ? 'aktualisiert' : 'angelegt'}`);
     this.boards = next;
     this.applyMediaChanges(changes);
     return structuredClone(board);
@@ -231,7 +231,7 @@ export class JeopardyBoards {
     const next = new Map(this.boards);
     next.delete(id);
     const changes: Change[] = [{ path: `jeopardy/boards/${id}.json`, content: null }, ...this.orphanedMedia(next)];
-    await this.store.commit(changes, `Jeopardy: Board „${b.title}“ gelöscht`);
+    await this.store.commit(changes, `Jeopardy: Board "${b.title}" gelöscht`);
     this.boards = next;
     this.applyMediaChanges(changes);
   }
@@ -242,7 +242,7 @@ export class JeopardyBoards {
     this.results = this.results.slice(0, 200);
     try {
       await this.ready;
-      if (!this.loadError) await this.store.commit([{ path: `jeopardy/results/${rec.id}.json`, content: Buffer.from(JSON.stringify(rec, null, 2) + '\n') }], `Jeopardy: Ergebnis „${r.boardTitle}“`);
+      if (!this.loadError) await this.store.commit([{ path: `jeopardy/results/${rec.id}.json`, content: Buffer.from(JSON.stringify(rec, null, 2) + '\n') }], `Jeopardy: Ergebnis "${r.boardTitle}"`);
     } catch (e) {
       console.error('[jeopardy] Ergebnis konnte nicht gespeichert werden:', (e as Error).message);
     }
