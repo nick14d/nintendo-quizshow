@@ -1,0 +1,287 @@
+{
+  "id": "powerups",
+  "title": "Power-ups aus Mario-Spielen",
+  "theme": "powerups",
+  "fields": [
+    {
+      "id": "super-mushroom",
+      "name": "Superpilz",
+      "image": "/assets/powerups/super-mushroom.png"
+    },
+    {
+      "id": "fire-flower",
+      "name": "Feuerblume",
+      "image": "/assets/powerups/fire-flower.png"
+    },
+    {
+      "id": "super-star",
+      "name": "Superstern",
+      "image": "/assets/powerups/super-star.png"
+    },
+    {
+      "id": "super-leaf",
+      "name": "Blatt",
+      "image": "/assets/powerups/super-leaf.png"
+    },
+    {
+      "id": "tanooki-suit",
+      "name": "Tanuki-Anzug",
+      "image": "/assets/powerups/tanooki-suit.png"
+    },
+    {
+      "id": "frog-suit",
+      "name": "Froschanzug",
+      "image": "frog-suit-j7oygq.webp"
+    },
+    {
+      "id": "hammer-suit",
+      "name": "Hammeranzug",
+      "image": "hammer-suit-txhaqa.webp"
+    },
+    {
+      "id": "p-wing",
+      "name": "P-Flügel",
+      "image": "/assets/powerups/p-wing.png"
+    },
+    {
+      "id": "goombas-shoe",
+      "name": "Gumbas Schuh",
+      "image": "/assets/powerups/goombas-shoe.png"
+    },
+    {
+      "id": "cape-feather",
+      "name": "Cape-Feder",
+      "image": "/assets/powerups/cape-feather.png"
+    },
+    {
+      "id": "p-balloon",
+      "name": "P-Balloon",
+      "alt": [
+        "P-Ballon"
+      ],
+      "image": "p-balloon-vhfjhl.webp"
+    },
+    {
+      "id": "mini-mushroom",
+      "name": "Mini-Pilz",
+      "alt": [
+        "Minipilz"
+      ],
+      "image": "/assets/powerups/mini-mushroom.png"
+    },
+    {
+      "id": "mega-mushroom",
+      "name": "Mega-Pilz",
+      "image": "/assets/powerups/mega-mushroom.png"
+    },
+    {
+      "id": "blue-shell-nsmb",
+      "name": "Blauer Panzer",
+      "image": "/assets/powerups/blue-shell-nsmb.png"
+    },
+    {
+      "id": "propeller-mushroom",
+      "name": "Propellerpilz",
+      "image": "/assets/powerups/propeller-mushroom.png"
+    },
+    {
+      "id": "ice-flower",
+      "name": "Eisblume",
+      "image": "/assets/powerups/ice-flower.png"
+    },
+    {
+      "id": "penguin-suit",
+      "name": "Pinguinanzug",
+      "image": "/assets/powerups/penguin-suit.png"
+    },
+    {
+      "id": "super-acorn",
+      "name": "Supereichel",
+      "image": "/assets/powerups/super-acorn.png"
+    },
+    {
+      "id": "p-acorn",
+      "name": "P-Eichel",
+      "image": "/assets/powerups/p-acorn.png"
+    },
+    {
+      "id": "gold-flower",
+      "name": "Goldene Blume",
+      "image": "/assets/powerups/gold-flower.png"
+    },
+    {
+      "id": "super-bell",
+      "name": "Superglocke",
+      "alt": [
+        "Katzenglocke"
+      ],
+      "image": "/assets/powerups/super-bell.png"
+    },
+    {
+      "id": "lucky-bell",
+      "name": "Glücksglocke",
+      "image": "/assets/powerups/lucky-bell.png"
+    },
+    {
+      "id": "double-cherry",
+      "name": "Doppelkirsche",
+      "alt": [
+        "Doppelkirsche"
+      ],
+      "image": "/assets/powerups/double-cherry.png"
+    },
+    {
+      "id": "boomerang-flower",
+      "name": "Bumerangblume",
+      "alt": [
+        "Bumerangblume"
+      ],
+      "image": "/assets/powerups/boomerang-flower.png"
+    },
+    {
+      "id": "super-crown",
+      "name": "Superkrone",
+      "alt": [
+        "Superkrone"
+      ],
+      "image": "/assets/powerups/super-crown.png"
+    },
+    {
+      "id": "bee-mushroom",
+      "name": "Bienen-Pilz",
+      "alt": [
+        "Bienenpilz"
+      ],
+      "image": "/assets/powerups/bee-mushroom.png"
+    },
+    {
+      "id": "boo-mushroom",
+      "name": "Geist-Pilz",
+      "image": "/assets/powerups/boo-mushroom.png"
+    },
+    {
+      "id": "spring-mushroom",
+      "name": "Feder-Pilz",
+      "alt": [
+        "Sprungfederpilz"
+      ],
+      "image": "/assets/powerups/spring-mushroom.png"
+    },
+    {
+      "id": "rock-mushroom",
+      "name": "Fels-Pilz",
+      "alt": [
+        "Steinpilz"
+      ],
+      "image": "/assets/powerups/rock-mushroom.png"
+    },
+    {
+      "id": "cloud-flower",
+      "name": "Wolkenblume",
+      "alt": [
+        "Wolkenblume"
+      ],
+      "image": "/assets/powerups/cloud-flower.png"
+    },
+    {
+      "id": "rainbow-star",
+      "name": "Regenbogenstern",
+      "alt": [
+        "Regenbogenstern"
+      ],
+      "image": "/assets/powerups/rainbow-star.png"
+    },
+    {
+      "id": "wing-cap",
+      "name": "Wing Cap",
+      "alt": [
+        "Flügelkappe"
+      ],
+      "image": "/assets/powerups/wing-cap.png"
+    },
+    {
+      "id": "metal-cap",
+      "name": "Metal Cap",
+      "alt": [
+        "Metallkappe"
+      ],
+      "image": "/assets/powerups/metal-cap.png"
+    },
+    {
+      "id": "vanish-cap",
+      "name": "Vanish Cap",
+      "alt": [
+        "Tarnkappe"
+      ],
+      "image": "/assets/powerups/vanish-cap.png"
+    },
+    {
+      "id": "superball-flower",
+      "name": "Superball-Blume",
+      "image": "superball-flower-jjxaeg.webp"
+    },
+    {
+      "id": "elephant-fruit",
+      "name": "Elefantenfrucht",
+      "alt": [
+        "Elefantenfrucht"
+      ],
+      "image": "/assets/powerups/elephant-fruit.png"
+    },
+    {
+      "id": "bubble-flower",
+      "name": "Seifenblasenblume",
+      "alt": [
+        "Blasenblume"
+      ],
+      "image": "/assets/powerups/bubble-flower.png"
+    },
+    {
+      "id": "drill-mushroom",
+      "name": "Bohrerpilz",
+      "alt": [
+        "Bohrpilz"
+      ],
+      "image": "/assets/powerups/drill-mushroom.png"
+    },
+    {
+      "id": "wonder-flower",
+      "name": "Wunderblume",
+      "alt": [
+        "Wunderblume"
+      ],
+      "image": "/assets/powerups/wonder-flower.png"
+    },
+    {
+      "id": "adsktorbfv",
+      "name": "Superblumen-Topf",
+      "image": "adsktorbfv-lcupb9.webp"
+    },
+    {
+      "id": "igpsujwcli",
+      "name": "Roter Stern",
+      "image": "igpsujwcli-y6ivwv.webp"
+    },
+    {
+      "id": "cns8pa1cif",
+      "name": "Giga-Glocke",
+      "image": "cns8pa1cif-aohjtp.webp"
+    },
+    {
+      "id": "l4il6jqyz7",
+      "name": "Unbesiegbarkeitsblatt",
+      "image": "l4il6jqyz7-emfbko.webp"
+    },
+    {
+      "id": "4ft0ozgoja",
+      "name": "Statue-Blatt",
+      "image": "4ft0ozgoja-l5j28b.webp"
+    },
+    {
+      "id": "aekj5ue0nz",
+      "name": "Unbesiegbarkeitsglocke",
+      "image": "aekj5ue0nz-ymvheu.webp"
+    }
+  ],
+  "updatedAt": 1796781076258
+}
