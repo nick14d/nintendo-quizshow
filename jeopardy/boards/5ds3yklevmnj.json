@@ -1,6 +1,6 @@
 {
   "id": "5ds3yklevmnj",
-  "title": "Neues Board",
+  "title": "Anderes Board (Test)",
   "design": {
     "preset": "buehne",
     "background": "#0b1222",
@@ -14,55 +14,15 @@
   "categories": [
     {
       "id": "jtjldcyu42",
-      "title": "",
-      "color": null,
+      "title": "Zelda",
+      "color": "#2f7d46",
       "image": null,
       "questions": [
         {
           "id": "sco3nzuviz",
           "value": 100,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "0nmvpc7dnu",
-          "value": 200,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "0lfo5z98vu",
-          "value": 300,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "zil2xcye9c",
-          "value": 400,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "5vhd46zgfg",
-          "value": 500,
-          "question": "",
-          "answer": "",
+          "question": "bdfgnhgdnhgn",
+          "answer": "dnhgdmhd",
           "alt": [],
           "image": null,
           "video": null,
@@ -72,229 +32,15 @@
     },
     {
       "id": "38w3s11g4a",
-      "title": "",
-      "color": null,
+      "title": "Splatoon",
+      "color": "#8a3fa0",
       "image": null,
       "questions": [
         {
           "id": "8tafnabjkd",
           "value": 100,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "pmejob0rj3",
-          "value": 200,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "4iu0da17gm",
-          "value": 300,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "sycv15jz0v",
-          "value": 400,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "xwv00xjxe5",
-          "value": 500,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        }
-      ]
-    },
-    {
-      "id": "984u84eaj6",
-      "title": "",
-      "color": null,
-      "image": null,
-      "questions": [
-        {
-          "id": "carvtsnig1",
-          "value": 100,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "t6tl264b20",
-          "value": 200,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "m6lu09wwnr",
-          "value": 300,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "ts3rbarkp7",
-          "value": 400,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "n00gp2nsa8",
-          "value": 500,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        }
-      ]
-    },
-    {
-      "id": "rxk3rvzujg",
-      "title": "",
-      "color": null,
-      "image": null,
-      "questions": [
-        {
-          "id": "9058q0ztfl",
-          "value": 100,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "vz7ficmhus",
-          "value": 200,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "ot5znggsej",
-          "value": 300,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "s95o4gqd0y",
-          "value": 400,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "6amy5jgeen",
-          "value": 500,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        }
-      ]
-    },
-    {
-      "id": "vdrlbp1fzf",
-      "title": "",
-      "color": null,
-      "image": null,
-      "questions": [
-        {
-          "id": "ygvap7gavp",
-          "value": 100,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "1irleoovdq",
-          "value": 200,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "suw0ifo4we",
-          "value": 300,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "vx2hc5hya6",
-          "value": 400,
-          "question": "",
-          "answer": "",
-          "alt": [],
-          "image": null,
-          "video": null,
-          "audio": null
-        },
-        {
-          "id": "h950ofuzlb",
-          "value": 500,
-          "question": "",
-          "answer": "",
+          "question": "mfjmff",
+          "answer": "mdmghmfhm",
           "alt": [],
           "image": null,
           "video": null,
@@ -304,5 +50,5 @@
     }
   ],
   "createdAt": 1796778776024,
-  "updatedAt": 1796778776024
+  "updatedAt": 1796931856827
 }
