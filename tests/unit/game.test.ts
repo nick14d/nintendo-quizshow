@@ -40,7 +40,7 @@ describe('Spielerfarben', () => {
     const { g, ids } = setup(3);
     expect(g.publicState().players.map((p) => p.color)).toEqual([0, 1, 2]);
     expect(g.setColor(ids[0], 1)).toMatch(/vergeben/);
-    expect(g.setColor(ids[0], 9)).toMatch(/Ungültig/);
+    expect(g.setColor(ids[0], 16)).toMatch(/Ungültig/);
     expect(g.setColor(ids[0], 1.5)).toMatch(/Ungültig/);
     expect(g.setColor(ids[0], 7)).toBeNull();
     expect(g.getPlayer(ids[0])!.color).toBe(7);

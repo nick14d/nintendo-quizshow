@@ -125,3 +125,42 @@
 .home-mode:hover:not(.on) { color: var(--text); background: rgba(255,255,255,.04); }
 .home-mode.on { background: var(--red); color: #fff; box-shadow: inset 0 -3px 0 rgba(0,0,0,.22); }
 .home-mode:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+.color-pick { align-items: flex-start; }
+.color-pick > .muted { padding-top: 5px; }
+.color-rows { display: flex; flex-direction: column; gap: 6px; }
+.color-row { display: flex; gap: 6px; }
+/* Nintendo-Radio im V-Menü */
+.radio {
+  flex-basis: 100%; display: flex; align-items: center; gap: 14px; margin-top: 4px; padding: 10px 8px 4px;
+  border-top: 1px solid var(--line-strong);
+}
+.radio-disc {
+  position: relative; flex: none; width: 64px; height: 64px; border-radius: 50%;
+  background:
+    radial-gradient(circle, transparent 30%, rgba(255,255,255,.05) 30.5%, transparent 31.5%),
+    repeating-radial-gradient(circle, #15181f 0 1.5px, #1d212b 1.5px 3px);
+  box-shadow: inset 0 0 0 2px #0c0e13, 0 3px 0 rgba(0,0,0,.35);
+  animation: radio-spin 3.6s linear infinite; animation-play-state: paused;
+}
+/* leichter Glanz, dreht mit, damit man die Bewegung sieht */
+.radio-disc::after {
+  content: ''; position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(from 20deg, transparent 0 40deg, rgba(255,255,255,.09) 55deg, transparent 75deg 220deg, rgba(255,255,255,.06) 235deg, transparent 255deg);
+}
+.radio-disc-label {
+  position: absolute; inset: 31%; border-radius: 50%; background: var(--red); box-shadow: inset 0 0 0 2px #b9231e;
+}
+.radio-disc-label::before { content: ''; position: absolute; inset: 16%; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.35); border-right-color: transparent; border-bottom-color: transparent; }
+.radio-disc-label::after { content: ''; position: absolute; inset: 42%; border-radius: 50%; background: #0c0e13; }
+.radio.is-playing .radio-disc { animation-play-state: running; }
+@keyframes radio-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .radio-disc { animation: none; } }
+.radio-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.radio-eyebrow { font-size: 11px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; color: var(--yellow); }
+.radio-title { font-size: 20px; line-height: 1.15; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: radio-title-in .3s var(--ease); }
+.radio-game { font-size: 13px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@keyframes radio-title-in { from { opacity: 0; transform: translateY(4px); } }
+.radio-ctl { display: flex; align-items: center; gap: 8px; }
+.radio-btn { width: 38px; min-height: 38px; border-radius: 50%; display: grid; place-items: center; }
+.radio-play { width: 46px; min-height: 46px; background: var(--red); border-color: var(--red); color: #fff; box-shadow: 0 3px 0 #8f1c18; }
+.radio-play:hover { filter: brightness(1.08); }
