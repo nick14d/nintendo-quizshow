@@ -112,8 +112,8 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
                 <div className="jplayer-actions">
                   <ScoreEdit score={score} onSet={(v) => fire({ type: 'jSetScore', playerId: p.id, score: v })} testId={`jscore-${p.name}`} />
                   <span className="jplayer-spacer" />
-                  <button className="btn btn-sm jstep-btn" onClick={() => fire({ type: 'jAdjust', playerId: p.id, delta: -step })} aria-label={`${p.name} minus ${step}`} data-testid={`jminus-${p.name}`}>−{step}</button>
-                  <button className="btn btn-sm jstep-btn" onClick={() => fire({ type: 'jAdjust', playerId: p.id, delta: step })} aria-label={`${p.name} plus ${step}`} data-testid={`jplus-${p.name}`}>+{step}</button>
+                  <button className="btn btn-sm jstep-btn is-minus" onClick={() => fire({ type: 'jAdjust', playerId: p.id, delta: -step })} aria-label={`${p.name} minus ${step}`} data-testid={`jminus-${p.name}`}>−{step}</button>
+                  <button className="btn btn-sm jstep-btn is-plus" onClick={() => fire({ type: 'jAdjust', playerId: p.id, delta: step })} aria-label={`${p.name} plus ${step}`} data-testid={`jplus-${p.name}`}>+{step}</button>
                   {j.phase === 'board' && j.turnId !== p.id && (
                     <button className="btn btn-sm btn-ghost" onClick={() => fire({ type: 'jTurn', playerId: p.id })} title="Dieser Spieler wählt das nächste Feld" data-testid={`jturn-${p.name}`}>Am Zug</button>
                   )}
