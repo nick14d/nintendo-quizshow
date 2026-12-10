@@ -15,6 +15,10 @@ interface Props {
   adminKey: string;
 }
 
+type StepMode = 'q' | 'half' | 10 | 20 | 50;
+/** Schritte für die Punkte-Knöpfe: Punktwert der Frage, die Hälfte (halb richtig) oder feste Beträge. */
+const STEP_MODES: StepMode[] = ['q', 'half', 10, 20, 50];
+
 type Confirm = 'reset' | 'end' | 'exit' | 'restart' | null;
 
 /** Host-Pult während eines Jeopardy-Spiels. Zeigt Lösungen – nur im Host-Panel. */
@@ -67,7 +71,9 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
     </div>
   );
 
-  const step = q?.value ?? (j.double ? 200 : 100);
+  const [stepMode, setStepMode] = useState<StepMode>('q');
+  const qValue = q?.value ?? (j.double ? 200 : 100);
+  const step = stepMode === 'q' ? qValue : stepMode === 'half' ? Math.max(1, Math.round(qValue / 2)) : stepMode;
   /** Punkte, um die es bei der aktuellen Antwort geht (beim Klauen die Hälfte). */
   const pts = q ? (j.steal ? j.stealValue ?? q.value : q.value) : 0;
 
@@ -77,7 +83,16 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
       <section className="host-col panel">
         <div className="col-head">
           <h2>Punkte</h2>
-          <span className="muted small">± {step}</span>
+        </div>
+        <div className="jstep" data-testid="jstep">
+          <span className="muted small">Schritt</span>
+          <div className="segmented small">
+            {STEP_MODES.map((m) => (
+              <button key={String(m)} className={stepMode === m ? 'on' : ''} onClick={() => setStepMode(m)} title={m === 'q' ? `Punktwert der Frage (${qValue})` : m === 'half' ? `Halber Punktwert der Frage (${Math.round(qValue / 2)})` : undefined} data-testid={`jstep-${m}`}>
+                {m === 'q' ? qValue : m === 'half' ? `½ (${Math.max(1, Math.round(qValue / 2))})` : m}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="jplayers">
           {st.players.length === 0 && <p className="muted">Keine Spieler.</p>}
@@ -97,8 +112,8 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
                 <div className="jplayer-actions">
                   <ScoreEdit score={score} onSet={(v) => fire({ type: 'jSetScore', playerId: p.id, score: v })} testId={`jscore-${p.name}`} />
                   <span className="jplayer-spacer" />
-                  <button className="btn btn-sm btn-icon" onClick={() => fire({ type: 'jAdjust', playerId: p.id, delta: -step })} aria-label={`${p.name} minus ${step}`} data-testid={`jminus-${p.name}`}>−</button>
-                  <button className="btn btn-sm btn-icon" onClick={() => fire({ type: 'jAdjust', playerId: p.id, delta: step })} aria-label={`${p.name} plus ${step}`} data-testid={`jplus-${p.name}`}>+</button>
+                  <button className="btn btn-sm jstep-btn" onClick={() => fire({ type: 'jAdjust', playerId: p.id, delta: -step })} aria-label={`${p.name} minus ${step}`} data-testid={`jminus-${p.name}`}>−{step}</button>
+                  <button className="btn btn-sm jstep-btn" onClick={() => fire({ type: 'jAdjust', playerId: p.id, delta: step })} aria-label={`${p.name} plus ${step}`} data-testid={`jplus-${p.name}`}>+{step}</button>
                   {j.phase === 'board' && j.turnId !== p.id && (
                     <button className="btn btn-sm btn-ghost" onClick={() => fire({ type: 'jTurn', playerId: p.id })} title="Dieser Spieler wählt das nächste Feld" data-testid={`jturn-${p.name}`}>Am Zug</button>
                   )}

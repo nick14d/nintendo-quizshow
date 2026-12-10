@@ -119,8 +119,9 @@ test('Editor: Board anlegen, Kategorien und Fragen bearbeiten, Medien, Farben, s
   await host.getByTestId('jed-cat-delete-confirm').click();
   await expect(host.locator('[data-testid^="jb-head-"]')).toHaveCount(5);
   // Eine Kategorie und eine Reihe weniger → 4 × 4
-  await host.getByTestId('jb-head-4').click();
-  await host.getByTestId('jed-cat-delete').click();
+  // "− Kategorie" in der Leiste: ohne Auswahl trifft es die letzte, mit Rückfrage
+  await host.getByTestId('jed-remove-cat').click();
+  await expect(host.getByTestId('jed-cat-title')).toBeVisible();
   await host.getByTestId('jed-cat-delete-confirm').click();
   await host.getByTestId('jed-remove-row').click();
   await expect(host.locator('[data-testid^="jb-tile-"]')).toHaveCount(16);
@@ -466,6 +467,14 @@ test('Nächstes Board mit doppelten Punkten: Punkte bleiben, Host wählt das Boa
   await host.getByTestId('jc-correct').click();
   await host.getByTestId('jc-close').click();
   await expect(host.getByTestId('jscore-Testspieler 2')).toHaveText('200');
+  // Punkte-Schritte: halbe Frage (Brett: 200 → 100) und feste 10er
+  await host.getByTestId('jstep-half').click();
+  await host.getByTestId('jplus-Testspieler 3').click();
+  await expect(host.getByTestId('jscore-Testspieler 3')).toHaveText('100');
+  await host.getByTestId('jstep-10').click();
+  await expect(host.getByTestId('jminus-Testspieler 3')).toHaveText('−10');
+  await host.getByTestId('jminus-Testspieler 3').click();
+  await expect(host.getByTestId('jscore-Testspieler 3')).toHaveText('90');
   await stream.waitForTimeout(600);
   await shot(stream, '09-doppelte-punkte-stream');
   await shot(host, '09-doppelte-punkte-host');

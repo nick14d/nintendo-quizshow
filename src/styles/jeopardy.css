@@ -384,3 +384,5 @@
 .jnext { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--line, #2b3a5c); }
 .jnext select { width: 100%; }
 .jnext-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.jstep { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; }
+.jstep-btn { min-width: 52px; min-height: 30px; padding: 0 8px; font-variant-numeric: tabular-nums; }
