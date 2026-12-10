@@ -43,6 +43,47 @@ describe('Jeopardy-Engine', () => {
     j = new JeopardyGame(board(), () => players);
   });
 
+  it('Nächstes Board mit doppelten Punkten: Punkte bleiben, Brett frisch, rückgängig möglich', () => {
+    j.open(0, 1); // 200, p1 wählt
+    j.judge(true);
+    j.close();
+    expect(j.publicState().scores.p1).toBe(200);
+    j.open(0, 0);
+    expect(j.nextBoard({ ...board(), id: 'bbbbbbbbbbbb', title: 'Zweites' }, true)).not.toBeNull(); // offene Frage
+    j.close();
+    expect(j.nextBoard({ ...board(), id: 'bbbbbbbbbbbb', title: 'Zweites' }, true)).toBeNull();
+    let st = j.publicState();
+    expect(st.round).toBe(2);
+    expect(st.double).toBe(true);
+    expect(st.boardTitle).toBe('Zweites');
+    expect(st.phase).toBe('board');
+    expect(st.playedCount).toBe(0);
+    expect(st.scores.p1).toBe(200);
+    expect(st.categories[0].tiles.map((t) => t.value)).toEqual([200, 400, 600]);
+    expect(j.hostState().firstBoardId).toBe('aaaaaaaaaaaa');
+    // Gewinne zählen doppelt und addieren sich
+    const who = st.turnId!;
+    j.open(1, 0);
+    j.judge(true);
+    expect(j.publicState().scores[who]).toBe((who === 'p1' ? 200 : 0) + 200);
+    // Auch nach dem Endstand kann es weitergehen
+    j.close();
+    j.end();
+    expect(j.publicState().phase).toBe('final');
+    expect(j.nextBoard(board(), false)).toBeNull();
+    st = j.publicState();
+    expect(st.phase).toBe('board');
+    expect(st.final).toBeNull();
+    expect(st.round).toBe(3);
+    expect(st.double).toBe(false);
+    // Rückgängig holt den Endstand und Runde 2 zurück
+    j.undo();
+    st = j.publicState();
+    expect(st.phase).toBe('final');
+    expect(st.round).toBe(2);
+    expect(st.boardTitle).toBe('Zweites');
+  });
+
   it('verrät ungespielte Fragen und Antworten nicht', () => {
     const pub = JSON.stringify(j.publicState());
     expect(pub).not.toContain('Frage 0/0');

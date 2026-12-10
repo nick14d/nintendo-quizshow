@@ -437,6 +437,46 @@ test('Gleichzeitige und mehrfache Buzzer, Verbindungsabbruch, Rückgängig, Ende
   await expect(stream.getByTestId('jeopardy-final')).toContainText('Testspieler 4 gewinnt!');
 });
 
+test('Nächstes Board mit doppelten Punkten: Punkte bleiben, Host wählt das Board', async ({ browser, request }) => {
+  test.setTimeout(180_000);
+  await seedBoard(request, 'E2E Doppelt');
+  const { host, stream } = await setupGame(browser, request, 'E2E Erste Runde');
+  // Testspieler 1 wählt 100 und liegt richtig
+  await host.getByTestId('jb-tile-0-0').click();
+  await host.getByTestId('jc-correct').click();
+  await host.getByTestId('jc-close').click();
+  await expect(host.getByTestId('jscore-Testspieler 1')).toHaveText('100');
+
+  const next = host.getByTestId('jc-next');
+  await expect(next.getByTestId('jc-next-board').locator('option', { hasText: 'E2E Doppelt' })).toHaveCount(1);
+  await next.getByTestId('jc-next-board').selectOption({ label: 'E2E Doppelt' });
+  await expect(next.getByTestId('jc-next-double')).toBeChecked();
+  await next.getByTestId('jc-next-go').click();
+  await next.getByTestId('jc-next-confirm').click();
+
+  await expect(stream.getByTestId('jeopardy-round-badge')).toContainText('Doppelte Punkte');
+  await expect(stream.locator('.jlogo-board')).toHaveText('E2E Doppelt');
+  await expect(stream.getByTestId('jeopardy-progress')).toContainText('0 / 9');
+  await expect(host.getByTestId('jscore-Testspieler 1')).toHaveText('100');
+  await expect(stream.getByTestId('cam-Testspieler 1').locator('.cam-points')).toHaveText('100');
+
+  // Testspieler 2 ist am Zug, 100er-Feld zählt jetzt 200
+  await host.getByTestId('jb-tile-1-0').click();
+  await expect(host.getByTestId('jc-correct')).toContainText('+200');
+  await host.getByTestId('jc-correct').click();
+  await host.getByTestId('jc-close').click();
+  await expect(host.getByTestId('jscore-Testspieler 2')).toHaveText('200');
+  await stream.waitForTimeout(600);
+  await shot(stream, '09-doppelte-punkte-stream');
+  await shot(host, '09-doppelte-punkte-host');
+
+  // Endstand ist ebenfalls kein Schluss: weiter mit einem Board geht auch von dort
+  await host.getByTestId('jc-end').click();
+  await host.getByTestId('jc-end-confirm').click();
+  await expect(stream.getByTestId('jeopardy-final')).toContainText('Testspieler 2 gewinnt!');
+  await expect(host.getByTestId('jc-final').getByTestId('jc-next')).toBeVisible();
+});
+
 test('Rechte: Teilnehmer kommen nicht an Editor, Boards oder Lösungen; Streamview ohne Host-Steuerung', async ({ browser, request }) => {
   const incomplete = await seedBoard(request, 'E2E Unvollständig', { incomplete: true });
   const { host, invite, code, streamHref } = await createSession(browser);

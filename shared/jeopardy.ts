@@ -228,6 +228,10 @@ export interface JPublicState {
   /** Ergebnis bei phase = final. */
   final: JFinalRow[] | null;
   gameSeq: number;
+  /** Laufende Board-Runde (1 = erstes Board). Punkte werden über Runden hinweg addiert. */
+  round: number;
+  /** Punktwerte des aktuellen Boards sind verdoppelt. */
+  double: boolean;
 }
 
 export interface JFinalRow {
@@ -247,6 +251,7 @@ export interface JHistoryEntry {
 /** Zusätzliche Host-Informationen (inkl. Lösungen). */
 export interface JHostState {
   boardId: string;
+  firstBoardId: string;
   board: JBoard;
   canUndo: boolean;
   history: JHistoryEntry[];
@@ -272,5 +277,6 @@ export type JeopardyCommand =
   | { type: 'jUndo' }
   | { type: 'jPause'; paused: boolean }
   | { type: 'jEnd' }
+  | { type: 'jNextBoard'; boardId: string; adminKey: string; double: boolean }
   | { type: 'jRestart' }
   | { type: 'jExit' };

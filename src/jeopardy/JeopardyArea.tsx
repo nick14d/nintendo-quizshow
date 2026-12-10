@@ -53,7 +53,7 @@ export function JeopardyArea({ hs, sub, conn, streamUrl, go }: Props) {
     );
 
   if (hs.jeopardy && hs.publicState.jeopardy && sub[1] !== 'boards')
-    return <JeopardyControl hs={hs} send={send} streamUrl={streamUrl} onBoards={() => go('/jeopardy/boards')} onExit={() => go('')} />;
+    return <JeopardyControl hs={hs} send={send} adminKey={adminKey} streamUrl={streamUrl} onBoards={() => go('/jeopardy/boards')} onExit={() => go('')} />;
 
   return (
     <div className="jarea">

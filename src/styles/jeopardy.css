@@ -379,3 +379,8 @@
 .jc-turnline b { color: var(--yellow); }
 .jq-value.is-steal { display: inline-flex; align-items: baseline; gap: 10px; }
 .jq-value.is-steal small { font-family: var(--font-body); font-size: 15px; font-weight: 900; text-transform: uppercase; letter-spacing: .08em; color: var(--jb-text); opacity: .85; }
+.jround-badges { margin-bottom: 8px; }
+.jround-badges .round-badge:not(.double) { background: var(--yellow); color: #2a1d00; }
+.jnext { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--line, #2b3a5c); }
+.jnext select { width: 100%; }
+.jnext-actions { display: flex; gap: 8px; flex-wrap: wrap; }

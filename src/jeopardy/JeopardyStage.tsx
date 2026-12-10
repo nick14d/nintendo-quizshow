@@ -156,6 +156,12 @@ function JSidebar({ state, j, hostStream }: { state: PublicState; j: JPublicStat
           <CameraTile name={state.hostName} width={camW} stream={hostStream} showVideo={state.hostHasCamera} mirrored={state.hostMirrored} isHost connected={state.hostConnected} color="#e4312b" />
         </div>
         <div className="jstatus" data-testid="jeopardy-status">
+          {(j.round > 1 || j.double) && j.phase !== 'final' && (
+            <div className="round-badges jround-badges" data-testid="jeopardy-round-badge">
+              {j.round > 1 && <span className="round-badge">Runde {j.round}</span>}
+              {j.double && <span className="round-badge double">Doppelte Punkte</span>}
+            </div>
+          )}
           <span className="status-label">{j.phase === 'final' ? 'Endstand' : j.phase === 'question' && q ? `${q.categoryTitle} · ${q.value}` : 'Spielbrett'}</span>
           <span className={`jstatus-text display ${answering ? 'is-answering' : j.buzzer === 'open' ? 'is-open' : ''}`} key={`${j.phase}-${j.answeringId}-${j.buzzer}`}>
             {j.phase === 'final'

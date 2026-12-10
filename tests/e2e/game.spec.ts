@@ -137,8 +137,19 @@ test('kompletter Ablauf: Session, Beitritt, Antworten, Herzen, Countdown, Spielw
   await expect(stream.getByTestId('game-progress')).toContainText('Spiel 2 von 2');
   await expect(stream.getByTestId('category-title')).toContainText('Smash');
   await expect(stream.getByTestId('cam-Ben')).not.toHaveClass(/is-eliminated/);
-  // Alle verlieren alle Herzen → Spiel endet automatisch
+  // Alle verlieren alle Herzen → Brett bleibt stehen, der Host deckt auf und zeigt das Ergebnis selbst
   for (let i = 0; i < 6; i++) await host.getByTestId('mark-wrong').click();
+  await expect(host.getByTestId('round-over')).toContainText('Niemand hat mehr Herzen');
+  await expect(stream.getByTestId('turn-card')).toContainText('Runde vorbei');
+  await expect(stream.getByTestId('field-grid')).toBeVisible();
+  await expect(stream.getByTestId('round-result')).toHaveCount(0);
+  const firstField = host.locator('.rc-field.revealable').first();
+  const fid = await firstField.getAttribute('data-field');
+  await firstField.click();
+  await expect(stream.locator(`.field-tile[data-field="${fid}"]`)).toHaveClass(/is-revealed/);
+  await host.getByTestId('reveal-all').click();
+  await expect(stream.locator('.field-tile.is-hidden')).toHaveCount(0);
+  await host.getByTestId('show-result').click();
   await expect(stream.getByTestId('round-result')).toBeVisible();
   await host.getByTestId('show-final').click();
   await expect(stream.getByTestId('final-result')).toContainText('Anna gewinnt die Show!');

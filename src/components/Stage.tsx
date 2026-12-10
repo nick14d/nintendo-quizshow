@@ -255,10 +255,17 @@ function Sidebar({ state, clockOffset, hostStream, revealDelay, hideHost }: { st
             </div>
           </div>
           <div className="turn-row">
+            {round.over ? (
+              <div className="turn-card is-over" key="over" data-testid="turn-card">
+                <span className="turn-card-label">Runde vorbei</span>
+                <span className="turn-card-name display">{round.over === 'allEliminated' ? 'Keine Herzen mehr' : round.over === 'oneLeft' ? 'Nur noch eine' : round.over === 'allUsed' ? 'Alles genannt' : 'Ende'}</span>
+              </div>
+            ) : (
             <div className="turn-card" key={round.turnPlayerId ?? 'none'} data-testid="turn-card">
               <span className="turn-card-label">{state.paused ? 'Pausiert' : 'Am Zug'}</span>
               <span className="turn-card-name display">{turnPlayer?.name ?? '—'}</span>
             </div>
+            )}
             <CountdownDisplay state={state} clockOffset={clockOffset} />
           </div>
           <LastEventCard state={state} />
