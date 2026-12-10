@@ -1,6 +1,6 @@
 {
   "id": "n6chucltf12j",
-  "title": "Neues Board",
+  "title": "Neues Board (Test)",
   "design": {
     "preset": "buehne",
     "background": "#0b1222",
@@ -50,5 +50,5 @@
     }
   ],
   "createdAt": 1796931734762,
-  "updatedAt": 1796931803783
+  "updatedAt": 1796932372224
 }
