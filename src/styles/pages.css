@@ -148,7 +148,7 @@
   background: conic-gradient(from 20deg, transparent 0 40deg, rgba(255,255,255,.09) 55deg, transparent 75deg 220deg, rgba(255,255,255,.06) 235deg, transparent 255deg);
 }
 .radio-disc-label {
-  position: absolute; inset: 31%; border-radius: 50%; background: var(--red); box-shadow: inset 0 0 0 2px #b9231e;
+  position: absolute; inset: 31%; border-radius: 50%; background: var(--disc, var(--red)); box-shadow: inset 0 0 0 2px rgba(0,0,0,.22); transition: background-color .45s var(--ease);
 }
 .radio-disc-label::before { content: ''; position: absolute; inset: 16%; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.35); border-right-color: transparent; border-bottom-color: transparent; }
 .radio-disc-label::after { content: ''; position: absolute; inset: 42%; border-radius: 50%; background: #0c0e13; }

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type CSSProperties } from 'react';
 import { RADIO_TRACKS, next, prev, startRadio, stopRadio, toggleRadio, useRadio } from '../lib/radio';
 
 /** Nintendo-Radio im V-Menü der Teilnehmer: drehende Platte, Titel, Zurück / Pause / Weiter. */
@@ -14,7 +14,7 @@ export function Radio() {
   return (
     <div className={`radio ${r.playing ? 'is-playing' : ''}`} data-testid="radio">
       <div className="radio-disc" aria-hidden="true">
-        <span className="radio-disc-label" />
+        <span className="radio-disc-label" style={{ ['--disc' as string]: t.color } as CSSProperties} />
       </div>
       <div className="radio-info">
         <span className="radio-eyebrow">Nintendo Radio{r.waiting && !r.playing ? ' · klick irgendwo zum Starten' : ''}</span>

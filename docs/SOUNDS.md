@@ -19,5 +19,5 @@ Hinweis: Die Sounds stammen aus einem Nintendo-Spiel (Fan-Remaster) und sind nic
 ## Nintendo-Radio (seit 10.12.2026)
 
 Hintergrundmusik für Teilnehmer im V-Menü (`src/lib/radio.ts`, Dateien in `public/radio/`). Songs hat Nick ausgewählt und hochgeladen.
-Startet bei jedem Laden mit Luigi's Casino, danach reihum. Pause wird gespeichert (`lh:radioPaused`). Lautstärke folgt dem Regler, Stumm schaltet auch das Radio stumm.
+Startet bei jedem Laden mit Luigi's Casino, danach zufällig (jede Runde neu gemischt). Plattenmitte hat pro Song eine eigene Farbe (`color` in `RADIO_TRACKS`). Pause wird gespeichert (`lh:radioPaused`). Lautstärke folgt dem Regler, Stumm schaltet auch das Radio stumm.
 Neue Songs: mit `ffmpeg -i in.mp3 -map 0:a:0 -map_metadata -1 -af loudnorm=I=-20:TP=-2:LRA=11 -ar 44100 -ac 2 -b:a 128k public/radio/<name>.mp3` angleichen und in `RADIO_TRACKS` eintragen.
