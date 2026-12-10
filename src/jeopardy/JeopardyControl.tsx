@@ -3,7 +3,8 @@ import type { HostState } from '../../shared/types';
 import type { JeopardyCommand } from '../../shared/jeopardy';
 import { colorFor } from '../../shared/colors';
 import { BoardView } from './BoardView';
-import { mediaUrl, mediaKind } from './api';
+import { mediaUrl, mediaKind, jApi } from './api';
+import type { JBoardSummary } from '../../shared/jeopardy';
 
 interface Props {
   hs: HostState;
@@ -11,12 +12,13 @@ interface Props {
   onBoards: () => void;
   onExit: () => void;
   streamUrl: string;
+  adminKey: string;
 }
 
 type Confirm = 'reset' | 'end' | 'exit' | 'restart' | null;
 
 /** Host-Pult während eines Jeopardy-Spiels. Zeigt Lösungen – nur im Host-Panel. */
-export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl }: Props) {
+export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKey }: Props) {
   const st = hs.publicState;
   const j = st.jeopardy!;
   const jh = hs.jeopardy!;
@@ -65,7 +67,7 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl }: Props
     </div>
   );
 
-  const step = q?.value ?? 100;
+  const step = q?.value ?? (j.double ? 200 : 100);
   /** Punkte, um die es bei der aktuellen Antwort geht (beim Klauen die Hälfte). */
   const pts = q ? (j.steal ? j.stealValue ?? q.value : q.value) : 0;
 
@@ -121,7 +123,7 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl }: Props
             <div className="jc-turnline" data-testid="jc-turnline">
               {j.turnId ? <><b>{nameOf(j.turnId)}</b> ist am Zug. Klick das Feld an, das {nameOf(j.turnId)} wählt.</> : 'Feld anklicken zum Öffnen.'}
             </div>
-            {allPlayed && <div className="jc-allplayed">Alle Fragen gespielt. Du kannst das Spiel jetzt beenden.</div>}
+            {allPlayed && <div className="jc-allplayed">Alle Fragen gespielt. Mach rechts mit dem nächsten Board weiter (die Punkte bleiben) oder beende das Spiel.</div>}
             <div className="jc-board-box" ref={boardBox}>
               <BoardView
                 categories={j.categories}
@@ -213,7 +215,7 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl }: Props
 
         {j.phase === 'final' && j.final && (
           <div className="panel jc-final" data-testid="jc-final">
-            <div className="col-head"><h2>Endstand · {j.boardTitle}</h2></div>
+            <div className="col-head"><h2>Endstand · {j.round > 1 ? `nach ${j.round} Boards` : j.boardTitle}</h2></div>
             <table className="host-table">
               <thead><tr><th>Platz</th><th>Name</th><th>Punkte</th></tr></thead>
               <tbody>
@@ -228,6 +230,7 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl }: Props
               <button className="btn" onClick={onBoards} data-testid="jc-other-board">Anderes Board wählen</button>
               <button className="btn btn-ghost" onClick={() => { fire({ type: 'jExit' }); onExit(); }} data-testid="jc-exit-final">Jeopardy verlassen</button>
             </div>
+            <NextBoard adminKey={adminKey} send={send} currentId={jh.boardId} round={j.round} />
             {confirm === 'restart' && confirmBox('Neues Spiel starten? Alle Punkte beginnen bei 0.', 'Ja, neu starten', () => fire({ type: 'jRestart' }), 'jc-restart-confirm')}
           </div>
         )}
@@ -241,6 +244,7 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl }: Props
           <button className="btn" onClick={() => fire({ type: 'jUndo' })} disabled={!jh.canUndo} data-testid="jc-undo">Rückgängig</button>
         </div>
         <a className="btn btn-ghost" href={streamUrl} target="_blank" rel="noopener">Streamview öffnen</a>
+        {j.phase === 'board' && <NextBoard adminKey={adminKey} send={send} currentId={jh.boardId} round={j.round} highlight={allPlayed} />}
         <div className="col-head"><h2>Verlauf</h2></div>
         <div className="history jhistory" data-testid="jc-history">
           {[...jh.history].reverse().map((h) => (
@@ -270,6 +274,70 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl }: Props
           )}
         </div>
       </section>
+    </div>
+  );
+}
+
+/**
+ * Weiter mit einem anderen Board, z. B. Doppel-Jeopardy: Punkte bleiben, das neue Brett beginnt frisch.
+ * Der Host wählt das Board und ob die Punktwerte verdoppelt werden.
+ */
+function NextBoard({ adminKey, send, currentId, round, highlight }: { adminKey: string; send: (cmd: JeopardyCommand) => Promise<boolean>; currentId: string; round: number; highlight?: boolean }) {
+  const [boards, setBoards] = useState<JBoardSummary[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pick, setPick] = useState('');
+  const [double, setDouble] = useState(true);
+  const [ask, setAsk] = useState(false);
+
+  useEffect(() => {
+    if (!adminKey) return setError('Admin-Schlüssel fehlt. Öffne einmal die Board-Übersicht.');
+    let alive = true;
+    jApi
+      .list(adminKey)
+      .then((d) => {
+        if (!alive) return;
+        const ok = d.boards.filter((b) => b.complete);
+        setBoards(ok);
+        setPick((cur) => cur || (ok.find((b) => b.id !== currentId) ?? ok[0])?.id || '');
+      })
+      .catch((e) => alive && setError((e as Error).message));
+    return () => {
+      alive = false;
+    };
+  }, [adminKey, currentId]);
+
+  const go = async () => {
+    if (await send({ type: 'jNextBoard', boardId: pick, adminKey, double })) setAsk(false);
+  };
+
+  return (
+    <div className={`jnext ${highlight ? 'is-highlight' : ''}`} data-testid="jc-next">
+      <div className="col-head"><h2>Nächstes Board</h2><span className="muted small">Runde {round + 1}</span></div>
+      {error ? (
+        <span className="small error-text">{error}</span>
+      ) : !boards ? (
+        <span className="muted small">Lade Boards …</span>
+      ) : boards.length === 0 ? (
+        <span className="muted small">Kein vollständiges Board vorhanden.</span>
+      ) : (
+        <>
+          <select className="input" value={pick} onChange={(e) => setPick(e.target.value)} data-testid="jc-next-board">
+            {boards.map((b) => (
+              <option key={b.id} value={b.id}>{b.title}{b.id === currentId ? ' (gerade gespielt)' : ''}</option>
+            ))}
+          </select>
+          <label className="check"><input type="checkbox" checked={double} onChange={(e) => setDouble(e.target.checked)} data-testid="jc-next-double" /> Doppelte Punkte</label>
+          <span className="muted small">Die Punkte aus dieser Runde bleiben stehen.</span>
+          {ask ? (
+            <div className="jnext-actions">
+              <button className="btn btn-primary btn-sm" onClick={() => void go()} data-testid="jc-next-confirm">Ja, weiter</button>
+              <button className="btn btn-ghost btn-sm" onClick={() => setAsk(false)}>Abbrechen</button>
+            </div>
+          ) : (
+            <button className={`btn ${highlight ? 'btn-primary' : ''}`} onClick={() => setAsk(true)} disabled={!pick} data-testid="jc-next-go">Weiter mit diesem Board</button>
+          )}
+        </>
+      )}
     </div>
   );
 }

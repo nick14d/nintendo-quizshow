@@ -111,10 +111,27 @@ describe('Spielablauf', () => {
     expect(ctx.g.publicState().round!.turnPlayerId).toBe(ctx.ids[0]);
   });
 
-  it('beendet die Runde, wenn alle ausgeschieden sind, und kürt den letzten Überlebenden', () => {
+  it('beendet die Runde nicht von selbst, wenn alle ausgeschieden sind: Host deckt auf und zeigt das Ergebnis', () => {
     // Reihum falsch: Reihenfolge des Ausscheidens 0,1,2,3 in der dritten Runde
     for (let i = 0; i < 12; i++) ctx.g.markWrong();
-    const s = ctx.g.publicState();
+    let s = ctx.g.publicState();
+    expect(s.phase).toBe('round');
+    expect(s.round!.over).toBe('allEliminated');
+    expect(s.round!.turnPlayerId).toBeNull();
+    expect(ctx.g.markWrong()).not.toBeNull();
+    // Felder bleiben verdeckt, bis der Host sie aufdeckt
+    expect(s.round!.fields.every((f) => !f.name)).toBe(true);
+    expect(ctx.g.revealField('mario')).toBeNull();
+    s = ctx.g.publicState();
+    const mario = s.round!.fields.find((f) => f.id === 'mario')!;
+    expect(mario.name).toBeTruthy();
+    expect(mario.revealed).toBe(true);
+    expect(mario.usedBy).toBeUndefined();
+    expect(s.round!.usedCount).toBe(0);
+    expect(ctx.g.revealAll()).toBeNull();
+    expect(ctx.g.publicState().round!.fields.every((f) => f.name)).toBe(true);
+    expect(ctx.g.endRound()).toBeNull();
+    s = ctx.g.publicState();
     expect(s.phase).toBe('roundResult');
     expect(s.lastResult!.reason).toBe('allEliminated');
     expect(s.lastResult!.winnerIds).toEqual([ctx.ids[3]]);
@@ -128,6 +145,9 @@ describe('Spielablauf', () => {
     g.markWrong();
     expect(g.phase).toBe('round');
     g.markWrong();
+    expect(g.phase).toBe('round');
+    expect(g.publicState().round!.over).toBe('oneLeft');
+    g.endRound();
     expect(g.phase).toBe('roundResult');
     expect(g.results[0].reason).toBe('oneLeft');
     expect(g.results[0].winnerIds).toEqual([ids[2]]);
@@ -136,9 +156,25 @@ describe('Spielablauf', () => {
   it('beendet die Runde, wenn alle Felder verwendet sind', () => {
     const fields = ctx.g.hostState('k').roundFields!;
     for (const f of fields) expect(ctx.g.markCorrect(f.id)).toBeNull();
+    expect(ctx.g.publicState().round!.over).toBe('allUsed');
+    expect(ctx.g.phase).toBe('round');
+    ctx.g.endRound();
     const s = ctx.g.publicState();
     expect(s.phase).toBe('roundResult');
     expect(s.lastResult!.reason).toBe('allUsed');
+  });
+
+  it('Aufdecken geht erst nach Rundenende; Rückholen eines Spielers setzt die Runde fort', () => {
+    expect(ctx.g.revealField('mario')).not.toBeNull();
+    for (let i = 0; i < 12; i++) ctx.g.markWrong();
+    expect(ctx.g.publicState().round!.over).toBe('allEliminated');
+    expect(ctx.g.adjustHearts(ctx.ids[2], 1)).toBeNull();
+    const r = ctx.g.publicState().round!;
+    expect(r.over).toBeNull();
+    expect(r.turnPlayerId).toBe(ctx.ids[2]);
+    // Rückgängig holt den Endzustand zurück
+    ctx.g.undo();
+    expect(ctx.g.publicState().round!.over).toBe('allEliminated');
   });
 
   it('Rückgängig stellt Herzen, Feld und Zug wieder her', () => {
@@ -353,6 +389,8 @@ describe('Speedrunde und doppelte Punkte', () => {
     g.markWrong(); // Spieler 2 raus
     expect(g.phase).toBe('round');
     g.markWrong(); // Spieler 1 raus -> Runde vorbei, Spieler 1 gewinnt (später ausgeschieden)
+    expect(g.publicState().round!.over).toBe('allEliminated');
+    g.endRound();
     expect(g.phase).toBe('roundResult');
     const p1 = g.getPlayer(ids[0])!;
     expect(p1.points).toBe(2);

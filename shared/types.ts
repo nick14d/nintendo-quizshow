@@ -125,9 +125,11 @@ export interface PublicField {
   name?: string;
   image?: string;
   usedBy?: string;
+  /** Vom Host nach Rundenende aufgedeckt (niemand hat es genannt). */
+  revealed?: boolean;
 }
 
-export type LastEventType = 'correct' | 'wrong' | 'timeout' | 'skip' | 'undo';
+export type LastEventType = 'correct' | 'wrong' | 'timeout' | 'skip' | 'undo' | 'reveal';
 
 export interface LastEvent {
   seq: number;
@@ -186,7 +188,10 @@ export interface PublicRound {
   theme: string;
   assetDir: string;
   fields: PublicField[];
+  /** Von Spielern genannte Felder (ohne vom Host aufgedeckte). */
   usedCount: number;
+  /** Endbedingung erreicht, Ergebnis aber noch nicht gezeigt (der Host entscheidet, wann). */
+  over: RoundResult['reason'] | null;
   turnPlayerId: string | null;
   turnNumber: number;
   lastEvent: LastEvent | null;
@@ -228,6 +233,8 @@ export interface PublicState {
 export interface HostField extends QuizField {
   usedBy?: string;
   usedAt?: number;
+  /** Vom Host nach Rundenende aufgedeckt. */
+  revealed?: boolean;
 }
 
 export interface HostState {
@@ -253,6 +260,8 @@ export type HostCommand =
   | { type: 'pause'; paused: boolean }
   | { type: 'markCorrect'; fieldId: string }
   | { type: 'markWrong'; note?: string }
+  | { type: 'revealField'; fieldId: string }
+  | { type: 'revealAll' }
   | { type: 'skipTurn' }
   | { type: 'setTurn'; playerId: string }
   | { type: 'undo' }

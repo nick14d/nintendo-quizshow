@@ -166,7 +166,11 @@ export function HostPage() {
               <div className="col-head"><h2>Spiel</h2></div>
               <div className="side-actions">
                 <button className="btn" onClick={() => fire({ type: 'pause', paused: !st.paused })} data-testid="pause">{st.paused ? 'Fortsetzen' : 'Pausieren'} <kbd>P</kbd></button>
-                <button className="btn btn-danger" onClick={() => fire({ type: 'endRound' })} data-testid="end-round">Spiel beenden</button>
+                {st.round.over ? (
+                  <button className="btn btn-primary" onClick={() => fire({ type: 'endRound' })} data-testid="end-round">Ergebnis zeigen</button>
+                ) : (
+                  <button className="btn btn-danger" onClick={() => fire({ type: 'endRound' })} data-testid="end-round">Spiel beenden</button>
+                )}
               </div>
               <label className="check"><input type="checkbox" checked={hs.settings.showPoints} onChange={(e) => fire({ type: 'updateSettings', settings: { showPoints: e.target.checked } })} /> Punkte im Stream</label>
               <div className="col-head"><h2>Verlauf</h2></div>

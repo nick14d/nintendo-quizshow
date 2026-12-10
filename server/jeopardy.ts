@@ -50,13 +50,27 @@ interface PlayState {
 
 const MAX_UNDO = 100;
 
+/** Welches Board gerade gespielt wird. Wechselt bei "Nächstes Board"; die Punkte bleiben. */
+interface BoardStage {
+  board: JBoard;
+  boardId: string;
+  /** 1 = erstes Board, 2 = zweites … */
+  round: number;
+  /** Punktwerte dieses Boards sind verdoppelt. */
+  double: boolean;
+}
+
 export class JeopardyGame {
-  readonly boardId: string;
-  readonly board: JBoard;
+  boardId: string;
+  board: JBoard;
+  /** Board, mit dem das Spiel begonnen hat (für "Neues Spiel"). */
+  readonly firstBoardId: string;
+  round = 1;
+  double = false;
   private s: PlayState;
   paused = false;
   history: JHistoryEntry[] = [];
-  private undoStack: PlayState[] = [];
+  private undoStack: (PlayState & { stage?: BoardStage })[] = [];
   private seq = 0;
   /** Zählt Starts in dieser Session (für Animationen beim Neustart). */
   gameSeq: number;
@@ -64,6 +78,7 @@ export class JeopardyGame {
 
   constructor(board: JBoard, private players: () => JPlayerRef[], gameSeq = 1) {
     this.boardId = board.id;
+    this.firstBoardId = board.id;
     this.board = structuredClone(board);
     this.gameSeq = gameSeq;
     this.s = this.fresh();
@@ -104,8 +119,11 @@ export class JeopardyGame {
     this.s.historyLen = this.history.length;
   }
 
-  private pushUndo() {
-    this.undoStack.push(structuredClone({ ...this.s, historyLen: this.history.length }));
+  private pushUndo(withStage = false) {
+    const snap: PlayState & { stage?: BoardStage } = structuredClone({ ...this.s, historyLen: this.history.length });
+    // Das Board selbst wird nie verändert: eine Referenz reicht für das Rückgängigmachen eines Board-Wechsels.
+    if (withStage) snap.stage = { board: this.board, boardId: this.boardId, round: this.round, double: this.double };
+    this.undoStack.push(snap);
     if (this.undoStack.length > MAX_UNDO) this.undoStack.shift();
   }
 
@@ -114,8 +132,16 @@ export class JeopardyGame {
   }
 
   undo(): string | null {
-    const snap = this.undoStack.pop();
-    if (!snap) return 'Nichts zum Rückgängigmachen.';
+    const popped = this.undoStack.pop();
+    if (!popped) return 'Nichts zum Rückgängigmachen.';
+    const { stage, ...snap } = popped;
+    if (stage) {
+      this.board = stage.board;
+      this.boardId = stage.boardId;
+      this.round = stage.round;
+      this.double = stage.double;
+      this.gameSeq++;
+    }
     this.history = this.history.slice(0, snap.historyLen);
     this.s = snap;
     // Buzzer nach dem Rückgängigmachen nie offen lassen: sonst gewinnt ein alter Klick
@@ -397,6 +423,29 @@ export class JeopardyGame {
     return null;
   }
 
+  // ---------- Nächstes Board ----------
+
+  /**
+   * Weiter mit einem neuen Board (z. B. Doppel-Jeopardy). Die Punkte bleiben, das Brett beginnt frisch.
+   * Mit double werden alle Punktwerte des neuen Boards verdoppelt. Geht vom Brett aus oder nach dem Endstand.
+   */
+  nextBoard(board: JBoard, double: boolean): string | null {
+    if (this.s.phase === 'question') return 'Schließ zuerst die offene Frage.';
+    this.pushUndo(true);
+    const b = structuredClone(board);
+    if (double) for (const c of b.categories) for (const q of c.questions) q.value *= 2;
+    this.board = b;
+    this.boardId = board.id;
+    this.round += 1;
+    this.double = !!double;
+    this.gameSeq++;
+    const keep = { scores: this.s.scores, turnId: this.s.turnId };
+    this.s = { ...this.fresh(), ...keep, historyLen: this.history.length };
+    this.paused = false;
+    this.log('info', `Runde ${this.round}: ${b.title}${double ? ' · doppelte Punkte' : ''}`);
+    return null;
+  }
+
   // ---------- Ende ----------
 
   end(): string | null {
@@ -483,12 +532,15 @@ export class JeopardyGame {
       paused: this.paused,
       final: this.s.final,
       gameSeq: this.gameSeq,
+      round: this.round,
+      double: this.double,
     };
   }
 
   hostState(): JHostState {
     return {
       boardId: this.boardId,
+      firstBoardId: this.firstBoardId,
       board: this.board,
       canUndo: this.canUndo(),
       history: this.history.slice(-60),

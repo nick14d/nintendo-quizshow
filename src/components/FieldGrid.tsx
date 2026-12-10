@@ -43,7 +43,7 @@ export function FieldGrid({ fields, width, height, lastEvent, roundKey, wave }: 
   const { cols, tileW, tileH } = useMemo(() => fitGrid(fields.length, width - BOARD_PAD * 2, height - BOARD_PAD * 2, gap), [fields.length, width, height, gap]);
   const labelSize = Math.max(11, Math.min(17, Math.round(tileW / 8.2)));
   const qSize = Math.round(tileW * 0.36);
-  const confirmedId = lastEvent?.type === 'correct' ? lastEvent.fieldId : undefined;
+  const confirmedId = lastEvent?.type === 'correct' || lastEvent?.type === 'reveal' ? lastEvent.fieldId : undefined;
   return (
     <div className="field-board" style={{ padding: BOARD_PAD }}>
     <div
@@ -60,7 +60,7 @@ export function FieldGrid({ fields, width, height, lastEvent, roundKey, wave }: 
         return (
           <div
             key={isLast ? `${f.id}-${lastEvent!.seq}` : f.id}
-            className={`field-tile ${used ? 'is-used' : 'is-hidden'} ${isLast ? 'is-last' : ''} ${waveStyle && !isLast ? 'wave-in' : ''}`}
+            className={`field-tile ${used ? 'is-used' : 'is-hidden'} ${f.revealed ? 'is-revealed' : ''} ${isLast ? 'is-last' : ''} ${waveStyle && !isLast ? 'wave-in' : ''}`}
             style={!isLast ? waveStyle : undefined}
             data-field={f.id}
             data-used={used ? '1' : '0'}

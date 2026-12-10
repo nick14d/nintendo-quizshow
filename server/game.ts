@@ -61,7 +61,10 @@ interface RoundState {
   cat: Category;
   /** Zufällige Anzeigereihenfolge der Felder in der Streamview (pro Spiel neu gemischt). */
   order: string[];
-  used: Map<string, { playerId: string; at: number }>;
+  /** playerId null = vom Host nach Rundenende aufgedeckt (niemand hat es genannt). */
+  used: Map<string, { playerId: string | null; at: number }>;
+  /** Endbedingung erreicht (z. B. alle Herzen weg). Brett bleibt stehen, bis der Host das Ergebnis zeigt. */
+  over: RoundResult['reason'] | null;
   turnPlayerId: string | null;
   turnNumber: number;
   lastEvent: LastEvent | null;
@@ -89,7 +92,7 @@ interface Snapshot {
 }
 
 interface SerializedRound extends Omit<RoundState, 'used'> {
-  used: [string, { playerId: string; at: number }][];
+  used: [string, { playerId: string | null; at: number }][];
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -366,6 +369,7 @@ export class Game {
       cat,
       order: ids,
       used: new Map(),
+      over: null,
       turnPlayerId: this.players[0]?.id ?? null,
       turnNumber: 1,
       lastEvent: null,
@@ -394,7 +398,45 @@ export class Game {
   endRound(reason: RoundResult['reason'] = 'host'): string | null {
     if (this.phase !== 'round' || !this.round) return 'Es läuft keine Runde.';
     this.pushUndo();
-    this.finishRound(reason);
+    this.finishRound(this.round.over ?? reason);
+    return null;
+  }
+
+  /** Endbedingung erreicht: Niemand ist mehr am Zug, das Brett bleibt sichtbar, der Host zeigt das Ergebnis selbst. */
+  private markOver(reason: RoundResult['reason']) {
+    const r = this.round;
+    if (!r) return;
+    r.over = reason;
+    r.turnPlayerId = null;
+    this.stopCountdownInternal(true);
+  }
+
+  /** Nach dem Rundenende: ein Feld im Stream aufdecken, ohne dass es jemand genannt hat. */
+  revealField(fieldId: unknown): string | null {
+    if (this.phase !== 'round' || !this.round) return 'Es läuft keine Runde.';
+    const round = this.round;
+    if (!round.over) return 'Felder aufdecken geht erst, wenn die Runde vorbei ist.';
+    const field = round.cat.fields.find((f) => f.id === fieldId);
+    if (!field) return 'Unbekanntes Feld.';
+    if (round.used.has(field.id)) return null;
+    this.pushUndo();
+    const at = this.now();
+    round.used.set(field.id, { playerId: null, at });
+    round.lastEvent = { seq: ++this.seq, type: 'reveal', playerId: null, fieldId: field.id, at };
+    return null;
+  }
+
+  /** Nach dem Rundenende: alle übrigen Felder auf einmal aufdecken. */
+  revealAll(): string | null {
+    if (this.phase !== 'round' || !this.round) return 'Es läuft keine Runde.';
+    const round = this.round;
+    if (!round.over) return 'Felder aufdecken geht erst, wenn die Runde vorbei ist.';
+    const rest = round.order.filter((id) => !round.used.has(id));
+    if (!rest.length) return null;
+    this.pushUndo();
+    const at = this.now();
+    for (const id of rest) round.used.set(id, { playerId: null, at });
+    round.lastEvent = { seq: ++this.seq, type: 'reveal', playerId: null, at };
     return null;
   }
 
@@ -531,7 +573,7 @@ export class Game {
     round.history.push({ seq, type: 'correct', playerId: player.id, playerName: player.name, fieldId, fieldName: field.name, at });
     this.stopCountdownInternal(true);
     if (round.used.size >= cat.fields.length) {
-      this.finishRound('allUsed');
+      this.markOver('allUsed');
       return null;
     }
     this.advanceTurn();
@@ -615,12 +657,25 @@ export class Game {
     round.turnPlayerId = null;
   }
 
+  /**
+   * Endbedingung prüfen. Die Runde endet NICHT automatisch: Das Brett bleibt stehen, der Host kann noch Felder
+   * aufdecken und zeigt das Ergebnis, wann er will. Holt der Host einen Spieler zurück, läuft die Runde weiter.
+   */
   private checkRoundEnd() {
-    if (this.phase !== 'round') return;
+    const r = this.round;
+    if (this.phase !== 'round' || !r) return;
     const alive = this.players.filter((p) => !p.eliminated);
-    if (alive.length === 0) this.finishRound('allEliminated');
-    else if (this.settings.endWhenOneLeft && alive.length === 1 && this.players.filter((p) => p.eliminatedSeq !== -1).length > 1)
-      this.finishRound('oneLeft');
+    let reason: RoundResult['reason'] | null = null;
+    if (r.used.size >= r.cat.fields.length) reason = 'allUsed';
+    else if (alive.length === 0) reason = 'allEliminated';
+    else if (this.settings.endWhenOneLeft && alive.length === 1 && this.players.filter((p) => p.eliminatedSeq !== -1).length > 1) reason = 'oneLeft';
+    if (reason) {
+      if (r.over !== reason) this.markOver(reason);
+    } else if (r.over) {
+      r.over = null;
+      if (!r.turnPlayerId || !alive.some((p) => p.id === r.turnPlayerId)) r.turnPlayerId = alive[0]?.id ?? null;
+      this.speedRestart();
+    }
   }
 
   // ---------- Manuelle Korrekturen ----------
@@ -641,7 +696,8 @@ export class Game {
       } else if (p.eliminated) {
         p.eliminated = false;
         p.eliminatedSeq = null;
-        if (this.round && !this.round.turnPlayerId) this.round.turnPlayerId = p.id;
+        if (this.round && !this.round.turnPlayerId && !this.round.over) this.round.turnPlayerId = p.id;
+        this.checkRoundEnd();
       }
     }
     return null;
@@ -680,7 +736,8 @@ export class Game {
       p.eliminated = false;
       p.eliminatedSeq = null;
       if (p.hearts === 0) p.hearts = 1;
-      if (!this.round.turnPlayerId) this.round.turnPlayerId = p.id;
+      if (!this.round.turnPlayerId && !this.round.over) this.round.turnPlayerId = p.id;
+      this.checkRoundEnd();
     }
     return null;
   }
@@ -847,9 +904,11 @@ export class Game {
         // WICHTIG: Unbenutzte Felder verraten weder Namen noch Bild. Reihenfolge ist zufällig gemischt.
         fields: this.round.order.map((id) => cat.fields.find((f) => f.id === id)!).map((f) => {
           const u = this.round!.used.get(f.id);
-          return u ? { id: f.id, name: f.name, image: imageUrl(cat, f.id), usedBy: u.playerId } : { id: f.id };
+          if (!u) return { id: f.id };
+          return u.playerId ? { id: f.id, name: f.name, image: imageUrl(cat, f.id), usedBy: u.playerId } : { id: f.id, name: f.name, image: imageUrl(cat, f.id), revealed: true };
         }),
-        usedCount: this.round.used.size,
+        usedCount: [...this.round.used.values()].filter((u) => u.playerId).length,
+        over: this.round.over,
         turnPlayerId: this.round.turnPlayerId,
         turnNumber: this.round.turnNumber,
         lastEvent: this.round.lastEvent,
@@ -889,7 +948,7 @@ export class Game {
       const cat = this.round.cat;
       roundFields = cat.fields.map((f) => {
         const u = this.round!.used.get(f.id);
-        return { ...f, usedBy: u?.playerId, usedAt: u?.at };
+        return { ...f, usedBy: u?.playerId ?? undefined, usedAt: u?.at, revealed: !!u && !u.playerId };
       });
     }
     return {

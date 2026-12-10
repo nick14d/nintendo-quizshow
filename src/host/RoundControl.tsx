@@ -9,6 +9,13 @@ interface Props {
   clockOffset: number;
 }
 
+const OVER_TEXT: Record<NonNullable<HostState['publicState']['round']>['over'] & string, string> = {
+  allEliminated: 'Runde vorbei: Niemand hat mehr Herzen.',
+  oneLeft: 'Runde vorbei: Nur noch eine Person hat Herzen.',
+  allUsed: 'Runde vorbei: Alle Felder sind genannt.',
+  host: 'Runde vorbei.',
+};
+
 const COUNTDOWN_PRESETS = [5, 10, 15, 20, 30];
 
 /** Herzstück des Host-Panels: Antworten werten, Countdown, Felder. */
@@ -28,7 +35,13 @@ export function RoundControl({ hs, send, clockOffset }: Props) {
 
   useEffect(() => setDupe(null), [round.turnPlayerId, round.gameIndex]);
 
+  const over = round.over;
+
   const confirm = async (f: HostField) => {
+    if (over) {
+      if (!f.usedBy && !f.revealed) void send({ type: 'revealField', fieldId: f.id });
+      return;
+    }
     if (f.usedBy) {
       setDupe(f);
       return;
@@ -98,6 +111,20 @@ export function RoundControl({ hs, send, clockOffset }: Props) {
 
   return (
     <div className="rc" data-testid="round-control">
+      {over && (
+        <div className="rc-over" data-testid="round-over">
+          <div className="rc-over-text">
+            <b>{OVER_TEXT[over]}</b>
+            <span className="small">Das Brett bleibt im Stream stehen. Klick Felder an, um sie aufzudecken, und zeig das Ergebnis, wenn du so weit bist.</span>
+          </div>
+          <div className="rc-over-actions">
+            <button className="btn" onClick={() => void send({ type: 'undo' })} disabled={!hs.canUndo}>Rückgängig</button>
+            <button className="btn" onClick={() => void send({ type: 'revealAll' })} disabled={fields.every((f) => f.usedBy || f.revealed)} data-testid="reveal-all">Alle aufdecken</button>
+            <button className="btn btn-primary btn-lg" onClick={() => void send({ type: 'endRound' })} data-testid="show-result">Ergebnis zeigen</button>
+          </div>
+        </div>
+      )}
+      {!over && (<>
       <div className="rc-turn">
         <div className="rc-turn-info">
           <span className="rc-turn-label">{st.paused ? 'Pausiert' : 'Am Zug'}</span>
@@ -134,6 +161,7 @@ export function RoundControl({ hs, send, clockOffset }: Props) {
           <button className="btn btn-danger" onClick={() => void wrong('Zeit abgelaufen')} data-testid="timeout-wrong">Als falsch werten</button>
         )}
       </div>
+      </>)}
 
       {dupe && (
         <div className="rc-dupe" data-testid="dupe-bar">
@@ -161,15 +189,16 @@ export function RoundControl({ hs, send, clockOffset }: Props) {
         {filtered.map((f) => (
           <button
             key={f.id}
-            className={`rc-field ${f.usedBy ? 'used' : ''}`}
+            className={`rc-field ${f.usedBy || f.revealed ? 'used' : ''} ${over && !f.usedBy && !f.revealed ? 'revealable' : ''}`}
             onClick={() => void confirm(f)}
-            disabled={st.paused && !f.usedBy}
+            disabled={(st.paused && !f.usedBy) || (!!over && (!!f.usedBy || !!f.revealed))}
             data-field={f.id}
             title={[f.name, ...(f.alt ?? [])].join(' · ')}
           >
             <span className="rc-field-name">{f.name}</span>
             {f.alt && <span className="rc-field-alt">{f.alt[0]}</span>}
             {f.usedBy && <span className="rc-field-by">✓ {nameOf(f.usedBy)}</span>}
+            {f.revealed && <span className="rc-field-by">aufgedeckt</span>}
           </button>
         ))}
         {query && filtered.length === 0 && (

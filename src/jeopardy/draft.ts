@@ -75,6 +75,8 @@ export function previewState(base: PublicState, b: JBoard, open: { ci: number; r
     paused: false,
     final: null,
     gameSeq: 0,
+    round: 1,
+    double: false,
   };
   return { ...base, mode: 'jeopardy', jeopardy: j };
 }

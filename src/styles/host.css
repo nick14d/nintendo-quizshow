@@ -84,6 +84,10 @@
 .rc-countdown.status-expired { border-color: var(--red); background: #2a1312; }
 .rc-cd-display { display: flex; flex-direction: column; align-items: center; min-width: 76px; }
 .rc-cd-secs { font-size: 34px; line-height: 1; }
+.rc-over { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 14px 16px; border-radius: var(--radius); background: #14281c; border: 2px solid var(--green); }
+.rc-over-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.rc-over-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.rc-field.revealable { border-style: dashed; }
 .rc-dupe, .rc-nomatch { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 14px; border-radius: var(--radius-sm); background: #2a1312; border: 1px solid #7a2622; }
 .rc-nomatch { grid-column: 1 / -1; }
 .rc-search { display: flex; align-items: center; gap: 12px; }
@@ -101,6 +105,7 @@
 .rc-field.used { background: #14281c; border-color: #23573a; box-shadow: none; }
 .rc-field.used .rc-field-name { color: #8fd8ab; }
 .rc-field.used:hover { background: #2a1312; border-color: #7a2622; }
+.rc-field.used:disabled:is(:hover, :focus) { background: #14281c; border-color: #23573a; }
 .rc-field-by { font-size: 12px; font-weight: 800; color: var(--green); }
 
 /* Verlauf */

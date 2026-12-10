@@ -86,7 +86,7 @@ und **denselben Namen** eingeben: Man übernimmt den alten Platz mit Herzen, Pun
 3. **Streamview öffnen** (neuer Tab) → mit **F** in den Vollbildmodus oder als Browserquelle (1920×1080) in OBS einbinden.
 4. Einstellungen wählen (Herzen, Anzahl Spiele, Kategorie pro Spiel, Countdown, Punkte, Wertung) → **Show starten**.
 5. Pro Antwort: Feld anklicken bzw. tippen + Enter (= richtig) oder **F** (= falsch). Countdown nur bei Bedarf mit der Leertaste.
-6. Nach jedem Spiel erscheint das Ergebnis, danach **Nächstes Spiel starten**. Nach dem letzten Spiel **Gesamtwertung zeigen**.
+6. Ist die Runde vorbei (keine Herzen mehr oder alles genannt), bleibt das Brett im Stream stehen. Der Host kann noch Felder anklicken, um sie aufzudecken, und zeigt dann mit **Ergebnis zeigen** die Punkteübersicht. Danach **Nächstes Spiel starten**, nach dem letzten Spiel **Gesamtwertung zeigen**.
 
 ## Kategorien
 

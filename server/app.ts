@@ -541,10 +541,19 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
         if (rows.length) void boards.saveResult({ boardId: j.boardId, boardTitle: j.board.title, endedAt: Date.now(), rows: rows.map((r) => ({ name: r.name, score: r.score, rank: r.rank })) });
         return null;
       }
+      case 'jNextBoard': {
+        if (!adminKey() || typeof cmd.adminKey !== 'string' || !safeEqual(cmd.adminKey, adminKey())) return 'Falscher Admin-Schlüssel.';
+        const b = typeof cmd.boardId === 'string' ? boards.get(cmd.boardId) : null;
+        if (!b) return 'Dieses Board gibt es nicht.';
+        const problems = boardProblems(b);
+        if (problems.length) return `Das Board ist noch nicht vollständig. ${problems.length} ${problems.length === 1 ? 'Angabe fehlt' : 'Angaben fehlen'}.`;
+        return j.nextBoard(b, !!cmd.double);
+      }
       case 'jRestart': {
-        // Neues Spiel mit demselben Board: aktueller Stand der Vorlage, falls noch vorhanden und vollständig
-        const latest = boards.get(j.boardId);
-        const b = latest && boardProblems(latest).length === 0 ? latest : j.board;
+        // Neues Spiel mit dem ersten Board: aktueller Stand der Vorlage, falls noch vorhanden und vollständig
+        const latest = boards.get(j.firstBoardId);
+        const b = latest && boardProblems(latest).length === 0 ? latest : j.round === 1 ? j.board : null;
+        if (!b) return 'Das erste Board gibt es nicht mehr.';
         g.jeopardy = new JeopardyGame(b, players, j.gameSeq + 1);
         return null;
       }
@@ -579,6 +588,10 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
         return typeof cmd.fieldId === 'string' ? g.markCorrect(cmd.fieldId) : 'Ungültiges Feld.';
       case 'markWrong':
         return g.markWrong(cmd.note);
+      case 'revealField':
+        return g.revealField(cmd.fieldId);
+      case 'revealAll':
+        return g.revealAll();
       case 'skipTurn':
         return g.skipTurn();
       case 'setTurn':

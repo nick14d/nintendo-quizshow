@@ -64,3 +64,9 @@ gesperrt), `revealed`, `lastJudgement`, Verlauf, Undo-Stapel (Snapshots wie bei 
 - Klauen: Wer jetzt zuerst buzzert, antwortet für die halben Punkte (gerundet). Falsch kostet ebenfalls die Hälfte, danach dürfen die Übrigen weiter buzzern.
 - Ist das Feld gespielt (richtig, aufgedeckt oder übersprungen), geht der Zug an die Person nach der, die gewählt hat. Eine zurückgelegte, noch unbewertete Frage behält den Zug.
 - Der Host kann den Zug von Hand setzen („Am Zug“ im Punkte-Panel) und das Antwortrecht weiterhin manuell vergeben.
+
+## Mehrere Boards und doppelte Punkte (seit 10.12.2026)
+
+- Das Spiel endet nie von selbst. Vom Brett aus (und auch noch nach dem Endstand) kann der Host im Pult unter „Nächstes Board“ ein beliebiges vollständiges Board wählen und weiterspielen.
+- Die Punkte bleiben stehen, das neue Brett beginnt frisch. Mit „Doppelte Punkte“ (Standard an) werden alle Punktwerte des neuen Boards verdoppelt, damit gelten auch Klauen und Abzug doppelt.
+- Die Streamview zeigt „Runde N“ und „Doppelte Punkte“. Der Wechsel lässt sich rückgängig machen. „Neues Spiel“ startet wieder mit dem ersten Board.
