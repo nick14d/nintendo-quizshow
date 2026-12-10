@@ -28,6 +28,18 @@ export const RADIO_TRACKS: RadioTrack[] = [
   { file: 'pirate-lagoon', title: 'Pirate Lagoon', game: 'Diddy Kong Racing', color: '#15a597' },
   { file: 'snow-wonder', title: 'Snow Theme', game: 'Super Mario Bros. Wonder', color: '#a3d4f5' },
   { file: 'steam-gardens', title: 'Steam Gardens', game: 'Super Mario Odyssey', color: '#5ed6b4' },
+  { file: 'fossil-falls', title: 'Fossil Falls', game: 'Super Mario Odyssey', color: '#8c5a34' },
+  { file: 'frappe-snowland', title: 'Frappe Snowland / Sherbet Land', game: 'Mario Kart', color: '#bfe3ff' },
+  { file: 'gerudo-valley', title: 'Gerudo Valley', game: 'The Legend of Zelda: Ocarina of Time', color: '#e0a23a' },
+  { file: 'mario-kart-world', title: 'Main Theme', game: 'Mario Kart World', color: '#ffd23f' },
+  { file: 'rainbow-castle', title: "Rainbow Castle (Mario's Board)", game: 'Mario Party', color: '#e5528f' },
+  { file: 'mute-city', title: 'Mute City', game: 'Mario Kart 8', color: '#2c5fd4' },
+  { file: 'never-let-up', title: 'Never Let Up', game: 'Mario & Luigi: Dream Team', color: '#9e2846' },
+  { file: 'nsmbw-fields', title: 'Fields', game: 'New Super Mario Bros. Wii', color: '#94c83d' },
+  { file: 'somnom-woods', title: 'Sacred Somnom Woods + Dreamy Somnom Labyrinth', game: 'Mario & Luigi: Dream Team', color: '#7b4fd6' },
+  { file: 'oot-shop', title: 'Shop', game: 'The Legend of Zelda: Ocarina of Time', color: '#3a9fe6' },
+  { file: 'spirit-temple', title: 'Spirit Temple', game: 'The Legend of Zelda: Ocarina of Time', color: '#ff7a66' },
+  { file: 'lethal-lava-land', title: 'Lethal Lava Land', game: 'Super Mario 64', color: '#f0801e' },
 ];
 
 const PAUSE_KEY = 'lh:radioPaused';
