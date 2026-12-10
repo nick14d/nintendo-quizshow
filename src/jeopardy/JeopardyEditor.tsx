@@ -208,6 +208,17 @@ export function JeopardyEditor({ hs, boardId, adminKey, setAdminKey, onClose }: 
               <>
                 <button className="btn btn-sm" onClick={addCategory} disabled={draft.categories.length >= J_LIMITS.maxCategories} data-testid="jed-add-cat">+ Kategorie</button>
                 <button className="btn btn-sm" onClick={addRow} disabled={rows >= J_LIMITS.maxRows} data-testid="jed-add-row">+ Reihe</button>
+                <button
+                  className="btn btn-sm btn-ghost"
+                  onClick={() => {
+                    const ci = sel && (sel.kind === 'category' || sel.kind === 'question') ? sel.ci : draft.categories.length - 1;
+                    setSel({ kind: 'category', ci });
+                    setConfirmDeleteCat(ci);
+                  }}
+                  disabled={draft.categories.length <= J_LIMITS.minCategories}
+                  title="Löscht die ausgewählte Kategorie (sonst die letzte). Du wirst vorher gefragt."
+                  data-testid="jed-remove-cat"
+                >− Kategorie</button>
                 <button className="btn btn-sm btn-ghost" onClick={removeRow} disabled={rows <= J_LIMITS.minRows} data-testid="jed-remove-row">− Reihe</button>
                 <button className={`btn btn-sm ${sel?.kind === 'design' ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setSel({ kind: 'design' })} data-testid="jed-design">Design</button>
                 <span className="muted small">{draft.categories.length} × {rows}</span>

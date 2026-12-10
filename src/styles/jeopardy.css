@@ -384,3 +384,10 @@
 .jnext { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--line, #2b3a5c); }
 .jnext select { width: 100%; }
 .jnext-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.jstep { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; }
+.jstep-btn { min-width: 52px; min-height: 30px; padding: 0 8px; font-variant-numeric: tabular-nums; }
+.jstep-btn.is-minus { background: #2a1517; border-color: #6b2a2c; color: #ffb3ad; box-shadow: 0 2px 0 #3d1a1c; }
+.jstep-btn.is-minus:hover { background: #3a1b1d; border-color: #9a3a36; color: #ffd0cb; }
+.jstep-btn.is-plus { background: #13291f; border-color: #25603f; color: #9be5b8; box-shadow: 0 2px 0 #163a26; }
+.jstep-btn.is-plus:hover { background: #193826; border-color: #2f8a55; color: #c3f2d4; }
+.jstep-btn:active { transform: translateY(1px); box-shadow: none; }
