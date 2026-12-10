@@ -19,8 +19,14 @@ test('Nintendo-Radio im V-Menü: startet mit Luigi\'s Casino, Pause bleibt, Zur�
   if (SHOTS) await page.waitForTimeout(700);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/radio-menue.png`, clip: { x: 1080, y: 0, width: 840, height: 300 } });
 
+  // Weiter: zufälliger anderer Song, Plattenmitte wechselt die Farbe
+  const label = radio.locator('.radio-disc-label');
+  const red = await label.evaluate((e) => getComputedStyle(e).backgroundColor);
   await radio.getByTestId('radio-next').click();
-  await expect(radio.getByTestId('radio-title')).toHaveText('Jungle Theme');
+  await expect(radio.getByTestId('radio-title')).not.toHaveText("Luigi's Casino");
+  await expect.poll(() => label.evaluate((e) => getComputedStyle(e).backgroundColor)).not.toBe(red);
+  if (SHOTS) await page.waitForTimeout(700);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/radio-naechster.png`, clip: { x: 1080, y: 0, width: 840, height: 300 } });
   await radio.getByTestId('radio-prev').click();
   await expect(radio.getByTestId('radio-title')).toHaveText("Luigi's Casino");
 

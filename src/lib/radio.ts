@@ -1,6 +1,6 @@
 /**
  * Nintendo-Radio für Teilnehmer: Hintergrundmusik nur auf dem eigenen Gerät (geht nicht in den Stream).
- * Startet bei jedem Laden mit Luigi's Casino und spielt die Liste reihum. Wer pausiert, hört nichts,
+ * Startet bei jedem Laden mit Luigi's Casino, danach zufällig. Wer pausiert, hört nichts,
  * bis er selbst fortsetzt (auch nach dem Neuladen). Lautstärke folgt dem Regler im V-Menü, Stumm schaltet auch das Radio stumm.
  * Die Dateien sind auf etwa −20 LUFS angeglichen (ffmpeg loudnorm), damit kein Song lauter ist als der andere.
  */
@@ -11,21 +11,23 @@ export interface RadioTrack {
   file: string;
   title: string;
   game: string;
+  /** Farbe der Plattenmitte, passend zum Song. */
+  color: string;
 }
 
-/** Reihenfolge von Nick: immer zuerst Luigi's Casino. */
+/** Immer zuerst Luigi's Casino (Nick), danach zufällig. */
 export const RADIO_TRACKS: RadioTrack[] = [
-  { file: 'luigis-casino', title: "Luigi's Casino", game: 'New Super Mario Bros.' },
-  { file: 'jungle-3d-world', title: 'Jungle Theme', game: 'Super Mario 3D World' },
-  { file: 'mario-party-instructions', title: 'Mini-Game Instructions', game: 'Mario Party' },
-  { file: 'mount-volbono', title: 'Mount Volbono', game: 'Super Mario Odyssey' },
-  { file: 'miiverse', title: 'Start Up Theme', game: 'Miiverse' },
-  { file: 'new-donk-city-band', title: 'New Donk City Band Performance', game: 'Super Mario Odyssey' },
-  { file: 'mii-maker', title: 'Mii Maker', game: 'Nintendo 3DS' },
-  { file: 'ninja-hideaway', title: 'Ninja Hideaway', game: 'Mario Kart Tour' },
-  { file: 'pirate-lagoon', title: 'Pirate Lagoon', game: 'Diddy Kong Racing' },
-  { file: 'snow-wonder', title: 'Snow Theme', game: 'Super Mario Bros. Wonder' },
-  { file: 'steam-gardens', title: 'Steam Gardens', game: 'Super Mario Odyssey' },
+  { file: 'luigis-casino', title: "Luigi's Casino", game: 'New Super Mario Bros.', color: '#e4312b' },
+  { file: 'jungle-3d-world', title: 'Jungle Theme', game: 'Super Mario 3D World', color: '#2fae57' },
+  { file: 'mario-party-instructions', title: 'Mini-Game Instructions', game: 'Mario Party', color: '#f5c21b' },
+  { file: 'mount-volbono', title: 'Mount Volbono', game: 'Super Mario Odyssey', color: '#f0801e' },
+  { file: 'miiverse', title: 'Start Up Theme', game: 'Miiverse', color: '#3a9fe6' },
+  { file: 'new-donk-city-band', title: 'New Donk City Band Performance', game: 'Super Mario Odyssey', color: '#b25ed1' },
+  { file: 'mii-maker', title: 'Mii Maker', game: 'Nintendo 3DS', color: '#94c83d' },
+  { file: 'ninja-hideaway', title: 'Ninja Hideaway', game: 'Mario Kart Tour', color: '#7b4fd6' },
+  { file: 'pirate-lagoon', title: 'Pirate Lagoon', game: 'Diddy Kong Racing', color: '#15a597' },
+  { file: 'snow-wonder', title: 'Snow Theme', game: 'Super Mario Bros. Wonder', color: '#a3d4f5' },
+  { file: 'steam-gardens', title: 'Steam Gardens', game: 'Super Mario Odyssey', color: '#5ed6b4' },
 ];
 
 const PAUSE_KEY = 'lh:radioPaused';
@@ -33,6 +35,7 @@ const PAUSE_KEY = 'lh:radioPaused';
 const RADIO_GAIN = 0.55;
 
 export interface RadioState {
+  /** Index in RADIO_TRACKS des aktuellen Songs. */
   index: number;
   playing: boolean;
   /** Browser hat den Start blockiert, bis man einmal klickt. */
@@ -40,6 +43,28 @@ export interface RadioState {
 }
 
 let el: HTMLAudioElement | null = null;
+/** Abspielreihenfolge (Indizes in RADIO_TRACKS) und Position darin. */
+let order: number[] = [];
+let pos = 0;
+
+function shuffled(items: number[]) {
+  const a = [...items];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/** Start: Luigi's Casino, dann der Rest zufällig. Nach jedem Durchlauf neu gemischt, ohne denselben Song zweimal hintereinander. */
+function firstOrder() {
+  return [0, ...shuffled(RADIO_TRACKS.map((_, i) => i).slice(1))];
+}
+function nextRound(last: number) {
+  let o = shuffled(RADIO_TRACKS.map((_, i) => i));
+  if (o[0] === last && o.length > 1) o = [...o.slice(1), o[0]];
+  return o;
+}
 let state: RadioState = { index: 0, playing: false, waiting: false };
 const subs = new Set<(s: RadioState) => void>();
 
@@ -76,15 +101,21 @@ function audio(): HTMLAudioElement {
     el.addEventListener('ended', () => next());
     el.addEventListener('play', () => emit({ playing: true, waiting: false }));
     el.addEventListener('pause', () => emit({ playing: false }));
+    order = firstOrder();
+    pos = 0;
     load(0);
   }
   return el;
 }
 
-function load(index: number) {
+/** Lädt den Song an Position p der Abspielreihenfolge (läuft über das Ende hinaus in eine neu gemischte Runde). */
+function load(p: number) {
   const a = el!;
-  const n = RADIO_TRACKS.length;
-  const i = ((index % n) + n) % n;
+  if (p >= order.length) {
+    order = [...order, ...nextRound(order[order.length - 1])];
+  }
+  pos = Math.max(0, p);
+  const i = order[pos];
   a.src = `/radio/${RADIO_TRACKS[i].file}.mp3`;
   applyVolume();
   emit({ index: i });
@@ -135,14 +166,14 @@ export function prev() {
     return;
   }
   const wasPlaying = !a.paused;
-  load(state.index - 1);
+  load(pos - 1);
   if (wasPlaying) tryPlay();
 }
 
 export function next() {
   const a = audio();
   const wasPlaying = !a.paused || a.ended;
-  load(state.index + 1);
+  load(pos + 1);
   if (wasPlaying) tryPlay();
 }
 
