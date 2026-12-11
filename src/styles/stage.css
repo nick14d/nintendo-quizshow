@@ -209,11 +209,36 @@
   box-shadow: inset 0 0 0 1px #ffffff, inset 0 calc(var(--edge) * -1) 0 #a6dcbc, 0 0 0 3px var(--green), 0 10px 24px rgba(0,0,0,.45);
   animation: field-pop .55s var(--ease);
 }
-/* Nach Rundenende vom Host aufgedeckt: niemand hat es genannt, daher etwas zurückgenommen */
-.field-tile.is-revealed { background: #dfe4ee; box-shadow: inset 0 0 0 1px #eef1f7, inset 0 calc(var(--edge) * -1) 0 #aeb8cb; }
-.field-tile.is-revealed .field-img-wrap { opacity: .78; }
-.field-tile.is-revealed .field-label { color: #4a5670; }
-.field-tile.is-revealed.is-last { background: #f4f6fb; box-shadow: inset 0 0 0 1px #ffffff, inset 0 calc(var(--edge) * -1) 0 #c8d1e2, 0 0 0 3px var(--yellow), 0 10px 24px rgba(0,0,0,.45); animation: field-pop-plain .55s var(--ease); }
+/* Nach Rundenende vom Host aufgedeckt: niemand hat es genannt, daher zurückgenommen und mit rotem Rahmen */
+.field-tile.is-revealed {
+  background: #ecdfe1;
+  box-shadow: inset 0 0 0 3px #d4463c, inset 0 0 0 5px rgba(212,70,60,.18), inset 0 calc(var(--edge) * -1) 0 #c9a9ad;
+}
+.field-tile.is-revealed .field-img-wrap { opacity: .8; }
+.field-tile.is-revealed .field-label { color: #6a3a3f; }
+.field-tile.is-revealed.is-last:not(.is-flip) {
+  box-shadow: inset 0 0 0 3px #d4463c, inset 0 calc(var(--edge) * -1) 0 #c9a9ad, 0 0 0 3px var(--yellow), 0 10px 24px rgba(0,0,0,.45);
+  animation: none;
+}
+/* Aufdecken: das Feld dreht sich um, die Vorderseite (?) verschwindet auf halbem Weg */
+.field-tile.is-flip { z-index: 3; animation-name: tile-flip; animation-fill-mode: both; animation-timing-function: linear; }
+@keyframes tile-flip {
+  0% { transform: perspective(700px) rotateY(0) scale(1); animation-timing-function: cubic-bezier(.5,0,.9,.5); }
+  45% { transform: perspective(700px) rotateY(90deg) scale(1.1); }
+  45.01% { transform: perspective(700px) rotateY(-90deg) scale(1.1); animation-timing-function: cubic-bezier(.2,.9,.3,1.25); }
+  85% { transform: perspective(700px) rotateY(0) scale(1.04); filter: brightness(1.12); }
+  100% { transform: perspective(700px) rotateY(0) scale(1); filter: none; }
+}
+.flip-cover {
+  position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center;
+  border-radius: inherit; padding-bottom: var(--edge); background: var(--t-tile);
+  box-shadow: inset 0 0 0 1px var(--t-tile-line), inset 0 2px 0 rgba(255,255,255,.07), inset 0 calc(var(--edge) * -1) 0 var(--t-tile-deep);
+  animation-name: flip-cover; animation-fill-mode: both; animation-timing-function: linear; pointer-events: none;
+}
+@keyframes flip-cover { 0%, 45% { opacity: 1; } 45.01%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .field-tile.is-flip, .flip-cover { animation-duration: 1ms !important; animation-delay: 0ms !important; }
+}
 @keyframes field-pop-plain { 0% { transform: scale(.88); } 50% { transform: scale(1.06); } 100% { transform: scale(1); } }
 .turn-card.is-over .turn-card-label { color: #9b2a24; }
 @keyframes field-pop {

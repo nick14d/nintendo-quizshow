@@ -106,6 +106,9 @@
 .rc-field.used .rc-field-name { color: #8fd8ab; }
 .rc-field.used:hover { background: #2a1312; border-color: #7a2622; }
 .rc-field.used:disabled:is(:hover, :focus) { background: #14281c; border-color: #23573a; }
+.rc-field.used.missed, .rc-field.used.missed:disabled:is(:hover, :focus) { background: #2a1615; border-color: #8a2f29; }
+.rc-field.used.missed .rc-field-name { color: #f2a59f; }
+.rc-field.used.missed .rc-field-by { color: #ff7a72; }
 .rc-field-by { font-size: 12px; font-weight: 800; color: var(--green); }
 
 /* Verlauf */
