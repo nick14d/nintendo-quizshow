@@ -1,0 +1,550 @@
+{
+  "id": "smash",
+  "title": "Kämpfer aus Super Smash Bros. Ultimate",
+  "theme": "smash",
+  "fields": [
+    {
+      "id": "mario",
+      "name": "Mario",
+      "image": "/assets/smash/mario.png"
+    },
+    {
+      "id": "donkey-kong",
+      "name": "Donkey Kong",
+      "alt": [
+        "DK"
+      ],
+      "image": "/assets/smash/donkey-kong.png"
+    },
+    {
+      "id": "link",
+      "name": "Link",
+      "image": "/assets/smash/link.png"
+    },
+    {
+      "id": "samus",
+      "name": "Samus",
+      "image": "/assets/smash/samus.png"
+    },
+    {
+      "id": "dark-samus",
+      "name": "Dark Samus",
+      "alt": [
+        "Dunkle Samus"
+      ],
+      "image": "/assets/smash/dark-samus.png"
+    },
+    {
+      "id": "yoshi",
+      "name": "Yoshi",
+      "image": "/assets/smash/yoshi.png"
+    },
+    {
+      "id": "kirby",
+      "name": "Kirby",
+      "image": "/assets/smash/kirby.png"
+    },
+    {
+      "id": "fox",
+      "name": "Fox",
+      "alt": [
+        "Fox McCloud"
+      ],
+      "image": "/assets/smash/fox.png"
+    },
+    {
+      "id": "pikachu",
+      "name": "Pikachu",
+      "image": "/assets/smash/pikachu.png"
+    },
+    {
+      "id": "luigi",
+      "name": "Luigi",
+      "image": "/assets/smash/luigi.png"
+    },
+    {
+      "id": "ness",
+      "name": "Ness",
+      "image": "/assets/smash/ness.png"
+    },
+    {
+      "id": "captain-falcon",
+      "name": "Captain Falcon",
+      "image": "/assets/smash/captain-falcon.png"
+    },
+    {
+      "id": "jigglypuff",
+      "name": "Jigglypuff",
+      "alt": [
+        "Pummeluff"
+      ],
+      "image": "/assets/smash/jigglypuff.png"
+    },
+    {
+      "id": "peach",
+      "name": "Peach",
+      "image": "/assets/smash/peach.png"
+    },
+    {
+      "id": "daisy",
+      "name": "Daisy",
+      "image": "/assets/smash/daisy.png"
+    },
+    {
+      "id": "bowser",
+      "name": "Bowser",
+      "image": "/assets/smash/bowser.png"
+    },
+    {
+      "id": "ice-climbers",
+      "name": "Ice Climbers",
+      "alt": [
+        "Ice Climber"
+      ],
+      "image": "/assets/smash/ice-climbers.png"
+    },
+    {
+      "id": "sheik",
+      "name": "Sheik",
+      "alt": [
+        "Shiek"
+      ],
+      "image": "/assets/smash/sheik.png"
+    },
+    {
+      "id": "zelda",
+      "name": "Zelda",
+      "image": "/assets/smash/zelda.png"
+    },
+    {
+      "id": "dr-mario",
+      "name": "Dr. Mario",
+      "image": "/assets/smash/dr-mario.png"
+    },
+    {
+      "id": "pichu",
+      "name": "Pichu",
+      "image": "/assets/smash/pichu.png"
+    },
+    {
+      "id": "falco",
+      "name": "Falco",
+      "image": "/assets/smash/falco.png"
+    },
+    {
+      "id": "marth",
+      "name": "Marth",
+      "image": "/assets/smash/marth.png"
+    },
+    {
+      "id": "lucina",
+      "name": "Lucina",
+      "image": "/assets/smash/lucina.png"
+    },
+    {
+      "id": "young-link",
+      "name": "Young Link",
+      "alt": [
+        "Junger Link"
+      ],
+      "image": "/assets/smash/young-link.png"
+    },
+    {
+      "id": "ganondorf",
+      "name": "Ganondorf",
+      "image": "/assets/smash/ganondorf.png"
+    },
+    {
+      "id": "mewtwo",
+      "name": "Mewtwo",
+      "image": "/assets/smash/mewtwo.png"
+    },
+    {
+      "id": "roy",
+      "name": "Roy",
+      "image": "/assets/smash/roy.png"
+    },
+    {
+      "id": "chrom",
+      "name": "Chrom",
+      "image": "/assets/smash/chrom.png"
+    },
+    {
+      "id": "mr-game-and-watch",
+      "name": "Mr. Game & Watch",
+      "image": "/assets/smash/mr-game-and-watch.png"
+    },
+    {
+      "id": "meta-knight",
+      "name": "Meta Knight",
+      "image": "/assets/smash/meta-knight.png"
+    },
+    {
+      "id": "pit",
+      "name": "Pit",
+      "image": "/assets/smash/pit.png"
+    },
+    {
+      "id": "dark-pit",
+      "name": "Dark Pit",
+      "alt": [
+        "Dunkler Pit"
+      ],
+      "image": "/assets/smash/dark-pit.png"
+    },
+    {
+      "id": "zero-suit-samus",
+      "name": "Zero Suit Samus",
+      "alt": [
+        "ZSS"
+      ],
+      "image": "/assets/smash/zero-suit-samus.png"
+    },
+    {
+      "id": "wario",
+      "name": "Wario",
+      "image": "/assets/smash/wario.png"
+    },
+    {
+      "id": "snake",
+      "name": "Snake",
+      "alt": [
+        "Solid Snake"
+      ],
+      "image": "/assets/smash/snake.png"
+    },
+    {
+      "id": "ike",
+      "name": "Ike",
+      "image": "/assets/smash/ike.png"
+    },
+    {
+      "id": "pokemon-trainer",
+      "name": "Pokémon Trainer",
+      "alt": [
+        "Pokémon-Trainer",
+        "Schiggy",
+        "Squirtle",
+        "Bisaknosp",
+        "Ivysaur",
+        "Glurak",
+        "Charizard"
+      ],
+      "image": "/assets/smash/pokemon-trainer.png"
+    },
+    {
+      "id": "diddy-kong",
+      "name": "Diddy Kong",
+      "image": "/assets/smash/diddy-kong.png"
+    },
+    {
+      "id": "lucas",
+      "name": "Lucas",
+      "image": "/assets/smash/lucas.png"
+    },
+    {
+      "id": "sonic",
+      "name": "Sonic",
+      "image": "/assets/smash/sonic.png"
+    },
+    {
+      "id": "king-dedede",
+      "name": "King Dedede",
+      "alt": [
+        "König Dedede"
+      ],
+      "image": "/assets/smash/king-dedede.png"
+    },
+    {
+      "id": "olimar",
+      "name": "Olimar",
+      "alt": [
+        "Alph"
+      ],
+      "image": "/assets/smash/olimar.png"
+    },
+    {
+      "id": "lucario",
+      "name": "Lucario",
+      "image": "/assets/smash/lucario.png"
+    },
+    {
+      "id": "rob",
+      "name": "R.O.B.",
+      "alt": [
+        "ROB"
+      ],
+      "image": "/assets/smash/rob.png"
+    },
+    {
+      "id": "toon-link",
+      "name": "Toon Link",
+      "alt": [
+        "Cartoon-Link"
+      ],
+      "image": "/assets/smash/toon-link.png"
+    },
+    {
+      "id": "wolf",
+      "name": "Wolf",
+      "image": "/assets/smash/wolf.png"
+    },
+    {
+      "id": "villager",
+      "name": "Villager",
+      "alt": [
+        "Bewohner"
+      ],
+      "image": "/assets/smash/villager.png"
+    },
+    {
+      "id": "mega-man",
+      "name": "Mega Man",
+      "image": "/assets/smash/mega-man.png"
+    },
+    {
+      "id": "wii-fit-trainer",
+      "name": "Wii Fit Trainer",
+      "alt": [
+        "Wii-Fit-Trainerin"
+      ],
+      "image": "/assets/smash/wii-fit-trainer.png"
+    },
+    {
+      "id": "rosalina-and-luma",
+      "name": "Rosalina & Luma",
+      "alt": [
+        "Rosalina"
+      ],
+      "image": "/assets/smash/rosalina-and-luma.png"
+    },
+    {
+      "id": "little-mac",
+      "name": "Little Mac",
+      "image": "/assets/smash/little-mac.png"
+    },
+    {
+      "id": "greninja",
+      "name": "Greninja",
+      "alt": [
+        "Quajutsu"
+      ],
+      "image": "/assets/smash/greninja.png"
+    },
+    {
+      "id": "mii-brawler",
+      "name": "Mii Brawler",
+      "alt": [
+        "Mii-Boxer"
+      ],
+      "image": "/assets/smash/mii-brawler.png"
+    },
+    {
+      "id": "mii-swordfighter",
+      "name": "Mii Swordfighter",
+      "alt": [
+        "Mii-Schwertkämpfer"
+      ],
+      "image": "/assets/smash/mii-swordfighter.png"
+    },
+    {
+      "id": "mii-gunner",
+      "name": "Mii Gunner",
+      "alt": [
+        "Mii-Schütze"
+      ],
+      "image": "/assets/smash/mii-gunner.png"
+    },
+    {
+      "id": "palutena",
+      "name": "Palutena",
+      "image": "/assets/smash/palutena.png"
+    },
+    {
+      "id": "pac-man",
+      "name": "Pac-Man",
+      "image": "/assets/smash/pac-man.png"
+    },
+    {
+      "id": "robin",
+      "name": "Robin",
+      "image": "/assets/smash/robin.png"
+    },
+    {
+      "id": "shulk",
+      "name": "Shulk",
+      "image": "/assets/smash/shulk.png"
+    },
+    {
+      "id": "bowser-jr",
+      "name": "Bowser Jr.",
+      "alt": [
+        "Koopalinge"
+      ],
+      "image": "/assets/smash/bowser-jr.png"
+    },
+    {
+      "id": "duck-hunt",
+      "name": "Duck Hunt",
+      "alt": [
+        "Duck Hunt Duo"
+      ],
+      "image": "/assets/smash/duck-hunt.png"
+    },
+    {
+      "id": "ryu",
+      "name": "Ryu",
+      "image": "/assets/smash/ryu.png"
+    },
+    {
+      "id": "ken",
+      "name": "Ken",
+      "image": "/assets/smash/ken.png"
+    },
+    {
+      "id": "cloud",
+      "name": "Cloud",
+      "image": "/assets/smash/cloud.png"
+    },
+    {
+      "id": "corrin",
+      "name": "Corrin",
+      "image": "/assets/smash/corrin.png"
+    },
+    {
+      "id": "bayonetta",
+      "name": "Bayonetta",
+      "image": "/assets/smash/bayonetta.png"
+    },
+    {
+      "id": "inkling",
+      "name": "Inkling",
+      "image": "/assets/smash/inkling.png"
+    },
+    {
+      "id": "ridley",
+      "name": "Ridley",
+      "image": "/assets/smash/ridley.png"
+    },
+    {
+      "id": "simon",
+      "name": "Simon",
+      "alt": [
+        "Simon Belmont"
+      ],
+      "image": "/assets/smash/simon.png"
+    },
+    {
+      "id": "richter",
+      "name": "Richter",
+      "alt": [
+        "Richter Belmont"
+      ],
+      "image": "/assets/smash/richter.png"
+    },
+    {
+      "id": "king-k-rool",
+      "name": "King K. Rool",
+      "image": "/assets/smash/king-k-rool.png"
+    },
+    {
+      "id": "isabelle",
+      "name": "Melinda",
+      "image": "/assets/smash/isabelle.png"
+    },
+    {
+      "id": "incineroar",
+      "name": "Fuegro",
+      "alt": [
+        "Fuegro"
+      ],
+      "image": "/assets/smash/incineroar.png"
+    },
+    {
+      "id": "piranha-plant",
+      "name": "Piranha-Pflanze",
+      "alt": [
+        "Piranha-Pflanze"
+      ],
+      "image": "/assets/smash/piranha-plant.png"
+    },
+    {
+      "id": "joker",
+      "name": "Joker",
+      "image": "/assets/smash/joker.png"
+    },
+    {
+      "id": "hero",
+      "name": "Held",
+      "alt": [
+        "Held"
+      ],
+      "image": "/assets/smash/hero.png"
+    },
+    {
+      "id": "banjo-and-kazooie",
+      "name": "Banjo & Kazooie",
+      "alt": [
+        "Banjo"
+      ],
+      "image": "/assets/smash/banjo-and-kazooie.png"
+    },
+    {
+      "id": "terry",
+      "name": "Terry",
+      "alt": [
+        "Terry Bogard"
+      ],
+      "image": "/assets/smash/terry.png"
+    },
+    {
+      "id": "byleth",
+      "name": "Byleth",
+      "image": "/assets/smash/byleth.png"
+    },
+    {
+      "id": "min-min",
+      "name": "Min Min",
+      "image": "/assets/smash/min-min.png"
+    },
+    {
+      "id": "steve",
+      "name": "Steve",
+      "alt": [
+        "Alex",
+        "Minecraft"
+      ],
+      "image": "/assets/smash/steve.png"
+    },
+    {
+      "id": "sephiroth",
+      "name": "Sephiroth",
+      "image": "/assets/smash/sephiroth.png"
+    },
+    {
+      "id": "pyra-mythra",
+      "name": "Pyra / Mythra",
+      "alt": [
+        "Pyra",
+        "Mythra",
+        "Homura",
+        "Hikari"
+      ],
+      "image": "/assets/smash/pyra-mythra.png"
+    },
+    {
+      "id": "kazuya",
+      "name": "Kazuya",
+      "alt": [
+        "Kazuya Mishima"
+      ],
+      "image": "/assets/smash/kazuya.png"
+    },
+    {
+      "id": "sora",
+      "name": "Sora",
+      "image": "/assets/smash/sora.png"
+    }
+  ],
+  "updatedAt": 1797000958209
+}
