@@ -189,7 +189,7 @@ export function RoundControl({ hs, send, clockOffset }: Props) {
         {filtered.map((f) => (
           <button
             key={f.id}
-            className={`rc-field ${f.usedBy || f.revealed ? 'used' : ''} ${over && !f.usedBy && !f.revealed ? 'revealable' : ''}`}
+            className={`rc-field ${f.usedBy || f.revealed ? 'used' : ''} ${f.revealed ? 'missed' : ''} ${over && !f.usedBy && !f.revealed ? 'revealable' : ''}`}
             onClick={() => void confirm(f)}
             disabled={(st.paused && !f.usedBy) || (!!over && (!!f.usedBy || !!f.revealed))}
             data-field={f.id}

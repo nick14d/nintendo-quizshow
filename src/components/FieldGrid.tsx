@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { LastEvent, PublicField } from '../../shared/types';
 import { INTRO } from './roundIntroPlan';
 
@@ -44,6 +44,8 @@ export function FieldGrid({ fields, width, height, lastEvent, roundKey, wave }: 
   const labelSize = Math.max(11, Math.min(17, Math.round(tileW / 8.2)));
   const qSize = Math.round(tileW * 0.36);
   const confirmedId = lastEvent?.type === 'correct' || lastEvent?.type === 'reveal' ? lastEvent.fieldId : undefined;
+  const flips = useRevealFlips(fields, cols, roundKey);
+  const now = Date.now();
   return (
     <div className="field-board" style={{ padding: BOARD_PAD }}>
     <div
@@ -57,11 +59,14 @@ export function FieldGrid({ fields, width, height, lastEvent, roundKey, wave }: 
         const diag = Math.floor(i / cols) + (i % cols);
         const waveStyle = waveStart != null ? { animationDelay: `${waveStart + diag * INTRO.waveStep}ms`, animationDuration: `${INTRO.tileDur}ms` } : undefined;
         const isLast = used && f.id === confirmedId;
+        const flip = flips.get(f.id);
+        const flipping = !!flip && now < flip.at + flip.delay + FLIP_MS + 100;
         return (
           <div
-            key={isLast ? `${f.id}-${lastEvent!.seq}` : f.id}
-            className={`field-tile ${used ? 'is-used' : 'is-hidden'} ${f.revealed ? 'is-revealed' : ''} ${isLast ? 'is-last' : ''} ${waveStyle && !isLast ? 'wave-in' : ''}`}
-            style={!isLast ? waveStyle : undefined}
+            // Vom Host aufgedeckte Felder nicht neu einhängen, sonst startet die Umdreh-Animation erneut
+            key={isLast && !f.revealed ? `${f.id}-${lastEvent!.seq}` : f.id}
+            className={`field-tile ${used ? 'is-used' : 'is-hidden'} ${f.revealed ? 'is-revealed' : ''} ${isLast ? 'is-last' : ''} ${waveStyle && !isLast ? 'wave-in' : ''} ${flipping ? 'is-flip' : ''}`}
+            style={flipping ? { animationDelay: `${flip!.delay}ms`, animationDuration: `${FLIP_MS}ms` } : !isLast ? waveStyle : undefined}
             data-field={f.id}
             data-used={used ? '1' : '0'}
           >
@@ -71,6 +76,11 @@ export function FieldGrid({ fields, width, height, lastEvent, roundKey, wave }: 
                   <FieldImage src={f.image} name={f.name!} />
                 </div>
                 <div className="field-label" style={{ fontSize: labelSize }}>{f.name}</div>
+                {flipping && (
+                  <div className="flip-cover" style={{ animationDelay: `${flip!.delay}ms`, animationDuration: `${FLIP_MS}ms` }} aria-hidden>
+                    <span className="field-q display" style={{ fontSize: qSize }}>?</span>
+                  </div>
+                )}
               </>
             ) : (
               <span className="field-q display" style={{ fontSize: qSize }}>?</span>
@@ -81,6 +91,47 @@ export function FieldGrid({ fields, width, height, lastEvent, roundKey, wave }: 
     </div>
     </div>
   );
+}
+
+/** Dauer, in der sich ein aufgedecktes Feld umdreht. */
+const FLIP_MS = 720;
+
+/**
+ * Merkt sich, welche Felder in dieser Runde gerade vom Host aufgedeckt wurden, und gibt jedem eine Startverzögerung:
+ * Beim "Alle aufdecken" drehen sie sich diagonal nacheinander um (von oben links nach unten rechts).
+ * Felder, die beim ersten Anzeigen schon aufgedeckt sind, werden nicht animiert.
+ */
+function useRevealFlips(fields: PublicField[], cols: number, roundKey: string) {
+  const ref = useRef<{ round: string; seen: Set<string> | null; flips: Map<string, { at: number; delay: number }> }>({ round: '', seen: null, flips: new Map() });
+  const st = ref.current;
+  if (st.round !== roundKey) {
+    st.round = roundKey;
+    st.seen = null;
+    st.flips = new Map();
+  }
+  const revealed = new Set(fields.filter((f) => f.revealed).map((f) => f.id));
+  if (st.seen) {
+    // Rückgängig gemacht: wieder vergessen
+    for (const id of st.seen) if (!revealed.has(id)) { st.seen.delete(id); st.flips.delete(id); }
+    const fresh: { id: string; diag: number }[] = [];
+    fields.forEach((f, i) => {
+      if (f.revealed && !st.seen!.has(f.id)) fresh.push({ id: f.id, diag: Math.floor(i / cols) + (i % cols) });
+    });
+    if (fresh.length) {
+      const min = Math.min(...fresh.map((x) => x.diag));
+      const span = Math.max(...fresh.map((x) => x.diag)) - min;
+      // Gesamte Welle etwa 2,5 s, aber pro Diagonale höchstens 140 ms Abstand
+      const step = span ? Math.min(140, 2500 / span) : 0;
+      const at = Date.now();
+      for (const x of fresh) {
+        st.flips.set(x.id, { at, delay: Math.round((x.diag - min) * step) });
+        st.seen.add(x.id);
+      }
+    }
+  } else {
+    st.seen = revealed;
+  }
+  return st.flips;
 }
 
 /** Innenabstand des Spielbretts. */
