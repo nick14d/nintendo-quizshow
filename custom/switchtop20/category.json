@@ -28,7 +28,7 @@
         "38",
         "50 Mio."
       ],
-      "image": "/assets/switchtop20/smash-ultimate.png"
+      "image": "smash-ultimate-zg38zf.webp"
     },
     {
       "id": "breath-of-the-wild",
@@ -37,7 +37,7 @@
         "34",
         "28 Mio."
       ],
-      "image": "/assets/switchtop20/breath-of-the-wild.png"
+      "image": "breath-of-the-wild-lacn97.webp"
     },
     {
       "id": "super-mario-odyssey",
@@ -73,7 +73,7 @@
         "22",
         "90 Mio."
       ],
-      "image": "/assets/switchtop20/tears-of-the-kingdom.png"
+      "image": "tears-of-the-kingdom-9ltt57.webp"
     },
     {
       "id": "super-mario-party",
@@ -91,7 +91,7 @@
         "19",
         "22 Mio."
       ],
-      "image": "/assets/switchtop20/nsmbu-deluxe.png"
+      "image": "nsmbu-deluxe-fwfy6y.webp"
     },
     {
       "id": "switch-sports",
@@ -100,7 +100,7 @@
         "18",
         "32 Mio."
       ],
-      "image": "/assets/switchtop20/switch-sports.png"
+      "image": "switch-sports-sloj6l.webp"
     },
     {
       "id": "super-mario-bros-wonder",
@@ -181,8 +181,8 @@
         "13",
         "47 Mio."
       ],
-      "image": "/assets/switchtop20/super-mario-3d-world.png"
+      "image": "super-mario-3d-world-ajuf9x.webp"
     }
   ],
-  "updatedAt": 1797002389700
+  "updatedAt": 1797010537076
 }
