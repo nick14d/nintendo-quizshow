@@ -1,0 +1,260 @@
+{
+  "id": "zelda",
+  "title": "Spiele der Reihe The Legend of Zelda",
+  "theme": "zelda",
+  "fields": [
+    {
+      "id": "loz",
+      "name": "The Legend of Zelda",
+      "alt": [
+        "Zelda 1",
+        "Legend of Zelda"
+      ],
+      "image": "/assets/zelda/loz.png"
+    },
+    {
+      "id": "adventure-of-link",
+      "name": "Zelda II: The Adventure of Link",
+      "alt": [
+        "Zelda 2",
+        "Adventure of Link"
+      ],
+      "image": "/assets/zelda/adventure-of-link.png"
+    },
+    {
+      "id": "a-link-to-the-past",
+      "name": "A Link to the Past",
+      "alt": [
+        "ALttP",
+        "Zelda 3"
+      ],
+      "image": "/assets/zelda/a-link-to-the-past.png"
+    },
+    {
+      "id": "links-awakening",
+      "name": "Link's Awakening",
+      "alt": [
+        "Link's Awakening (Game Boy)"
+      ],
+      "image": "/assets/zelda/links-awakening.png"
+    },
+    {
+      "id": "links-awakening-dx",
+      "name": "Link's Awakening DX",
+      "image": "/assets/zelda/links-awakening-dx.png"
+    },
+    {
+      "id": "links-awakening-2019",
+      "name": "Link's Awakening (2019)",
+      "alt": [
+        "Link's Awakening Switch",
+        "Link's Awakening Remake"
+      ],
+      "image": "/assets/zelda/links-awakening-2019.png"
+    },
+    {
+      "id": "ocarina-of-time",
+      "name": "Ocarina of Time",
+      "alt": [
+        "OoT"
+      ],
+      "image": "/assets/zelda/ocarina-of-time.png"
+    },
+    {
+      "id": "master-quest",
+      "name": "Ocarina of Time Master Quest",
+      "alt": [
+        "Master Quest"
+      ],
+      "image": "/assets/zelda/master-quest.png"
+    },
+    {
+      "id": "ocarina-of-time-3d",
+      "name": "Ocarina of Time 3D",
+      "alt": [
+        "OoT 3D"
+      ],
+      "image": "/assets/zelda/ocarina-of-time-3d.png"
+    },
+    {
+      "id": "ocarina-of-time-switch-2",
+      "name": "Ocarina of Time (Switch 2)",
+      "alt": [
+        "Ocarina of Time Remake",
+        "OoT Remake",
+        "Ocarina of Time (2026)"
+      ],
+      "image": "/assets/zelda/ocarina-of-time-switch-2.png"
+    },
+    {
+      "id": "majoras-mask",
+      "name": "Majora's Mask",
+      "image": "/assets/zelda/majoras-mask.png"
+    },
+    {
+      "id": "majoras-mask-3d",
+      "name": "Majora's Mask 3D",
+      "image": "/assets/zelda/majoras-mask-3d.png"
+    },
+    {
+      "id": "oracle-of-seasons",
+      "name": "Oracle of Seasons",
+      "image": "/assets/zelda/oracle-of-seasons.png"
+    },
+    {
+      "id": "oracle-of-ages",
+      "name": "Oracle of Ages",
+      "image": "/assets/zelda/oracle-of-ages.png"
+    },
+    {
+      "id": "four-swords",
+      "name": "Four Swords",
+      "alt": [
+        "A Link to the Past & Four Swords"
+      ],
+      "image": "/assets/zelda/four-swords.png"
+    },
+    {
+      "id": "four-swords-anniversary",
+      "name": "Four Swords Anniversary Edition",
+      "image": "/assets/zelda/four-swords-anniversary.png"
+    },
+    {
+      "id": "wind-waker",
+      "name": "The Wind Waker",
+      "alt": [
+        "Wind Waker"
+      ],
+      "image": "/assets/zelda/wind-waker.png"
+    },
+    {
+      "id": "wind-waker-hd",
+      "name": "The Wind Waker HD",
+      "alt": [
+        "Wind Waker HD"
+      ],
+      "image": "/assets/zelda/wind-waker-hd.png"
+    },
+    {
+      "id": "four-swords-adventures",
+      "name": "Four Swords Adventures",
+      "image": "/assets/zelda/four-swords-adventures.png"
+    },
+    {
+      "id": "minish-cap",
+      "name": "The Minish Cap",
+      "alt": [
+        "Minish Cap"
+      ],
+      "image": "/assets/zelda/minish-cap.png"
+    },
+    {
+      "id": "twilight-princess",
+      "name": "Twilight Princess",
+      "image": "/assets/zelda/twilight-princess.png"
+    },
+    {
+      "id": "twilight-princess-hd",
+      "name": "Twilight Princess HD",
+      "image": "/assets/zelda/twilight-princess-hd.png"
+    },
+    {
+      "id": "phantom-hourglass",
+      "name": "Phantom Hourglass",
+      "image": "/assets/zelda/phantom-hourglass.png"
+    },
+    {
+      "id": "spirit-tracks",
+      "name": "Spirit Tracks",
+      "image": "/assets/zelda/spirit-tracks.png"
+    },
+    {
+      "id": "skyward-sword",
+      "name": "Skyward Sword",
+      "image": "/assets/zelda/skyward-sword.png"
+    },
+    {
+      "id": "skyward-sword-hd",
+      "name": "Skyward Sword HD",
+      "image": "/assets/zelda/skyward-sword-hd.png"
+    },
+    {
+      "id": "a-link-between-worlds",
+      "name": "A Link Between Worlds",
+      "alt": [
+        "ALBW"
+      ],
+      "image": "/assets/zelda/a-link-between-worlds.png"
+    },
+    {
+      "id": "tri-force-heroes",
+      "name": "Tri Force Heroes",
+      "alt": [
+        "Triforce Heroes"
+      ],
+      "image": "/assets/zelda/tri-force-heroes.png"
+    },
+    {
+      "id": "breath-of-the-wild",
+      "name": "Breath of the Wild",
+      "alt": [
+        "BotW",
+        "Breath of the Wild – Switch 2 Edition"
+      ],
+      "image": "/assets/zelda/breath-of-the-wild.png"
+    },
+    {
+      "id": "tears-of-the-kingdom",
+      "name": "Tears of the Kingdom",
+      "alt": [
+        "TotK",
+        "Tears of the Kingdom – Switch 2 Edition"
+      ],
+      "image": "/assets/zelda/tears-of-the-kingdom.png"
+    },
+    {
+      "id": "echoes-of-wisdom",
+      "name": "Echoes of Wisdom",
+      "image": "/assets/zelda/echoes-of-wisdom.png"
+    },
+    {
+      "id": "hyrule-warriors",
+      "name": "Hyrule Warriors",
+      "image": "/assets/zelda/hyrule-warriors.png"
+    },
+    {
+      "id": "hyrule-warriors-legends",
+      "name": "Hyrule Warriors Legends",
+      "image": "/assets/zelda/hyrule-warriors-legends.png"
+    },
+    {
+      "id": "hyrule-warriors-de",
+      "name": "Hyrule Warriors: Definitive Edition",
+      "image": "/assets/zelda/hyrule-warriors-de.png"
+    },
+    {
+      "id": "age-of-calamity",
+      "name": "Hyrule Warriors: Age of Calamity",
+      "alt": [
+        "Age of Calamity",
+        "Zeit der Verheerung"
+      ],
+      "image": "/assets/zelda/age-of-calamity.png"
+    },
+    {
+      "id": "age-of-imprisonment",
+      "name": "Hyrule Warriors: Age of Imprisonment",
+      "alt": [
+        "Age of Imprisonment",
+        "Zeit der Verbannung"
+      ],
+      "image": "/assets/zelda/age-of-imprisonment.png"
+    },
+    {
+      "id": "links-crossbow-training",
+      "name": "Link's Crossbow Training",
+      "image": "/assets/zelda/links-crossbow-training.png"
+    }
+  ],
+  "updatedAt": 1797002141611
+}
