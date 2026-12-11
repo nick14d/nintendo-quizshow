@@ -1,0 +1,188 @@
+{
+  "id": "switchtop20",
+  "title": "Die 20 meistverkauften Switch-Spiele",
+  "theme": "switchtop20",
+  "fields": [
+    {
+      "id": "mario-kart-8-deluxe",
+      "name": "Mario Kart 8 Deluxe",
+      "alt": [
+        "72",
+        "00 Mio."
+      ],
+      "image": "/assets/switchtop20/mario-kart-8-deluxe.png"
+    },
+    {
+      "id": "animal-crossing-new-horizons",
+      "name": "Animal Crossing: New Horizons",
+      "alt": [
+        "50",
+        "63 Mio."
+      ],
+      "image": "/assets/switchtop20/animal-crossing-new-horizons.png"
+    },
+    {
+      "id": "smash-ultimate",
+      "name": "Super Smash Bros. Ultimate",
+      "alt": [
+        "38",
+        "50 Mio."
+      ],
+      "image": "/assets/switchtop20/smash-ultimate.png"
+    },
+    {
+      "id": "breath-of-the-wild",
+      "name": "Zelda: Breath of the Wild",
+      "alt": [
+        "34",
+        "28 Mio."
+      ],
+      "image": "/assets/switchtop20/breath-of-the-wild.png"
+    },
+    {
+      "id": "super-mario-odyssey",
+      "name": "Super Mario Odyssey",
+      "alt": [
+        "31",
+        "06 Mio."
+      ],
+      "image": "/assets/switchtop20/super-mario-odyssey.png"
+    },
+    {
+      "id": "pokemon-scarlet-violet",
+      "name": "Pokémon Scarlet & Violet",
+      "alt": [
+        "28",
+        "66 Mio."
+      ],
+      "image": "/assets/switchtop20/pokemon-scarlet-violet.png"
+    },
+    {
+      "id": "pokemon-sword-shield",
+      "name": "Pokémon Sword & Shield",
+      "alt": [
+        "27",
+        "36 Mio."
+      ],
+      "image": "/assets/switchtop20/pokemon-sword-shield.png"
+    },
+    {
+      "id": "tears-of-the-kingdom",
+      "name": "Zelda: Tears of the Kingdom",
+      "alt": [
+        "22",
+        "90 Mio."
+      ],
+      "image": "/assets/switchtop20/tears-of-the-kingdom.png"
+    },
+    {
+      "id": "super-mario-party",
+      "name": "Super Mario Party",
+      "alt": [
+        "21",
+        "39 Mio."
+      ],
+      "image": "/assets/switchtop20/super-mario-party.png"
+    },
+    {
+      "id": "nsmbu-deluxe",
+      "name": "New Super Mario Bros. U Deluxe",
+      "alt": [
+        "19",
+        "22 Mio."
+      ],
+      "image": "/assets/switchtop20/nsmbu-deluxe.png"
+    },
+    {
+      "id": "switch-sports",
+      "name": "Nintendo Switch Sports",
+      "alt": [
+        "18",
+        "32 Mio."
+      ],
+      "image": "/assets/switchtop20/switch-sports.png"
+    },
+    {
+      "id": "super-mario-bros-wonder",
+      "name": "Super Mario Bros. Wonder",
+      "alt": [
+        "17",
+        "44 Mio."
+      ],
+      "image": "/assets/switchtop20/super-mario-bros-wonder.png"
+    },
+    {
+      "id": "ring-fit-adventure",
+      "name": "Ring Fit Adventure",
+      "alt": [
+        "15",
+        "38 Mio."
+      ],
+      "image": "/assets/switchtop20/ring-fit-adventure.png"
+    },
+    {
+      "id": "pokemon-lets-go",
+      "name": "Pokémon: Let's Go, Pikachu! & Eevee!",
+      "alt": [
+        "15",
+        "07 Mio."
+      ],
+      "image": "/assets/switchtop20/pokemon-lets-go.png"
+    },
+    {
+      "id": "pokemon-bdsp",
+      "name": "Pokémon Brilliant Diamond & Shining Pearl",
+      "alt": [
+        "15",
+        "06 Mio."
+      ],
+      "image": "/assets/switchtop20/pokemon-bdsp.png"
+    },
+    {
+      "id": "pokemon-legends-arceus",
+      "name": "Pokémon Legends: Arceus",
+      "alt": [
+        "14",
+        "83 Mio."
+      ],
+      "image": "/assets/switchtop20/pokemon-legends-arceus.png"
+    },
+    {
+      "id": "luigis-mansion-3",
+      "name": "Luigi's Mansion 3",
+      "alt": [
+        "14",
+        "25 Mio."
+      ],
+      "image": "/assets/switchtop20/luigis-mansion-3.png"
+    },
+    {
+      "id": "mario-party-superstars",
+      "name": "Mario Party Superstars",
+      "alt": [
+        "14",
+        "00 Mio."
+      ],
+      "image": "/assets/switchtop20/mario-party-superstars.png"
+    },
+    {
+      "id": "splatoon-2",
+      "name": "Splatoon 2",
+      "alt": [
+        "13",
+        "60 Mio."
+      ],
+      "image": "/assets/switchtop20/splatoon-2.png"
+    },
+    {
+      "id": "super-mario-3d-world",
+      "name": "Super Mario 3D World + Bowser's Fury",
+      "alt": [
+        "13",
+        "47 Mio."
+      ],
+      "image": "/assets/switchtop20/super-mario-3d-world.png"
+    }
+  ],
+  "updatedAt": 1797002363599
+}
