@@ -379,7 +379,7 @@ describe('Herzen pro Spiel', () => {
 });
 
 describe('Speedrunde und doppelte Punkte', () => {
-  it('wartet auf den Host, startet dann den 10-Sekunden-Countdown und wertet Zeitablauf als falsch', () => {
+  it('wartet auf den Host, startet dann den Countdown (Standard 10 s) und wertet Zeitablauf als falsch', () => {
     const { g, ids, advance } = setup(2);
     g.updateSettings({ speedPlan: [true, false, false, false, false] });
     expect(g.startGame()).toBeNull();
@@ -460,5 +460,59 @@ describe('Speedrunde und doppelte Punkte', () => {
     const row = g.finalRows().find((r) => r.playerId === ids[0])!;
     // Gewichte 3/1/1: Sieg zählt doppelt (2*3) + Punkte 2
     expect(row.score).toBe(2 * 3 + 0 + 2);
+  });
+});
+
+describe('Countdown-Dauer und Startreihenfolge', () => {
+  it('Speedrunde nutzt die eingestellte Countdown-Dauer, auch bei Änderung mitten im Zug', () => {
+    const { g } = setup(2);
+    g.updateSettings({ speedPlan: [true, false, false, false, false], countdownSeconds: 5 });
+    g.startGame();
+    const r0 = g.publicState().round!;
+    expect(r0.countdown.durationMs).toBe(5_000);
+    g.startSpeed();
+    expect(g.publicState().round!.countdown.endsAt).toBe(r0.introEndsAt + 5_000);
+    g.updateSettings({ countdownSeconds: 20 });
+    const r = g.publicState().round!;
+    expect(r.countdown.status).toBe('running');
+    expect(r.countdown.durationMs).toBe(20_000);
+    g.markCorrect('mario');
+    expect(g.publicState().round!.countdown.durationMs).toBe(20_000);
+  });
+
+  it('reihum: jedes Spiel beginnt der nächste Spieler', () => {
+    const { g, ids } = setup(3, 1);
+    g.startGame();
+    expect(g.publicState().round!.turnPlayerId).toBe(ids[0]);
+    g.endRound();
+    g.startNextGame();
+    expect(g.publicState().round!.turnPlayerId).toBe(ids[1]);
+    g.endRound();
+    g.startNextGame();
+    expect(g.publicState().round!.turnPlayerId).toBe(ids[2]);
+    g.endRound();
+    g.startNextGame();
+    expect(g.publicState().round!.turnPlayerId).toBe(ids[0]);
+  });
+
+  it('wenigste Punkte: der Letzte in der Gesamtwertung beginnt, bei Gleichstand reihum', () => {
+    const { g, ids } = setup(3, 1);
+    g.updateSettings({ startOrder: 'lowest' });
+    g.startGame();
+    expect(g.publicState().round!.turnPlayerId).toBe(ids[0]);
+    g.markCorrect('mario'); // Spieler 1 richtig
+    g.markWrong(); // Spieler 2 raus
+    g.markWrong(); // Spieler 3 raus
+    g.endRound();
+    // Spieler 2 und 3 haben gleich wenig: Spiel 2 -> Rotation startet bei Spieler 2
+    g.startNextGame();
+    expect(g.publicState().round!.turnPlayerId).toBe(ids[1]);
+    const scores = new Map(g.finalRows().map((r) => [r.playerId, r.score]));
+    expect(scores.get(ids[0])!).toBeGreaterThan(scores.get(ids[1])!);
+  });
+
+  it('lehnt eine ungültige Startreihenfolge ab', () => {
+    const { g } = setup(1);
+    expect(g.updateSettings({ startOrder: 'quatsch' as any })).toMatch(/Startreihenfolge/);
   });
 });

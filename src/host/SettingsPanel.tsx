@@ -135,6 +135,13 @@ export function SettingsPanel({ hs, send }: Props) {
             ))}
           </div>
         </label>
+        <label className="field">
+          <span>Wer beginnt ein Spiel?</span>
+          <div className="segmented">
+            <button className={s.startOrder !== 'lowest' ? 'on' : ''} onClick={() => update({ startOrder: 'rotate' })} data-testid="start-rotate">Reihum</button>
+            <button className={s.startOrder === 'lowest' ? 'on' : ''} onClick={() => update({ startOrder: 'lowest' })} data-testid="start-lowest">Wenigste Punkte</button>
+          </div>
+        </label>
       </div>
 
       <div className="settings-checks">

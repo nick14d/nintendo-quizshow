@@ -128,7 +128,7 @@ export function RoundControl({ hs, send, clockOffset }: Props) {
         <div className="rc-speed-wait" data-testid="speed-wait">
           <div className="rc-over-text">
             <b>Speedrunde wartet auf dich</b>
-            <span className="small">Erklär kurz die Kategorie. Die 10 Sekunden pro Zug laufen erst, wenn du startest.</span>
+            <span className="small">Erklär kurz die Kategorie. Der Countdown pro Zug läuft erst, wenn du startest.</span>
           </div>
           <button className="btn btn-primary btn-lg" onClick={() => void send({ type: 'startSpeed' })} disabled={st.paused} data-testid="start-speed">
             Speedrunde starten <kbd>Leertaste</kbd>

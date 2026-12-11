@@ -69,18 +69,22 @@ export interface ScoringWeights {
   point: number;
 }
 
+export type StartOrder = 'rotate' | 'lowest';
+
 export interface Settings {
   heartsPerPlayer: number;
   totalGames: number;
   /** Kategorie-ID pro Spiel (Länge = totalGames). */
   categoryPlan: string[];
-  /** Speedrunde pro Spiel (Länge = totalGames): immer laufender 10-Sekunden-Countdown. */
+  /** Speedrunde pro Spiel (Länge = totalGames): Countdown (countdownSeconds) läuft bei jedem Zug automatisch. */
   speedPlan: boolean[];
   /** Doppelte Punkte pro Spiel: Punkte, Rundensieg und Herzen zählen in diesem Spiel doppelt. */
   doublePlan: boolean[];
   /** Herzen pro Spiel (null = Standard "Herzen pro Spieler"). */
   heartsPlan: (number | null)[];
   countdownSeconds: number;
+  /** Wer ein Spiel beginnt: 'rotate' = reihum (Spiel 1 Spieler 1, Spiel 2 Spieler 2, ...), 'lowest' = wenigste Gesamtpunkte. */
+  startOrder: StartOrder;
   showPoints: boolean;
   /** Optionale Regel: Runde endet, sobald nur noch ein Spieler Herzen hat. */
   endWhenOneLeft: boolean;
