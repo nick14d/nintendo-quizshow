@@ -6,7 +6,7 @@
     {
       "id": "color-tv-game",
       "name": "Color TV-Game",
-      "image": "/assets/consoles/color-tv-game.png"
+      "image": "color-tv-game-hyof4l.webp"
     },
     {
       "id": "game-and-watch",
@@ -51,7 +51,7 @@
       "alt": [
         "N64"
       ],
-      "image": "/assets/consoles/nintendo-64.png"
+      "image": "nintendo-64-oyyewu.webp"
     },
     {
       "id": "pokemon-mini",
@@ -98,7 +98,7 @@
         "2DS",
         "New 3DS"
       ],
-      "image": "/assets/consoles/nintendo-3ds.png"
+      "image": "nintendo-3ds-qfgkap.webp"
     },
     {
       "id": "wii-u",
@@ -112,13 +112,13 @@
         "Switch Lite",
         "Switch OLED"
       ],
-      "image": "/assets/consoles/switch.png"
+      "image": "switch-mx5yqf.webp"
     },
     {
       "id": "switch-2",
       "name": "Nintendo Switch 2",
-      "image": "/assets/consoles/switch-2.png"
+      "image": "switch-2-khn87o.webp"
     }
   ],
-  "updatedAt": 1797004168897
+  "updatedAt": 1797004380233
 }
