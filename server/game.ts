@@ -71,7 +71,11 @@ interface RoundState {
   history: HistoryEntry[];
   countdown: CountdownState;
   speed: boolean;
+  /** Speedrunde: Der Host hat den automatischen Countdown gestartet (vorher kann er die Kategorie erklären). */
+  speedStarted: boolean;
   double: boolean;
+  /** Herzen pro Spieler in diesem Spiel. */
+  hearts: number;
   introStartedAt: number;
   introEndsAt: number;
 }
@@ -101,6 +105,7 @@ export const DEFAULT_SETTINGS: Settings = {
   categoryPlan: ['mk8dx', 'smash', 'powerups', 'mkworld', 'mk8dx'],
   speedPlan: [false, false, false, false, false],
   doublePlan: [false, false, false, false, false],
+  heartsPlan: [null, null, null, null, null],
   countdownSeconds: 10,
   showPoints: true,
   endWhenOneLeft: false,
@@ -270,6 +275,13 @@ export class Game {
       for (let i = 0; i < locked && i < this.settings.doublePlan.length; i++) next[i] = this.settings.doublePlan[i];
       s.doublePlan = next;
     }
+    if (patch.heartsPlan !== undefined) {
+      if (!Array.isArray(patch.heartsPlan) || patch.heartsPlan.some((v) => v !== null && !isInt(v))) return 'Ungültige Herzanzahl.';
+      const locked = this.phase === 'lobby' ? 0 : this.gamesPlayed + (inRound ? 1 : 0);
+      const next = patch.heartsPlan.map((v) => (v === null ? null : clamp(v, LIMITS.minHearts, LIMITS.maxHearts)));
+      for (let i = 0; i < locked && i < this.settings.heartsPlan.length; i++) next[i] = this.settings.heartsPlan[i];
+      s.heartsPlan = next;
+    }
     if (patch.countdownSeconds !== undefined) {
       if (!isInt(patch.countdownSeconds)) return 'Ungültige Countdown-Zeit.';
       s.countdownSeconds = clamp(patch.countdownSeconds, LIMITS.minCountdown, LIMITS.maxCountdown);
@@ -299,6 +311,9 @@ export class Game {
     s.doublePlan = [...(s.doublePlan ?? [])];
     while (s.doublePlan.length < s.totalGames) s.doublePlan.push(false);
     s.doublePlan = s.doublePlan.slice(0, s.totalGames);
+    s.heartsPlan = [...(s.heartsPlan ?? [])];
+    while (s.heartsPlan.length < s.totalGames) s.heartsPlan.push(null);
+    s.heartsPlan = s.heartsPlan.slice(0, s.totalGames);
     const countdownChanged = s.countdownSeconds !== this.settings.countdownSeconds;
     this.settings = s;
     if (countdownChanged && this.round && this.round.countdown.status === 'idle') {
@@ -343,13 +358,19 @@ export class Game {
     return null;
   }
 
+  /** Herzen pro Spieler im Spiel gameIndex (eigene Einstellung pro Spiel, sonst der Standard). */
+  heartsFor(gameIndex: number): number {
+    return this.settings.heartsPlan?.[gameIndex] ?? this.settings.heartsPerPlayer;
+  }
+
   private startRound(gameIndex: number) {
     // Neue Runde: Brett zeigen
     this.spotlight = null;
     const categoryId = this.settings.categoryPlan[gameIndex] ?? this.settings.categoryPlan[0];
     this.eliminationCounter = 0;
+    const hearts = this.heartsFor(gameIndex);
     for (const p of this.players) {
-      p.hearts = this.settings.heartsPerPlayer;
+      p.hearts = hearts;
       p.eliminated = false;
       p.eliminatedSeq = null;
       p.correctThisRound = 0;
@@ -376,20 +397,37 @@ export class Game {
       history: [],
       countdown: this.freshCountdown(speed),
       speed,
+      speedStarted: false,
       double,
+      hearts,
       introStartedAt: now,
       introEndsAt: now + INTRO_MS + (speed ? EXTRA_INTRO_MS : 0) + (double ? EXTRA_INTRO_MS : 0),
     };
     this.undoStack = [];
     this.phase = 'round';
     this.paused = false;
+  }
+
+  /**
+   * Speedrunde: Der Host startet den automatischen Countdown selbst, sobald er die Kategorie erklärt hat.
+   * Vorher läuft keine Zeit (Antworten werten geht trotzdem).
+   */
+  startSpeed(): string | null {
+    const r = this.round;
+    if (this.phase !== 'round' || !r) return 'Es läuft keine Runde.';
+    if (!r.speed) return 'Das ist keine Speedrunde.';
+    if (r.over) return 'Die Runde ist schon vorbei.';
+    if (this.paused) return 'Das Spiel ist pausiert.';
+    if (r.speedStarted) return null;
+    r.speedStarted = true;
     this.speedRestart();
+    return null;
   }
 
   /** Speedrunde: Countdown für den Spieler am Zug neu starten (frühestens nach dem Intro). */
   private speedRestart() {
     const r = this.round;
-    if (!r || !r.speed || this.phase !== 'round' || this.paused || !r.turnPlayerId) return;
+    if (!r || !r.speed || !r.speedStarted || this.phase !== 'round' || this.paused || !r.turnPlayerId) return;
     const ms = SPEED_SECONDS * 1000;
     const start = Math.max(this.now(), r.introEndsAt);
     r.countdown = { status: 'running', durationMs: ms, endsAt: start + ms, remainingMs: ms };
@@ -462,7 +500,7 @@ export class Game {
         playerId: p.id,
         name: p.name,
         hearts: p.hearts,
-        maxHearts: this.settings.heartsPerPlayer,
+        maxHearts: round.hearts,
         eliminated: p.eliminated,
         points: p.points,
         correct: p.correctThisRound,
@@ -541,7 +579,7 @@ export class Game {
     if (this.phase !== 'round') return 'Pausieren geht nur während einer Runde.';
     this.paused = paused;
     if (paused && this.round?.countdown.status === 'running') this.stopCountdownInternal();
-    if (!paused && this.round?.speed) this.countdownStart();
+    if (!paused && this.round?.speed && this.round.speedStarted) this.countdownStart();
     return null;
   }
 
@@ -771,6 +809,8 @@ export class Game {
   countdownStart(): string | null {
     if (this.phase !== 'round' || !this.round) return 'Es läuft keine Runde.';
     if (this.paused) return 'Das Spiel ist pausiert.';
+    // Speedrunde: Der erste Countdown-Start startet die Speedrunde.
+    if (this.round.speed && !this.round.speedStarted && !this.round.over) return this.startSpeed();
     const cd = this.round.countdown;
     if (cd.status === 'running') return null;
     if (cd.status === 'expired' || cd.status === 'idle') this.round.countdown = this.freshCountdown();
@@ -882,7 +922,7 @@ export class Game {
       id: p.id,
       name: p.name,
       hearts: p.hearts,
-      maxHearts: Math.max(this.settings.heartsPerPlayer, p.hearts),
+      maxHearts: Math.max(this.round && this.phase !== 'lobby' ? this.round.hearts : this.heartsFor(this.gamesPlayed), p.hearts),
       points: p.points,
       eliminated: p.eliminated,
       connected: p.connected,
@@ -915,6 +955,7 @@ export class Game {
         history: this.round.history.slice(-30),
         countdown: this.round.countdown,
         speed: this.round.speed,
+        speedStarted: this.round.speedStarted,
         double: this.round.double,
         introStartedAt: this.round.introStartedAt,
         introEndsAt: this.round.introEndsAt,

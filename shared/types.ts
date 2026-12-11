@@ -78,6 +78,8 @@ export interface Settings {
   speedPlan: boolean[];
   /** Doppelte Punkte pro Spiel: Punkte, Rundensieg und Herzen zählen in diesem Spiel doppelt. */
   doublePlan: boolean[];
+  /** Herzen pro Spiel (null = Standard "Herzen pro Spieler"). */
+  heartsPlan: (number | null)[];
   countdownSeconds: number;
   showPoints: boolean;
   /** Optionale Regel: Runde endet, sobald nur noch ein Spieler Herzen hat. */
@@ -199,6 +201,8 @@ export interface PublicRound {
   countdown: CountdownState;
   /** Speedrunde: Countdown läuft automatisch bei jedem Zug. */
   speed: boolean;
+  /** Speedrunde: Der Host hat den automatischen Countdown gestartet. */
+  speedStarted: boolean;
   /** Doppelte Punkte in diesem Spiel. */
   double: boolean;
   /** Server-Zeit, zu der das Rundenintro (Abdunkeln, "Runde x von y", Kategorie, Felder) endet. */
@@ -266,6 +270,7 @@ export type HostCommand =
   | { type: 'setTurn'; playerId: string }
   | { type: 'undo' }
   | { type: 'countdownStart' }
+  | { type: 'startSpeed' }
   | { type: 'countdownStop' }
   | { type: 'countdownReset' }
   | { type: 'adjustHearts'; playerId: string; delta: number }

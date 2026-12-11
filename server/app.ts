@@ -598,6 +598,8 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
         return g.setTurn(String(cmd.playerId));
       case 'undo':
         return g.undo();
+      case 'startSpeed':
+        return g.startSpeed();
       case 'countdownStart':
         return g.countdownStart();
       case 'countdownStop':

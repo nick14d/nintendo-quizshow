@@ -348,18 +348,62 @@ describe('Zufällige Anordnung', () => {
   });
 });
 
+describe('Herzen pro Spiel', () => {
+  it('nutzt die Herzen aus dem Plan, sonst den Standard', () => {
+    const { g, ids } = setup(2, 3);
+    g.updateSettings({ heartsPlan: [2, null, 5, null, null] });
+    g.startGame();
+    expect(g.getPlayer(ids[0])!.hearts).toBe(2);
+    expect(g.publicState().players[0].maxHearts).toBe(2);
+    g.markWrong();
+    g.endRound();
+    expect(g.results[0].rows[0].maxHearts).toBe(2);
+    // Plan für kommende Spiele ist zwischen den Spielen änderbar, das gespielte bleibt gesperrt
+    expect(g.updateSettings({ heartsPlan: [4, 1, 5, null, null] })).toBeNull();
+    expect(g.settings.heartsPlan.slice(0, 2)).toEqual([2, 1]);
+    g.startNextGame();
+    expect(g.getPlayer(ids[1])!.hearts).toBe(1);
+    g.endRound();
+    g.startNextGame();
+    expect(g.getPlayer(ids[1])!.hearts).toBe(5);
+    g.endRound();
+    g.startNextGame();
+    expect(g.getPlayer(ids[1])!.hearts).toBe(3);
+  });
+  it('lehnt ungültige Werte ab und begrenzt auf 1 bis 10', () => {
+    const { g } = setup(1);
+    expect(g.updateSettings({ heartsPlan: ['x' as any] })).toMatch(/Ungültige/);
+    g.updateSettings({ heartsPlan: [0, 99, null, null, null] });
+    expect(g.settings.heartsPlan).toEqual([1, 10, null, null, null]);
+  });
+});
+
 describe('Speedrunde und doppelte Punkte', () => {
-  it('startet den 10-Sekunden-Countdown nach dem Intro automatisch und wertet Zeitablauf als falsch', () => {
+  it('wartet auf den Host, startet dann den 10-Sekunden-Countdown und wertet Zeitablauf als falsch', () => {
     const { g, ids, advance } = setup(2);
     g.updateSettings({ speedPlan: [true, false, false, false, false] });
     expect(g.startGame()).toBeNull();
+    const r0 = g.publicState().round!;
+    expect(r0.speed).toBe(true);
+    expect(r0.speedStarted).toBe(false);
+    expect(r0.countdown.status).toBe('idle');
+    // Auch nach dem Intro läuft nichts von selbst (Host erklärt die Kategorie)
+    advance(r0.introEndsAt - g.now() + 60_000);
+    expect(g.tickCountdown()).toBe(false);
+    expect(g.getPlayer(ids[0])!.hearts).toBe(3);
+    // Antworten werten geht schon vorher, startet aber keinen Countdown
+    expect(g.publicState().round!.countdown.status).toBe('idle');
+    // Start per Countdown-Taste (Leertaste) startet die Speedrunde
+    expect(g.countdownStart()).toBeNull();
     const r = g.publicState().round!;
-    expect(r.speed).toBe(true);
+    expect(r.speedStarted).toBe(true);
     expect(r.countdown.status).toBe('running');
     expect(r.countdown.durationMs).toBe(10_000);
-    expect(r.countdown.endsAt).toBe(r.introEndsAt + 10_000);
+    expect(r.countdown.endsAt).toBe(g.now() + 10_000);
+    expect(g.startSpeed()).toBeNull(); // zweiter Start ändert nichts
+    expect(g.publicState().round!.countdown.endsAt).toBe(r.countdown.endsAt);
     // nach richtiger Antwort läuft sofort ein neuer Countdown für den Nächsten
-    advance(r.introEndsAt - g.now() + 3000);
+    advance(3000);
     expect(g.markCorrect('mario')).toBeNull();
     const r2 = g.publicState().round!;
     expect(r2.turnPlayerId).toBe(ids[1]);
@@ -373,6 +417,24 @@ describe('Speedrunde und doppelte Punkte', () => {
     expect(r3.lastEvent?.type).toBe('timeout');
     expect(r3.turnPlayerId).toBe(ids[0]);
     expect(r3.countdown.status).toBe('running');
+  });
+  it('Start während des Intros: Countdown läuft erst nach dem Intro', () => {
+    const { g } = setup(2);
+    g.updateSettings({ speedPlan: [true, false, false, false, false] });
+    g.startGame();
+    expect(g.startSpeed()).toBeNull();
+    const r = g.publicState().round!;
+    expect(r.countdown.endsAt).toBe(r.introEndsAt + 10_000);
+  });
+  it('Pause vor dem Start der Speedrunde startet beim Fortsetzen keinen Countdown', () => {
+    const { g } = setup(2);
+    g.updateSettings({ speedPlan: [true, false, false, false, false] });
+    g.startGame();
+    g.setPaused(true);
+    g.setPaused(false);
+    expect(g.publicState().round!.countdown.status).toBe('idle');
+    expect(g.startSpeed()).toBeNull();
+    expect(g.publicState().round!.countdown.status).toBe('running');
   });
   it('normale Runde startet keinen Countdown von selbst', () => {
     const { g } = setup(2);
