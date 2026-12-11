@@ -84,7 +84,6 @@ interface RoundState {
 export const INTRO_MS = 6000;
 /** Zusätzliche Intro-Zeit je Sondertafel ("Speedrunde", "Doppelte Punkte"). */
 export const EXTRA_INTRO_MS = 1600;
-export const SPEED_SECONDS = 10;
 
 interface Snapshot {
   phase: Phase;
@@ -107,6 +106,7 @@ export const DEFAULT_SETTINGS: Settings = {
   doublePlan: [false, false, false, false, false],
   heartsPlan: [null, null, null, null, null],
   countdownSeconds: 10,
+  startOrder: 'rotate',
   showPoints: true,
   endWhenOneLeft: false,
   pointsPerCorrect: 0,
@@ -286,6 +286,10 @@ export class Game {
       if (!isInt(patch.countdownSeconds)) return 'Ungültige Countdown-Zeit.';
       s.countdownSeconds = clamp(patch.countdownSeconds, LIMITS.minCountdown, LIMITS.maxCountdown);
     }
+    if (patch.startOrder !== undefined) {
+      if (patch.startOrder !== 'rotate' && patch.startOrder !== 'lowest') return 'Ungültige Startreihenfolge.';
+      s.startOrder = patch.startOrder;
+    }
     if (patch.showPoints !== undefined) s.showPoints = !!patch.showPoints;
     if (patch.endWhenOneLeft !== undefined) s.endWhenOneLeft = !!patch.endWhenOneLeft;
     if (patch.joinOpen !== undefined) s.joinOpen = !!patch.joinOpen;
@@ -316,8 +320,11 @@ export class Game {
     s.heartsPlan = s.heartsPlan.slice(0, s.totalGames);
     const countdownChanged = s.countdownSeconds !== this.settings.countdownSeconds;
     this.settings = s;
-    if (countdownChanged && this.round && this.round.countdown.status === 'idle') {
-      this.round.countdown = this.freshCountdown();
+    if (countdownChanged && this.round) {
+      const r = this.round;
+      if (r.countdown.status === 'idle') r.countdown = this.freshCountdown();
+      // Laufende Speedrunde: Der Spieler am Zug bekommt sofort die neue Zeit.
+      else if (r.speed && r.speedStarted && r.countdown.status === 'running') this.speedRestart();
     }
     return null;
   }
@@ -391,11 +398,11 @@ export class Game {
       order: ids,
       used: new Map(),
       over: null,
-      turnPlayerId: this.players[0]?.id ?? null,
+      turnPlayerId: this.startingPlayerId(gameIndex),
       turnNumber: 1,
       lastEvent: null,
       history: [],
-      countdown: this.freshCountdown(speed),
+      countdown: this.freshCountdown(),
       speed,
       speedStarted: false,
       double,
@@ -428,7 +435,7 @@ export class Game {
   private speedRestart() {
     const r = this.round;
     if (!r || !r.speed || !r.speedStarted || this.phase !== 'round' || this.paused || !r.turnPlayerId) return;
-    const ms = SPEED_SECONDS * 1000;
+    const ms = this.settings.countdownSeconds * 1000;
     const start = Math.max(this.now(), r.introEndsAt);
     r.countdown = { status: 'running', durationMs: ms, endsAt: start + ms, remainingMs: ms };
   }
@@ -674,6 +681,24 @@ export class Game {
     p.eliminatedSeq = ++this.eliminationCounter;
   }
 
+  /**
+   * Wer ein Spiel beginnt. 'rotate': reihum (Spiel 1 Spieler 1, Spiel 2 Spieler 2, ...).
+   * 'lowest': Spieler mit der niedrigsten Gesamtwertung; bei Gleichstand (z. B. im ersten Spiel) entscheidet die Rotation.
+   */
+  private startingPlayerId(gameIndex: number): string | null {
+    const n = this.players.length;
+    if (n === 0) return null;
+    const offset = gameIndex % n;
+    if (this.settings.startOrder !== 'lowest') return this.players[offset].id;
+    const score = new Map(this.finalRows().map((r) => [r.playerId, r.score]));
+    let best = this.players[offset];
+    for (let step = 1; step < n; step++) {
+      const p = this.players[(offset + step) % n];
+      if (score.get(p.id)! < score.get(best.id)!) best = p;
+    }
+    return best.id;
+  }
+
   /** Nächster nicht ausgeschiedener Spieler in Reihenfolge nach dem aktuellen. */
   private advanceTurn() {
     const round = this.round;
@@ -801,8 +826,8 @@ export class Game {
 
   // ---------- Countdown ----------
 
-  private freshCountdown(speed = this.round?.speed ?? false): CountdownState {
-    const ms = (speed ? SPEED_SECONDS : this.settings.countdownSeconds) * 1000;
+  private freshCountdown(): CountdownState {
+    const ms = this.settings.countdownSeconds * 1000;
     return { status: 'idle', durationMs: ms, endsAt: null, remainingMs: ms };
   }
 
