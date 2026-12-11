@@ -74,7 +74,26 @@ export function SettingsPanel({ hs, send }: Props) {
                 )}
                 {!hs.categories.some((c) => c.id === s.categoryPlan[i]) && <option value={s.categoryPlan[i]}>(gelöschte Kategorie)</option>}
               </select>
-              <label className="plan-speed" title="Speedrunde: bei jedem Zug läuft automatisch ein 10-Sekunden-Countdown">
+              <label className="plan-hearts" title="Herzen in diesem Spiel (Standard = Herzen pro Spieler oben)">
+                <span aria-hidden>♥</span>
+                <select
+                  className="input"
+                  value={s.heartsPlan?.[i] ?? ''}
+                  disabled={i < lockedGames}
+                  onChange={(e) => {
+                    const next = l().categoryPlan.map((_, j) => l().heartsPlan?.[j] ?? null);
+                    next[i] = e.target.value === '' ? null : Number(e.target.value);
+                    update({ heartsPlan: next });
+                  }}
+                  data-testid={`plan-hearts-${i}`}
+                >
+                  <option value="">{s.heartsPerPlayer} (Std.)</option>
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <option key={n} value={n}>{n}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="plan-speed" title="Speedrunde: bei jedem Zug läuft ein 10-Sekunden-Countdown, sobald du die Speedrunde startest">
                 <input
                   type="checkbox"
                   checked={!!s.speedPlan?.[i]}
