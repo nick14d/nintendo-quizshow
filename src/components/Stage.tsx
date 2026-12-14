@@ -3,6 +3,7 @@ import type { PublicState, RoundResult, FinalRow } from '../../shared/types';
 import { StageScaler, STAGE_H, STAGE_W } from './StageScaler';
 import { CameraTile } from './CameraTile';
 import { FieldGrid } from './FieldGrid';
+import { SmoothImg } from './SmoothImg';
 import { Logo } from './Logo';
 import { colorFor } from '../../shared/colors';
 import { Hearts } from './Heart';
@@ -379,7 +380,7 @@ function LastEventCard({ state }: { state: PublicState }) {
       <span className="last-label">{last.type === 'correct' ? 'Zuletzt bestätigt' : 'Zuletzt falsch'}</span>
       <div className="last-body">
         {last.type === 'correct' && field?.image ? (
-          <img className="last-img" src={field.image} alt="" onError={(e) => ((e.target as HTMLImageElement).style.visibility = 'hidden')} />
+          <SmoothImg className="last-img" src={field.image} alt="" onError={(e) => ((e.target as HTMLImageElement).style.visibility = 'hidden')} />
         ) : (
           <span className="last-icon">{last.type === 'correct' ? '✓' : '✕'}</span>
         )}

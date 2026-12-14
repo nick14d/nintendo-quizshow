@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import type { LastEvent, PublicField } from '../../shared/types';
 import { INTRO } from './roundIntroPlan';
+import { SmoothImg } from './SmoothImg';
 
 /** Findet die Spaltenzahl, bei der die Kacheln im verfügbaren Bereich am größten werden. */
 export function fitGrid(n: number, W: number, H: number, gap: number, aspect = 1.12) {
@@ -18,7 +19,7 @@ export function fitGrid(n: number, W: number, H: number, gap: number, aspect = 1
 function FieldImage({ src, name }: { src?: string; name: string }) {
   const [failed, setFailed] = useState(false);
   if (failed || !src) return <div className="field-img-missing" aria-label="Bild fehlt">{name.slice(0, 1)}</div>;
-  return <img className="field-img" src={src} alt="" draggable={false} onError={() => setFailed(true)} />;
+  return <SmoothImg className="field-img" src={src} alt="" draggable={false} onError={() => setFailed(true)} />;
 }
 
 interface Props {

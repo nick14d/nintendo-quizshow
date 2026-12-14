@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { JDesign, JPublicCategory } from '../../shared/jeopardy';
+import { SmoothImg } from '../components/SmoothImg';
 
 export function designVars(d: JDesign): CSSProperties {
   return {
@@ -74,7 +75,7 @@ export function BoardView(p: BoardViewProps) {
             disabled={!p.onHeader}
             data-testid={`jb-head-${ci}`}
           >
-            {c.image && <img className="jb-head-img" src={c.image} alt="" style={{ height: Math.min(headH * 0.42, 56) }} />}
+            {c.image && <SmoothImg className="jb-head-img" src={c.image} alt="" style={{ height: Math.min(headH * 0.42, 56) }} />}
             <span className="jb-head-title display" style={{ fontSize: headerFont(c.title || 'Kategorie', colW, c.image ? headH * 0.55 : headH) }}>
               {c.title || <span className="jb-head-empty">Ohne Namen</span>}
             </span>

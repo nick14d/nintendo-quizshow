@@ -537,6 +537,18 @@ export class JeopardyGame {
     };
   }
 
+  /** Alle Bild-URLs dieses Bretts zum Vorladen (nur für Host und Streamview, enthält Lösungsbilder). */
+  preloadImages(): string[] {
+    const out: string[] = [];
+    for (const c of this.board.categories) {
+      for (const m of [c.image, ...c.questions.map((q) => q.image)]) {
+        const r = mediaRef(m);
+        if (r?.kind === 'image') out.push(r.url);
+      }
+    }
+    return out;
+  }
+
   hostState(): JHostState {
     return {
       boardId: this.boardId,

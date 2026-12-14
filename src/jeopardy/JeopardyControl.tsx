@@ -3,6 +3,7 @@ import type { HostState } from '../../shared/types';
 import type { JeopardyCommand } from '../../shared/jeopardy';
 import { colorFor } from '../../shared/colors';
 import { BoardView } from './BoardView';
+import { SmoothImg } from '../components/SmoothImg';
 import { mediaUrl, mediaKind, jApi } from './api';
 import type { JBoardSummary } from '../../shared/jeopardy';
 
@@ -172,7 +173,7 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
             <p className="jc-q-text">{fullQ.question}</p>
             {(fullQ.image || fullQ.audio || fullQ.video) && (
               <div className="jc-q-media">
-                {fullQ.image && <img src={mediaUrl(fullQ.image)!} alt="" />}
+                {fullQ.image && <SmoothImg src={mediaUrl(fullQ.image)!} alt="" />}
                 {(fullQ.audio || fullQ.video) && (
                   <div className="jc-media-ctrl">
                     <span className="small muted">{fullQ.video ? 'Video' : 'Ton'} für alle {q.media.playing ? 'läuft' : 'gestoppt'}</span>

@@ -1,5 +1,6 @@
 import { io, type Socket } from 'socket.io-client';
 import { useEffect, useRef, useState } from 'react';
+import { usePreloadImages } from './preload';
 import type { ClientRole, CommandResult, HostCommand, HostState, PublicState } from '../../shared/types';
 
 export type ConnStatus = 'connecting' | 'online' | 'offline' | 'denied' | 'kicked' | 'notfound';
@@ -20,6 +21,8 @@ export interface GameConnection {
   playerId: string | null;
   /** Differenz Serverzeit − lokale Zeit in ms. */
   clockOffset: number;
+  /** Nur Host/Streamview: Bilder der laufenden Runde zum Vorladen. */
+  preload: string[];
   send: (cmd: HostCommand) => Promise<CommandResult>;
 }
 
@@ -31,6 +34,7 @@ export function useGameConnection(auth: Auth | null): GameConnection {
   const [peerId, setPeerId] = useState<string | null>(null);
   const [playerId, setPlayerId] = useState<string | null>(null);
   const [clockOffset, setClockOffset] = useState(0);
+  const [preload, setPreload] = useState<string[]>([]);
   const [socket, setSocket] = useState<Socket | null>(null);
   const socketRef = useRef<Socket | null>(null);
   const authKey = auth ? `${auth.role}|${auth.code}|${auth.token ?? ''}|${auth.streamKey ?? ''}` : '';
@@ -66,6 +70,7 @@ export function useGameConnection(auth: Auth | null): GameConnection {
     });
     s.on('state', (st: PublicState) => setState(st));
     s.on('hostState', (hs: HostState) => setHostState(hs));
+    s.on('preload', (urls: string[]) => setPreload(Array.isArray(urls) ? urls : []));
     s.on('kicked', () => {
       setStatus('kicked');
       s.disconnect();
@@ -103,7 +108,9 @@ export function useGameConnection(auth: Auth | null): GameConnection {
       s.timeout(5000).emit('host:cmd', cmd, (err: unknown, r: CommandResult) => resolve(err ? { ok: false, error: 'Zeitüberschreitung.' } : r));
     });
 
-  return { socket, status, state, hostState, peerId, playerId, clockOffset, send };
+  usePreloadImages(preload);
+
+  return { socket, status, state, hostState, peerId, playerId, clockOffset, preload, send };
 }
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
