@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react';
 import { Logo } from '../components/Logo';
+import { SmoothImg } from '../components/SmoothImg';
 import { THEMES, themeVars } from '../../shared/themes';
 import type { CSSProperties } from 'react';
 import type { AdminCategory, AdminCategoryInput } from '../../shared/types';
@@ -383,7 +384,7 @@ function FieldRow({ index, row, onChange, onImage, onRemove, onMove }: {
         onClick={() => fileRef.current?.click()}
         title="Bild hochladen oder hierher ziehen"
       >
-        {row.preview ? <img src={row.preview} alt="" /> : <span>Bild</span>}
+        {row.preview ? <SmoothImg src={row.preview} alt="" /> : <span>Bild</span>}
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { onImage(e.target.files?.[0]); e.target.value = ''; }} data-testid={`admin-file-${index}`} />
       </div>
       <div className="admin-row-tools">

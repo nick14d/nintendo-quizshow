@@ -516,3 +516,14 @@ describe('Countdown-Dauer und Startreihenfolge', () => {
     expect(g.updateSettings({ startOrder: 'quatsch' as any })).toMatch(/Startreihenfolge/);
   });
 });
+
+describe('Bilder vorladen', () => {
+  it('liefert erst mit laufender Runde alle Bilder der Kategorie', () => {
+    const { g } = setup(2);
+    expect(g.preloadImages()).toEqual([]);
+    g.startGame();
+    const urls = g.preloadImages();
+    expect(urls.length).toBe(g.hostState('k').roundFields!.length);
+    expect(urls.every((u) => /^\/assets\/mk8dx\/.+\.png$/.test(u))).toBe(true);
+  });
+});

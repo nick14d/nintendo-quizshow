@@ -1008,6 +1008,17 @@ export class Game {
     };
   }
 
+  /**
+   * Bilder, die Host und Streamview schon vorab laden, damit sie beim Aufdecken sofort fertig dastehen.
+   * Verrät Lösungen, darum NIE an Spieler senden.
+   */
+  preloadImages(): string[] {
+    if (this.jeopardy) return this.jeopardy.preloadImages();
+    if (!this.round) return [];
+    const cat = this.round.cat;
+    return cat.fields.map((f) => imageUrl(cat, f.id)).filter((u): u is string => !!u);
+  }
+
   hostState(streamKey: string): HostState {
     let roundFields: HostField[] | null = null;
     if (this.round) {

@@ -4,13 +4,15 @@ import { createSession, joinAs } from './helpers';
 
 const BASE = `http://localhost:${process.env.E2E_PORT ?? 4310}`;
 
-function connect(auth: Record<string, unknown>): Promise<{ socket: Socket; error?: string; states: unknown[] }> {
+function connect(auth: Record<string, unknown>): Promise<{ socket: Socket; error?: string; states: unknown[]; preloads: unknown[] }> {
   return new Promise((resolve) => {
     const states: unknown[] = [];
+    const preloads: unknown[] = [];
     const socket = io(BASE, { auth, transports: ['websocket'], reconnection: false });
     socket.on('state', (s) => states.push(s));
-    socket.on('connect', () => resolve({ socket, states }));
-    socket.on('connect_error', (e) => resolve({ socket, error: e.message, states }));
+    socket.on('preload', (p) => preloads.push(p));
+    socket.on('connect', () => resolve({ socket, states, preloads }));
+    socket.on('connect_error', (e) => resolve({ socket, error: e.message, states, preloads }));
   });
 }
 
@@ -48,7 +50,7 @@ test('Öffentlicher Spielstand enthält keine Lösungen oder Geheimnisse', async
   const res = await request.post(`/api/sessions/${code}/join`, { data: { name: 'Eve' } });
   const { playerToken } = await res.json();
   await host.getByTestId('start-game').click();
-  const { socket, states } = await connect({ role: 'player', code, token: playerToken });
+  const { socket, states, preloads } = await connect({ role: 'player', code, token: playerToken });
   await expect.poll(() => states.length).toBeGreaterThan(0);
   const json = JSON.stringify(states.at(-1));
   expect(json).not.toContain('Luigi');
@@ -63,6 +65,8 @@ test('Öffentlicher Spielstand enthält keine Lösungen oder Geheimnisse', async
   await host.getByTestId('mark-wrong').click();
   await new Promise((r) => setTimeout(r, 500));
   expect(gotHostState).toBe(false);
+  // Vorlade-Bilder (= Lösungen) gehen nur an Host und Streamview
+  expect(preloads).toEqual([]);
   socket.disconnect();
 });
 

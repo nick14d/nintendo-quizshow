@@ -5,6 +5,7 @@ import { StageScaler, STAGE_H, STAGE_W } from '../components/StageScaler';
 import { CameraTile } from '../components/CameraTile';
 import { colorFor } from '../../shared/colors';
 import { BoardView, designVars } from './BoardView';
+import { SmoothImg } from '../components/SmoothImg';
 import { sfx, soundEnabled, soundVolume, useSoundEnabled, useSoundVolume } from '../lib/sound';
 
 const PAD = 24;
@@ -229,7 +230,7 @@ function QuestionCard({ q, j, state, width, height, clockOffset, silent }: { q: 
         )}
       </div>
       <div className={`jq-body ${hasVisual ? 'has-visual' : ''} ${q.revealed ? 'is-revealed' : ''}`}>
-        {q.image && <img className="jq-image" src={q.image.url} alt="" data-testid="jq-image" />}
+        {q.image && <SmoothImg className="jq-image" src={q.image.url} alt="" data-testid="jq-image" />}
         {q.video && <SyncedMedia kind="video" url={q.video.url} media={q.media} clockOffset={clockOffset} silent={silent} />}
         <p className="jq-text" style={{ fontSize: font }} data-testid="jq-text">{q.question}</p>
         {q.audio && (

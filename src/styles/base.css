@@ -105,3 +105,7 @@ kbd {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
 }
+
+/* Bilder erst zeigen, wenn sie komplett geladen sind (kein zeilenweiser Aufbau). */
+.smooth-img { opacity: 0; transition: opacity .16s ease-out; }
+.smooth-img.is-ready { opacity: 1; }

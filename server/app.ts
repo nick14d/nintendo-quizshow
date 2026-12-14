@@ -21,6 +21,8 @@ interface Session {
   bannedTokens: Set<string>;
   lastActivity: number;
   countdownTimer: NodeJS.Timeout | null;
+  /** Zuletzt an Host/Streamview gesendete Vorlade-Liste. */
+  preloadKey?: string;
 }
 
 interface SocketData {
@@ -82,6 +84,8 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
 
   const room = (code: string) => `s:${code}`;
   const hostRoom = (code: string) => `h:${code}`;
+  /** Host + Streamview: dürfen Lösungsbilder vorab bekommen. */
+  const trustedRoom = (code: string) => `t:${code}`;
 
   // ---------- Broadcasting ----------
 
@@ -90,6 +94,12 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
     const code = s.game.code;
     io.to(room(code)).emit('state', s.game.publicState());
     io.to(hostRoom(code)).emit('hostState', s.game.hostState(s.streamKey));
+    const preload = s.game.preloadImages();
+    const key = preload.join('|');
+    if (key !== s.preloadKey) {
+      s.preloadKey = key;
+      io.to(trustedRoom(code)).emit('preload', preload);
+    }
     scheduleCountdown(s);
   }
 
@@ -394,6 +404,10 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
     if (!s) return socket.disconnect(true);
     socket.join(room(d.code));
     if (d.role === 'host') socket.join(hostRoom(d.code));
+    if (d.role === 'host' || d.role === 'stream') {
+      socket.join(trustedRoom(d.code));
+      socket.emit('preload', s.game.preloadImages());
+    }
     socket.emit('hello', { role: d.role, peerId: d.peerId, playerId: d.playerId ?? null });
     refreshConnections(s);
     broadcast(s);
