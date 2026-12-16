@@ -89,7 +89,7 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
     <StageScaler contained={contained}>
       <div className={`stage-root jstage phase-${j.phase} ${use.targeting ? `is-targeting target-${use.targeting}` : ''}`} data-testid="jeopardy-stage" data-phase={j.phase} style={{ ...designVars(j.design), ['--t-bg' as string]: j.design.background } as CSSProperties}>
         <aside className="stage-sidebar" style={{ left: PAD, top: PAD, width: SIDEBAR_W, height: mainH }}>
-          <JSidebar state={state} j={j} hostStream={streams.get('host') ?? null} />
+          <JSidebar state={state} j={j} hostStream={streams.get('host') ?? null} chompHold={chomp.hold} />
         </aside>
 
         <main className="stage-main" ref={mainRef} style={{ left: PAD + SIDEBAR_W + GAP, top: PAD, width: mainW, height: mainH }}>
@@ -206,7 +206,7 @@ function useRankFit(key: string) {
   return { ref, fit };
 }
 
-function JSidebar({ state, j, hostStream }: { state: PublicState; j: JPublicState; hostStream: MediaStream | null }) {
+function JSidebar({ state, j, hostStream, chompHold }: { state: PublicState; j: JPublicState; hostStream: MediaStream | null; chompHold: boolean }) {
   const rows = rankRows(state, j);
   const { ref: rankRef, fit } = useRankFit(`${state.players.length}-${j.phase}-${state.hostHasCamera}`);
   const camW = fit >= 3 ? 190 : fit >= 2 ? 240 : CAM_MAX_W;
@@ -237,9 +237,11 @@ function JSidebar({ state, j, hostStream }: { state: PublicState; j: JPublicStat
               {j.double && <span className="round-badge double">Doppelte Punkte</span>}
             </div>
           )}
-          <span className="status-label">{j.phase === 'final' ? 'Endstand' : j.phase === 'question' && q ? `${q.categoryTitle} · ${q.value}` : 'Spielbrett'}</span>
+          <span className="status-label">{j.phase === 'final' ? 'Endstand' : j.phase === 'question' && q && !chompHold ? `${q.categoryTitle} · ${q.value}` : 'Spielbrett'}</span>
           <span className={`jstatus-text display ${answering ? 'is-answering' : j.buzzer === 'open' ? 'is-open' : ''}`} key={`${j.phase}-${j.answeringId}-${j.buzzer}`}>
-            {j.phase === 'final'
+            {chompHold
+              ? 'Der Kettenhund wählt!'
+              : j.phase === 'final'
               ? top.length === 1 ? `${top[0].name} gewinnt` : top.length > 1 ? 'Gleichstand' : 'Spiel beendet'
               : j.phase !== 'question'
                 ? turnName

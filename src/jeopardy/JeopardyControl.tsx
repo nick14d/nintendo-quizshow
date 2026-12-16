@@ -82,6 +82,8 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
   const step = stepMode === 'q' ? qValue : stepMode === 'half' ? Math.max(1, Math.round(qValue / 2)) : stepMode;
   /** Punkte, um die es bei der aktuellen Antwort geht (beim Klauen die Hälfte). */
   const pts = q ? (j.steal ? j.stealValue ?? q.value : q.value) : 0;
+  /** Abzug bei Falsch: immer die Hälfte des Feldwerts (beim Klauen ebenso). */
+  const wrongPts = q ? (j.steal ? j.stealValue ?? Math.round(q.value / 2) : Math.round(q.value / 2)) : 0;
 
   return (
     <div className="host-body jcontrol" data-testid="jeopardy-control">
@@ -265,7 +267,7 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
                   </span>
                   <div className="jc-judge">
                     <button className="btn btn-success btn-lg" onClick={() => fire({ type: 'jJudge', correct: true })} data-testid="jc-correct">Richtig +{pts} <kbd>R</kbd></button>
-                    <button className="btn btn-primary btn-lg" onClick={() => fire({ type: 'jJudge', correct: false })} data-testid="jc-wrong">Falsch −{pts} <kbd>F</kbd></button>
+                    <button className="btn btn-primary btn-lg" onClick={() => fire({ type: 'jJudge', correct: false })} data-testid="jc-wrong">Falsch −{wrongPts} <kbd>F</kbd></button>
                     <button className="btn btn-ghost btn-sm" onClick={() => fire({ type: 'jGrant', playerId: null })}>Antwortrecht entziehen</button>
                   </div>
                 </>

@@ -105,7 +105,7 @@ describe('Jeopardy-Engine', () => {
     expect(j.buzz('p2').ok).toBe(false); // niemand kann dazwischenbuzzern
     j.judge(false);
     st = j.publicState();
-    expect(st.scores.p1).toBe(-100);
+    expect(st.scores.p1).toBe(-50);
     expect(st.steal).toBe(true);
     expect(st.stealValue).toBe(50);
     expect(st.buzzer).toBe('open'); // geht von selbst auf
@@ -191,7 +191,7 @@ describe('Jeopardy-Engine', () => {
     j.setBuzzer(true);
     j.buzz('p3');
     j.judge(false);
-    expect(j.publicState().scores.p3).toBe(-300);
+    expect(j.publicState().scores.p3).toBe(-150);
     j.setBuzzer(true);
     expect(j.buzz('p3').ok).toBe(false);
     expect(j.grant('p1')).toBeNull();
@@ -208,7 +208,7 @@ describe('Jeopardy-Engine', () => {
     j.setBuzzer(true);
     j.buzz('p1');
     j.judge(false);
-    expect(j.publicState().scores.p1).toBe(-100);
+    expect(j.publicState().scores.p1).toBe(-50);
     j.undo();
     const st = j.publicState();
     expect(st.scores.p1 ?? 0).toBe(0);
@@ -466,11 +466,11 @@ describe('Jeopardy-Items einsetzen', () => {
     expect(score(j, 'p1')).toBe(200);
   });
 
-  it('Blitz: alle anderen gelähmt, keine Items, kein Ziel, nächster Fehler doppelt', () => {
+  it('Blitz: trifft jeden, keine Items, kein Ziel, nächster Fehler doppelt', () => {
     const j = game();
     give(j, 'p1', 'lightning');
     expect(j.useItem('p1')).toBeNull();
-    expect(j.publicState().paralyzed.sort()).toEqual(['p2', 'p3', 'p4']);
+    expect(j.publicState().paralyzed.sort()).toEqual(['p1', 'p2', 'p3', 'p4']);
     give(j, 'p2', 'luma');
     expect(j.useItem('p2')).toMatch(/Blitz/);
     give(j, 'p1', 'bowser');
@@ -478,8 +478,34 @@ describe('Jeopardy-Items einsetzen', () => {
     j.setTurn('p2');
     j.open(0, 0);
     j.judge(false);
-    expect(score(j, 'p2')).toBe(-200);
+    expect(score(j, 'p2')).toBe(-100); // 100er: Hälfte 50, doppelt 100
     expect(j.publicState().paralyzed).not.toContain('p2');
+    // Klauen: auch doppelt, aber gelähmt bleibt man bis zur eigenen Frage
+    expect(j.buzz('p3').ok).toBe(true);
+    j.judge(false);
+    expect(score(j, 'p3')).toBe(-100); // Klauen: 50, doppelt 100
+    expect(j.publicState().paralyzed).toContain('p3');
+  });
+
+  it('Boo-Hoo: nicht auf Tintenmine; Kirsche bleibt beim Abgebenden', () => {
+    const j = game();
+    give(j, 'p2', 'ink');
+    j.useItem('p2', { ci: 0, ri: 0 });
+    j.open(0, 0);
+    give(j, 'p1', 'boo');
+    expect(j.useItem('p1', 'p3')).toMatch(/Tintenmine/);
+    j.skip();
+    j.setTurn('p1');
+    give(j, 'p1', 'cherry');
+    j.useItem('p1');
+    j.open(0, 1);
+    give(j, 'p1', 'boo');
+    expect(j.useItem('p1', 'p3')).toBeNull();
+    expect(j.publicState().question!.mods.cherry).toBe(false);
+    expect(j.buzz('p1').ok).toBe(false);
+    j.judge(true);
+    expect(score(j, 'p3')).toBe(200);
+    expect(j.streamState().pending.p1).toEqual(['cherry']);
   });
 
   it('Boo-Hoo: Frage geht an jemand anderen, danach geht der Zug normal weiter', () => {

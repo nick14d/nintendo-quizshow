@@ -52,7 +52,7 @@ export const ITEM_DEFS: ItemDefFull[] = [
   {
     id: 'cherry',
     name: 'Doppelkirsche',
-    description: 'Deine nächste Frage bringt doppelte Punkte, wenn du richtig liegst. Falsch kostet ganz normal.',
+    description: 'Deine nächste Frage bringt doppelte Punkte, wenn du richtig liegst. Falsch kostet ganz normal die Hälfte.',
     usage: 'Nur wenn du am Zug bist und noch kein Feld gewählt hast.',
     image: '/items/cherry.webp',
     target: null,
@@ -79,7 +79,7 @@ export const ITEM_DEFS: ItemDefFull[] = [
   {
     id: 'lightning',
     name: 'Blitz',
-    description: 'Trifft alle anderen: Bei ihrer nächsten falschen Antwort gibt es doppelten Abzug. Wer getroffen ist, kann keine Items nutzen.',
+    description: 'Trifft jeden, auch dich: Falsche Antworten kosten doppelt, auch beim Klauen. Wer getroffen ist, kann keine Items nutzen und ist kein Ziel, bis er seine eigene Frage beantwortet hat.',
     usage: 'Jederzeit, außer wenn gerade eine Frage offen ist.',
     image: '/items/lightning.webp',
     target: null,
@@ -88,7 +88,7 @@ export const ITEM_DEFS: ItemDefFull[] = [
   {
     id: 'boo',
     name: 'Boo-Hoo',
-    description: 'Gib deine offene Frage an einen anderen Spieler weiter. Er bekommt die Punkte oder den Abzug.',
+    description: 'Gib deine offene Frage an einen anderen Spieler weiter. Er bekommt die Punkte oder den Abzug, du darfst nicht mitklauen. Geht nicht auf einer Tintenmine.',
     usage: 'Wenn deine Frage offen ist und bevor du antwortest. Wähle danach einen Spieler aus.',
     image: '/items/boo.webp',
     target: 'player',

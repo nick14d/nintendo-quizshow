@@ -61,6 +61,7 @@ gesperrt), `revealed`, `lastJudgement`, Verlauf, Undo-Stapel (Snapshots wie bei 
 
 - Reihum in Beitrittsreihenfolge: Wer am Zug ist, wählt ein Feld (der Host klickt es an) und antwortet sofort, ohne Buzzer.
 - Richtig: volle Punkte. Falsch: volle Punkte Abzug, danach ist der Buzzer automatisch für alle anderen frei.
+- Falsch bei der eigenen Frage kostet die Hälfte des Feldwerts (500er: −250).
 - Klauen: Wer jetzt zuerst buzzert, antwortet für die halben Punkte (gerundet). Falsch kostet ebenfalls die Hälfte, danach dürfen die Übrigen weiter buzzern.
 - Ist das Feld gespielt (richtig, aufgedeckt oder übersprungen), geht der Zug an die Person nach der, die gewählt hat. Eine zurückgelegte, noch unbewertete Frage behält den Zug.
 - Der Host kann den Zug von Hand setzen („Am Zug“ im Punkte-Panel) und das Antwortrecht weiterhin manuell vergeben.
@@ -70,3 +71,19 @@ gesperrt), `revealed`, `lastJudgement`, Verlauf, Undo-Stapel (Snapshots wie bei 
 - Das Spiel endet nie von selbst. Vom Brett aus (und auch noch nach dem Endstand) kann der Host im Pult unter „Nächstes Board“ ein beliebiges vollständiges Board wählen und weiterspielen.
 - Die Punkte bleiben stehen, das neue Brett beginnt frisch. Mit „Doppelte Punkte“ (Standard an) werden alle Punktwerte des neuen Boards verdoppelt, damit gelten auch Klauen und Abzug doppelt.
 - Die Streamview zeigt „Runde N“ und „Doppelte Punkte“. Der Wechsel lässt sich rückgängig machen. „Neues Spiel“ startet wieder mit dem ersten Board.
+
+## Items (seit 16.12.2026, Nicks Regeln)
+- Pro Spiel (Board + Doppelte-Punkte-Board) höchstens 5 der 10 Items, je Feld eins (Editor). Name, Beschreibung, Bild sind auf der Board-Seite änderbar, die Wirkung steht in `server/jeopardy.ts` (`useItem`, `judge`, `open`).
+- Richtig auf Item-Feld: Item in den Slot (nur die Person sieht welches, andere und Streamview "?"). Schon eins: Behalten/Tauschen, das andere fliegt ausgegraut ans Feld. Niemand richtig: Item fliegt raus. Jedes Item nur einmal.
+- Einsetzen: eigenen Slot anklicken. Ziel Spieler: alles außer Kameras dunkel, Kamera anklicken. Ziel Feld (Tintenmine): Feld anklicken.
+- Bowser: Ziel geheim; nächste vom Ziel gewählte Frage halbe Punkte (Gewinn und Abzug), schwarzer Bildschirm "Halbe Punkte".
+- 1-UP: eigene offene Frage, vor der Antwort; erster Fehler kostet nichts, Klauen erst nach dem zweiten.
+- Doppelkirsche / Superstern: am Zug vor Feldwahl, persönlich (bei Boo-Hoo bleiben sie beim Abgebenden). Kirsche: richtig doppelt, falsch normal. Stern: kein Abzug.
+- Kettenhund: Ziel geheim; beginnt dessen Zug, läuft er über 2 offene Felder zu einem zufälligen, beißt zu, Frage öffnet automatisch.
+- Auge der Wahrheit: am Zug; Host klickt das genannte Feld, nur die Person und die Streamview sehen die Frage (ohne Antwort). Genau ein Feld.
+- Blitz: trifft jeden (auch den Einsetzenden). Falsch kostet doppelt, auch beim Klauen. Getroffene können keine Items nutzen und sind kein Ziel. Gelöst erst, wenn die Person ihre eigene Frage beantwortet.
+- Boo-Hoo: eigene offene Frage an anderen Spieler; der bekommt Punkte/Abzug; Abgebender darf nicht klauen; Zug geht danach normal weiter. Nicht auf Tintenminen. Bowser-Halbierung bleibt an der Frage.
+- Luma: Host gibt Feldern einen Luma-Tipp (beide Boards). Nach Einsatz leuchten Luma-Felder und zeigen den Tipp an der Frage, für den Rest des Spiels.
+- Tintenmine: nur Leger und Streamview sehen sie; wer das Feld wählt, hat 15 s (großer Timer), dann "Zeit!", der Host bewertet.
+- Host-Timer: 5/10/15/20 s an jeder offenen Frage.
+- Abzug bei Falsch: immer die Hälfte des Feldwerts (auch beim Klauen, wo auch der Gewinn halb ist).

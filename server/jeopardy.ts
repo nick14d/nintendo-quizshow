@@ -49,8 +49,8 @@ interface Effects {
   paralyzed: string[];
 }
 
-/** Faktor für den Abzug bei falscher Antwort des Wählenden (1 = volle Punkte). */
-export const WRONG_FACTOR = 1;
+/** Faktor für den Abzug bei falscher Antwort des Wählenden (Nick: immer die Hälfte des Feldwerts). */
+export const WRONG_FACTOR = 0.5;
 /** Dauer der Kettenhund-Animation, bevor die Frage für alle erscheint (ms). */
 export const CHOMP_MS = 6200;
 
@@ -398,6 +398,7 @@ export class JeopardyGame {
     this.pushUndo();
     const base = this.valueNow(q.value);
     let gain = base;
+    // Klauen: Gewinn und Abzug je die Hälfte; eigene Frage: voller Gewinn, halber Abzug
     let loss = this.s.steal ? base : Math.round(base * WRONG_FACTOR);
     const notes: string[] = [];
     // Wirkungen auf die Frage gelten für den, der sie beantworten muss (nicht fürs Klauen)
@@ -425,9 +426,10 @@ export class JeopardyGame {
         return null;
       }
     }
+    // Blitz: doppelter Abzug (auch beim Klauen). Gelöst wird er erst bei der eigenen Frage.
     const para = this.s.fx.paralyzed.indexOf(pid);
     if (para >= 0) {
-      this.s.fx.paralyzed.splice(para, 1);
+      if (owner) this.s.fx.paralyzed.splice(para, 1);
       if (!correct) {
         loss *= 2;
         notes.push('Blitz: doppelter Abzug');
@@ -657,6 +659,7 @@ export class JeopardyGame {
         break;
       case 'boo':
         if (!myOpenQuestion || cur!.judged) return 'Boo-Hoo geht nur, wenn deine eigene Frage offen ist und bevor du antwortest.';
+        if (cur!.mods.mine) return 'Auf einer Tintenmine kannst du Boo-Hoo nicht einsetzen.';
         break;
       case 'cherry':
       case 'star':
@@ -699,7 +702,8 @@ export class JeopardyGame {
         this.s.lens = { playerId: pid, ci: null, ri: null };
         break;
       case 'lightning':
-        for (const p of this.players()) if (p.id !== pid && !fx.paralyzed.includes(p.id)) fx.paralyzed.push(p.id);
+        // Nick: Der Blitz trifft jeden, auch die Person, die ihn einsetzt
+        for (const p of this.players()) if (!fx.paralyzed.includes(p.id)) fx.paralyzed.push(p.id);
         break;
       case 'luma':
         this.s.luma = true;
@@ -710,7 +714,10 @@ export class JeopardyGame {
       case 'boo': {
         const c = cur!;
         c.mods.booFrom = pid;
-        // Persönliche Wirkungen bleiben bei der Person, die abgibt
+        // Persönliche Wirkungen (Kirsche, Stern) bleiben bei der Person, die abgibt: gelten für ihre nächste Frage
+        if (c.mods.cherry && !fx.cherry.includes(pid)) fx.cherry.push(pid);
+        if (c.mods.star && !fx.star.includes(pid)) fx.star.push(pid);
+        c.mods.cherry = false;
         c.mods.star = false;
         c.mods.oneUp = false;
         c.owner = targetId;

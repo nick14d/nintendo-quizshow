@@ -137,3 +137,104 @@ test('Items: zuordnen, bekommen, geheim halten, tauschen, rausfliegen', async ({
   await host.getByTestId('jc-close').click();
   await expect(stream.getByTestId('tile-item-1-0')).toHaveAttribute('data-item', 'oneup');
 });
+
+test('Items einsetzen: Bowser per Facecam, Host-Timer, Tintenmine per Feld', async ({ browser, request }) => {
+  test.setTimeout(180_000);
+  const body = {
+    title: 'Items Einsetzen',
+    categories: ['Mario', 'Zelda', 'Kirby'].map((t, ci) => ({
+      title: t,
+      questions: [100, 200].map((v, ri) => ({ value: v, question: `Frage ${t} ${v}`, answer: `ANTWORT-${ci}${ri}`, alt: [], item: ({ '0-0': 'bowser', '1-0': 'ink', '2-0': 'luma', '1-1': 'chomp' } as Record<string, string>)[`${ci}-${ri}`] ?? null, lumaTip: ci === 2 && ri === 1 ? 'Er ist rosa' : null })),
+    })),
+  };
+  expect((await request.post('/api/jeopardy/boards', { headers: { 'X-Admin-Key': KEY }, data: body })).status()).toBe(201);
+
+  const s = await createSession(browser, 'Naives');
+  const rosti = (await joinAs(browser, s.invite, 'Rosti')).page;
+  const nick = (await joinAs(browser, s.invite, 'Nick')).page;
+  const stream = await (await browser.newContext()).newPage();
+  await stream.goto(s.streamHref);
+  const host = s.host;
+  await host.getByTestId('jeopardy-launcher').click();
+  await host.getByTestId('jeopardy-key').fill(KEY);
+  await host.getByTestId('jeopardy-key-submit').click();
+  await host.getByTestId('jboard-Items Einsetzen').click();
+  for (const p of [rosti, nick]) await setReady(p);
+  await host.getByTestId('jeopardy-start').click();
+  await expect(host.getByTestId('jeopardy-control')).toBeVisible();
+  const slot = (p: Page, name: string) => p.getByTestId(`cam-${name}`).locator('.item-slot');
+
+  // Rosti holt sich Bowser
+  await host.getByTestId('jb-tile-0-0').click();
+  await host.getByTestId('jc-correct').click();
+  await expect(slot(rosti, 'Rosti')).toHaveAttribute('data-item', 'bowser');
+  await host.getByTestId('jc-close').click();
+  await expect(host.getByTestId('jturn-tag-Nick')).toBeVisible();
+  await rosti.waitForTimeout(4800);
+
+  // Rosti setzt Bowser auf Nick ein: Slot anklicken, Spieler wählen, Nicks Kamera anklicken
+  await slot(rosti, 'Rosti').click();
+  await expect(rosti.getByTestId('item-use-dialog')).toBeVisible();
+  await shot(rosti, 'item-einsetzen-fenster');
+  await rosti.getByTestId('item-use-go').click();
+  await expect(rosti.getByTestId('target-dim')).toBeVisible();
+  await expect(rosti.getByTestId('cam-Rosti')).toHaveClass(/not-pickable/);
+  await rosti.getByTestId('cam-Nick').hover();
+  await shot(rosti, 'spieler-auswaehlen');
+  await rosti.getByTestId('cam-Nick').click({ force: true }); // wackelt beim Drüberfahren, ist also nie "stabil"
+  await expect(rosti.getByTestId('target-dim')).toHaveCount(0);
+  await expect(stream.getByTestId('item-use')).toContainText('Rosti schickt Bowser los');
+  await shot(stream, 'item-eingesetzt-stream');
+  await expect(slot(stream, 'Rosti')).toHaveAttribute('data-mode', 'empty');
+  await expect(host.getByTestId('jpending-Nick-bowser')).toBeVisible();
+
+  // Nick wählt Zelda 100: Bowser-Animation, halbe Punkte; Host startet 5-s-Timer
+  await host.getByTestId('jb-tile-1-0').click();
+  await expect(stream.getByTestId('fx-bowser')).toBeVisible();
+  await stream.waitForTimeout(1600);
+  await shot(stream, 'bowser-halbe-punkte');
+  await expect(stream.getByTestId('fx-bowser')).toHaveCount(0, { timeout: 6000 });
+  await expect(stream.getByTestId('jq-mods')).toContainText('Halbe Punkte');
+  await host.getByTestId('jc-timer-5').click();
+  await expect(stream.getByTestId('jq-timer')).toBeVisible();
+  await shot(stream, 'frage-mit-timer');
+  await expect(stream.getByTestId('jq-timer')).toContainText('Zeit!', { timeout: 8000 });
+  await host.getByTestId('jc-correct').click();
+  await expect(host.getByTestId('jscore-Nick')).toContainText('50');
+  await host.getByTestId('jc-close').click();
+  await expect(slot(nick, 'Nick')).toHaveAttribute('data-item', 'ink');
+  await nick.waitForTimeout(4800);
+
+  // Nick legt eine Tintenmine auf Mario 200 (Rosti ist am Zug)
+  await slot(nick, 'Nick').click();
+  await nick.getByTestId('item-use-go').click();
+  await expect(nick.getByTestId('target-dim')).toBeVisible();
+  await shot(nick, 'feld-fuer-mine-waehlen');
+  await nick.getByTestId('jb-tile-0-1').click();
+  await expect(nick.getByTestId('tile-mine-0-1')).toBeVisible();
+  await expect(stream.getByTestId('tile-mine-0-1')).toBeVisible();
+  await expect(rosti.getByTestId('tile-mine-0-1')).toHaveCount(0);
+  await expect(host.getByTestId('jc-mines')).toContainText('Mario');
+  await host.getByTestId('jb-tile-0-1').click();
+  await expect(stream.getByTestId('jq-timer')).toBeVisible();
+  await expect(stream.getByTestId('jq-mods')).toContainText('Tintenmine');
+  await shot(stream, 'tintenmine-15-sekunden');
+  await host.getByTestId('jc-correct').click();
+  await host.getByTestId('jc-close').click();
+
+  // Nick holt sich den Kettenhund und hetzt ihn auf Rosti: der schnappt sich sofort ein Feld
+  await host.getByTestId('jb-tile-1-1').click();
+  await host.getByTestId('jc-correct').click();
+  await host.getByTestId('jc-close').click();
+  await expect(slot(nick, 'Nick')).toHaveAttribute('data-item', 'chomp');
+  await nick.waitForTimeout(4800);
+  await slot(nick, 'Nick').click();
+  await nick.getByTestId('item-use-go').click();
+  await nick.getByTestId('cam-Rosti').click({ force: true });
+  await expect(stream.getByTestId('fx-chomp')).toBeVisible();
+  await expect(stream.getByTestId('jeopardy-question')).toHaveCount(0);
+  await stream.waitForTimeout(1500);
+  await shot(stream, 'kettenhund-laeuft');
+  await expect(stream.getByTestId('jeopardy-question')).toBeVisible({ timeout: 9000 });
+  await expect(host.getByTestId('jc-answering')).toContainText('Rosti');
+});
