@@ -560,3 +560,5 @@
 .jc-timer { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
 .stage-root.target-field .jtarget-hint { top: auto; bottom: 150px; }
 .stage-root.target-field .jtarget-error { top: auto; bottom: 90px; }
+/* Gespieltes Feld, auf dem ein Item lag: ausgegraute Itembox (unter einem rausgeflogenen Item) */
+.jb-tile .tile-itembox { position: absolute; right: 6px; height: auto; filter: grayscale(1) brightness(.7); opacity: .7; pointer-events: none; }

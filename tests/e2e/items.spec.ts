@@ -137,6 +137,10 @@ test('Items: zuordnen, bekommen, geheim halten, tauschen, rausfliegen', async ({
   await host.getByTestId('jc-reveal').click();
   await host.getByTestId('jc-close').click();
   await expect(stream.getByTestId('tile-item-1-0')).toHaveAttribute('data-item', 'oneup');
+  // Ausgegraute Itembox an allen gespielten Feldern, auf denen ein Item lag (auch beim gewonnenen 0-0)
+  for (const t of ['0-0', '0-1', '1-0']) await expect(stream.getByTestId(`tile-itembox-${t}`)).toBeVisible();
+  await expect(stream.getByTestId('tile-itembox-1-1')).toHaveCount(0);
+  await shot(stream, 'felder-mit-itembox-grau');
 });
 
 test('Items einsetzen: Bowser per Facecam, Host-Timer, Tintenmine per Feld', async ({ browser, request }) => {

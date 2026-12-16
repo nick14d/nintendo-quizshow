@@ -925,7 +925,7 @@ export class JeopardyGame {
         title: c.title,
         color: c.color,
         image: mediaRef(c.image)?.url ?? null,
-        tiles: c.questions.map((qq, ri) => ({ value: qq.value, played: !!this.s.played[ci][ri], wonBy: this.s.played[ci][ri]?.wonBy ?? null, dropped: this.s.dropped[ci][ri], luma: this.s.luma && !!qq.lumaTip })),
+        tiles: c.questions.map((qq, ri) => ({ value: qq.value, played: !!this.s.played[ci][ri], wonBy: this.s.played[ci][ri]?.wonBy ?? null, dropped: this.s.dropped[ci][ri], hadItem: !!this.s.played[ci][ri] && !!qq.item, luma: this.s.luma && !!qq.lumaTip })),
       })),
       rows: Math.max(0, ...this.board.categories.map((c) => c.questions.length)),
       playedCount,
