@@ -110,17 +110,18 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
               tileExtra={(ci, ri) => {
                 const t = j.categories[ci]?.tiles[ri];
                 const d = t?.dropped;
-                const slotPx = Math.max(34, Math.min(58, Math.round(mainH / Math.max(1, j.rows) / 3.2)));
+                // Icons passen sich der Feldhöhe an (bei 5×5 kleiner), zwei übereinander müssen ins Feld passen
+                const slotPx = Math.max(24, Math.min(50, Math.round(mainH / Math.max(1, j.rows) / 4)));
                 const mined = mines.some((m) => m.ci === ci && m.ri === ri);
                 return (
                   <>
                     {d && <ItemSlot className="tile-item" mode="item" item={itemById(d)} size={slotPx} greyed testId={`tile-item-${ci}-${ri}`} />}
                     {t?.hadItem && (
-                      <img className="tile-itembox" src={ITEMBOX_IMG} alt="Hier lag ein Item" style={{ width: slotPx, top: d ? 12 + slotPx : 6 }} draggable={false} data-testid={`tile-itembox-${ci}-${ri}`} />
+                      <img className="tile-itembox" src={ITEMBOX_IMG} alt="Hier lag ein Item" style={{ width: slotPx, top: d ? 10 + slotPx : 6 }} draggable={false} data-testid={`tile-itembox-${ci}-${ri}`} />
                     )}
                     {t?.luma && !t.played && (
                       <span className="tile-luma" data-testid={`tile-luma-${ci}-${ri}`}>
-                        <img src="/items/luma.webp" alt="Luma" />
+                        <img src="/items/luma.webp" alt="Luma" style={{ width: slotPx }} />
                       </span>
                     )}
                     {mined && !t?.played && (
@@ -129,7 +130,7 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
                         <svg className="tile-mine-ring" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
                           <rect x="1.2" y="1.6" width="97.6" height="96.8" rx="2.5" ry="4" pathLength={100} vectorEffect="non-scaling-stroke" />
                         </svg>
-                        <img className="tile-mine" src="/items/ink.webp" alt="Tintenmine" data-testid={`tile-mine-${ci}-${ri}`} />
+                        <img className="tile-mine" src="/items/ink.webp" alt="Tintenmine" style={{ width: slotPx }} data-testid={`tile-mine-${ci}-${ri}`} />
                       </>
                     )}
                   </>
