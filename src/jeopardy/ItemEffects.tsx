@@ -269,3 +269,47 @@ export function ModBadges({ q, state }: { q: JPublicQuestion; state: PublicState
     </div>
   );
 }
+
+/** Nach dem Kettenhund: kurz einblenden, welches Feld er ausgesucht hat und wer antworten muss. */
+const CALLOUT_MS = 4200;
+export function ChompCallout({ run, clockOffset, category, value, who }: { run: JChompRun; clockOffset: number; category: string; value: number; who: string }) {
+  const start = run.at + CHOMP_MS;
+  const [show, setShow] = useState(() => {
+    const now = Date.now() + clockOffset;
+    return now < start + CALLOUT_MS;
+  });
+  const [, force] = useState(0);
+  useEffect(() => {
+    const now = Date.now() + clockOffset;
+    const t1 = setTimeout(() => force((x) => x + 1), Math.max(0, start - now));
+    const t2 = setTimeout(() => setShow(false), Math.max(0, start + CALLOUT_MS - now));
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  if (!show || Date.now() + clockOffset < start) return null;
+  return (
+    <div className="fx-chomp-callout" data-testid="chomp-callout">
+      <img src="/items/chomp.webp" alt="" />
+      <div>
+        <span className="fx-chomp-callout-top">Der Kettenhund hat {category} {value} ausgesucht!</span>
+        <span className="fx-chomp-callout-main display">{who} muss antworten</span>
+      </div>
+    </div>
+  );
+}
+
+/** Für alle anderen: lila Schimmer, solange jemand durchs Auge der Wahrheit schaut (ohne zu verraten, welche Frage). */
+export function LensVeil({ who }: { who: string }) {
+  return (
+    <div className="fx-lens fx-lens-veil" data-testid="lens-veil">
+      <div className="fx-lens-card is-veil">
+        <img src="/items/lens.webp" alt="" className="fx-lens-img" />
+        <span className="fx-lens-cat display">{who} schaut durchs Auge der Wahrheit</span>
+        <span className="fx-lens-label">Welche Frage, sehen nur {who} und die Zuschauer.</span>
+      </div>
+    </div>
+  );
+}

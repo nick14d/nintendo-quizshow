@@ -252,5 +252,7 @@ test('Items einsetzen: Bowser per Facecam, Host-Timer, Tintenmine per Feld', asy
   await stream.waitForTimeout(1500);
   await shot(stream, 'kettenhund-laeuft');
   await expect(stream.getByTestId('jeopardy-question')).toBeVisible({ timeout: 9000 });
+  await expect(stream.getByTestId('chomp-callout')).toContainText('Rosti muss antworten');
+  await shot(stream, 'kettenhund-hinweis');
   await expect(host.getByTestId('jc-answering')).toContainText('Rosti');
 });

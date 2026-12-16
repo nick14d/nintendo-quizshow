@@ -982,6 +982,7 @@ export class JeopardyGame {
       paralyzed: this.s.fx.paralyzed.filter((id) => this.players().some((p) => p.id === id)),
       luma: this.s.luma,
       lensBy: this.s.lens?.playerId ?? null,
+      lensShown: !!this.s.lens && this.s.lens.ci !== null,
       chompRun: this.s.chompRun,
     };
   }
