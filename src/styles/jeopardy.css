@@ -399,11 +399,12 @@
 
 /* ---------- Items ---------- */
 .item-slot { position: relative; border-radius: 50%; flex: none;
-  background: radial-gradient(circle at 50% 50%, #5b6069 0 62%, #2d3138 63% 100%);
-  box-shadow: 0 0 0 2px rgba(0,0,0,.55), inset 0 2px 0 rgba(255,255,255,.18), 0 4px 10px rgba(0,0,0,.35); box-sizing: border-box; }
+  /* halbtransparent (Nick): Kamerabild scheint durch, das Item selbst bleibt voll sichtbar */
+  background: radial-gradient(circle at 50% 50%, rgba(91,96,105,.42) 0 62%, rgba(45,49,56,.6) 63% 100%);
+  box-shadow: 0 0 0 2px rgba(0,0,0,.35), inset 0 2px 0 rgba(255,255,255,.14), 0 4px 10px rgba(0,0,0,.2); box-sizing: border-box; }
 .item-slot-inner { width: 100%; height: 100%; border-radius: 50%; display: grid; place-items: center; overflow: hidden;
-  background: radial-gradient(circle at 50% 38%, rgba(255,255,255,.28), rgba(255,255,255,.06) 60%, rgba(0,0,0,.18));
-  box-shadow: inset 0 0 0 2px rgba(0,0,0,.35); }
+  background: radial-gradient(circle at 50% 38%, rgba(255,255,255,.18), rgba(255,255,255,.04) 60%, rgba(0,0,0,.1));
+  box-shadow: inset 0 0 0 2px rgba(0,0,0,.22); }
 .item-slot.is-item .item-slot-inner, .item-slot.is-hidden .item-slot-inner { animation: item-pop .5s var(--ease); }
 .item-slot-q { color: #d9dde3; line-height: 1; text-shadow: 0 2px 0 rgba(0,0,0,.4); }
 .item-slot.is-greyed { filter: grayscale(1) brightness(.75); opacity: .85; }
