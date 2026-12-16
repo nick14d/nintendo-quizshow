@@ -51,7 +51,7 @@ describe('Spielerfarben', () => {
   it('sperrt Farbwechsel während einer Runde', () => {
     const { g, ids } = setup(2);
     expect(g.startGame()).toBeNull();
-    expect(g.setColor(ids[0], 5)).toMatch(/vor oder zwischen/);
+    expect(g.setColor(ids[0], 5)).toMatch(/nur in der Lobby/);
   });
 });
 

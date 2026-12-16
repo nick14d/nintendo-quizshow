@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Heart } from './Heart';
 import { Video } from './Video';
 
@@ -36,6 +36,11 @@ interface Props {
   badge?: string;
   /** Akzent des Schilds. */
   badgeTone?: 'muted' | 'gold';
+  /** Inhalt oben rechts im Kamerabild (z. B. Itemslot bei Jeopardy). */
+  corner?: ReactNode;
+  /** Zusätzliche CSS-Klassen (z. B. Blitz, Auswahlmodus). */
+  extraClass?: string;
+  onClick?: () => void;
 }
 
 function initials(name: string) {
@@ -69,11 +74,11 @@ export function CameraTile(p: Props) {
   const delta = useHeartDelta(hearts);
   const total = Math.max(p.maxHearts ?? 0, hearts);
   const heartSize = p.big ? Math.round(Math.min(56, p.width / 14)) : Math.max(20, Math.min(34, Math.round(p.width / 8.5)));
-  const cls = ['cam-tile', p.big && 'is-big', p.spotlit && 'is-spotlit', p.active && 'is-active', p.eliminated && 'is-eliminated', p.connected === false && 'is-offline', p.isHost && 'is-host']
+  const cls = ['cam-tile', p.big && 'is-big', p.spotlit && 'is-spotlit', p.active && 'is-active', p.eliminated && 'is-eliminated', p.connected === false && 'is-offline', p.isHost && 'is-host', p.extraClass]
     .filter(Boolean)
     .join(' ');
   return (
-    <div className={cls} style={{ width: p.width, ['--pc' as string]: p.color ?? '#34507f', ['--pc-ink' as string]: p.ink ?? '#fff' }} data-testid={p.testId ?? (p.isHost ? 'cam-host' : `cam-${p.name}`)}>
+    <div className={cls} onClick={p.onClick} style={{ width: p.width, ['--pc' as string]: p.color ?? '#34507f', ['--pc-ink' as string]: p.ink ?? '#fff' }} data-testid={p.testId ?? (p.isHost ? 'cam-host' : `cam-${p.name}`)}>
       <div className="cam-frame" style={{ height: videoH }}>
         {p.showVideo && p.stream ? (
           <Video stream={p.stream} mirrored={p.mirrored} />
@@ -108,6 +113,7 @@ export function CameraTile(p: Props) {
             ))}
           </div>
         )}
+        {p.corner && <div className="cam-corner">{p.corner}</div>}
         {p.eliminated && <div className="eliminated-label display">Ausgeschieden</div>}
         {p.connected === false && <div className="offline-label">Verbindung getrennt</div>}
       </div>

@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page, type APIRequestContext } from '@playwright/test';
 import { io, type Socket } from 'socket.io-client';
 import path from 'node:path';
-import { createSession, joinAs } from './helpers';
+import { createSession, joinAs, openMenu, setReady } from './helpers';
 
 /**
  * Jeopardy end-to-end: Host + 4 Testspieler + Streamview, jeweils eigene Browser-Sessions.
@@ -71,6 +71,13 @@ async function setupGame(browser: Browser, request: APIRequestContext, title: st
   await stream.getByTestId('stage').waitFor();
   await openJeopardy(s.host);
   await s.host.getByTestId(`jboard-${title}`).click();
+  // Erst wenn alle bereit sind, lässt sich Jeopardy starten. Die Lobby ist schon die Jeopardy-Lobby.
+  await expect(s.host.getByTestId('jeopardy-not-ready')).toContainText('Testspieler 1');
+  await expect(s.host.getByTestId('jeopardy-start')).toBeDisabled();
+  await expect(stream.getByTestId('lobby-jeopardy')).toBeVisible();
+  await expect(stream.getByTestId('lobby-band-jeopardy')).toContainText('Jeopardy');
+  for (const p of players) await setReady(p);
+  await expect(s.host.getByTestId('jeopardy-not-ready')).toHaveCount(0);
   await s.host.getByTestId('jeopardy-start').click();
   await expect(s.host.getByTestId('jeopardy-control')).toBeVisible();
   for (const p of [...players, stream]) await expect(p.getByTestId('jeopardy-stage')).toBeVisible();
@@ -224,6 +231,12 @@ test('Spielablauf mit Host, 4 Testspielern und Streamview', async ({ browser, re
   const { host, players, stream } = await setupGame(browser, request, 'E2E Ablauf', { withImage: true });
   const [p1, p2, p3, p4] = players;
   const all = [...players, stream];
+  // Farbe nur in der Lobby: im laufenden Spiel gibt es keine Farbauswahl und keinen Bereit-Knopf
+  await openMenu(p1);
+  await expect(p1.getByTestId('self-bar')).toBeVisible();
+  await expect(p1.getByTestId('color-pick')).toHaveCount(0);
+  await expect(p1.getByTestId('ready-toggle')).toHaveCount(0);
+  await p1.getByTestId('menu-toggle').click();
   await shot(stream, '03-spielbrett-stream');
   await shot(host, '07-host-brett');
 
@@ -249,9 +262,9 @@ test('Spielablauf mit Host, 4 Testspielern und Streamview', async ({ browser, re
   await expect(host.getByTestId('jc-correct')).toContainText('+100');
   await shot(host, '07-host-frage');
 
-  // Falsch → −100, der Buzzer ist sofort für die anderen frei, es geht um die halben Punkte
+  // Falsch → −50 (halber Feldwert), der Buzzer ist sofort für die anderen frei, es geht um die halben Punkte
   await host.getByTestId('jc-wrong').click();
-  for (const p of all) await expect(score(p, 'Testspieler 1')).toHaveText('−100');
+  for (const p of all) await expect(score(p, 'Testspieler 1')).toHaveText('−50');
   await expect(stream.getByTestId('wrong-flash')).toBeAttached();
   await expect(p1.getByTestId('buzzer')).toHaveAttribute('data-tone', 'out');
   for (const p of [p2, p3, p4]) await expect(p.getByTestId('buzzer')).toBeEnabled();
@@ -294,7 +307,7 @@ test('Spielablauf mit Host, 4 Testspielern und Streamview', async ({ browser, re
   await expect(host.getByTestId('jc-turnline')).toContainText('Testspieler 3 ist am Zug');
   await host.getByTestId('jb-tile-2-0').click();
   await host.getByTestId('jc-wrong').click();
-  for (const p of all) await expect(score(p, 'Testspieler 3')).toHaveText('−100');
+  for (const p of all) await expect(score(p, 'Testspieler 3')).toHaveText('−50');
   await p4.getByTestId('buzzer').click();
   await expect(host.getByTestId('jc-answering')).toContainText('Testspieler 4');
   await host.getByTestId('jc-wrong').click();
@@ -307,14 +320,14 @@ test('Spielablauf mit Host, 4 Testspielern und Streamview', async ({ browser, re
   await host.getByTestId('jgrant-Testspieler 1').click();
   await expect(p1.getByTestId('buzzer')).toHaveAttribute('data-tone', 'mine');
   await host.getByTestId('jc-correct').click();
-  for (const p of all) await expect(score(p, 'Testspieler 1')).toHaveText('−50');
+  for (const p of all) await expect(score(p, 'Testspieler 1')).toHaveText('0');
   await host.getByTestId('jc-close').click();
 
   // Frage ohne richtige Antwort: aufdecken
   await expect(host.getByTestId('jc-turnline')).toContainText('Testspieler 4 ist am Zug');
   await host.getByTestId('jb-tile-1-1').click();
   await host.getByTestId('jc-wrong').click();
-  for (const p of all) await expect(score(p, 'Testspieler 4')).toHaveText('−250');
+  for (const p of all) await expect(score(p, 'Testspieler 4')).toHaveText('−150');
   await host.getByTestId('jc-reveal').click();
   for (const p of all) await expect(p.getByTestId('jq-answer')).toContainText('GEHEIM-11');
   await shot(stream, '06-antwort-aufgedeckt');
@@ -364,7 +377,7 @@ test('Gleichzeitige und mehrfache Buzzer, Verbindungsabbruch, Rückgängig, Ende
   // Testspieler 1 wählt und liegt falsch → drei Teilnehmer buzzern im selben Moment zum Klauen, einer mehrfach
   await host.getByTestId('jb-tile-0-0').click();
   await host.getByTestId('jc-wrong').click();
-  await expect(score(stream, 'Testspieler 1')).toHaveText('−100');
+  await expect(score(stream, 'Testspieler 1')).toHaveText('−50');
   await Promise.all(stealers.map((p) => expect(p.getByTestId('buzzer')).toBeEnabled()));
   await expect(p1.getByTestId('buzzer')).toBeDisabled();
   // force: alle Klicks gehen ab, auch wenn ein Button schon gesperrt ist (wie ein echter Klick im selben Moment)
@@ -392,7 +405,7 @@ test('Gleichzeitige und mehrfache Buzzer, Verbindungsabbruch, Rückgängig, Ende
 
   // Punkte von Hand korrigieren
   await host.getByTestId('jplus-Testspieler 1').click();
-  await expect(score(stream, 'Testspieler 1')).toHaveText('0');
+  await expect(score(stream, 'Testspieler 1')).toHaveText('50');
   await host.getByTestId('jscore-Testspieler 4').click();
   await host.getByTestId('jscore-Testspieler 4-input').fill('450');
   await host.getByTestId('jscore-Testspieler 4-input').press('Enter');
@@ -514,6 +527,13 @@ test('Rechte: Teilnehmer kommen nicht an Editor, Boards oder Lösungen; Streamvi
   const complete = await seedBoard(request, 'E2E Rechte');
   const r2 = await emitAck<{ ok: boolean; error?: string }>(socket, 'host:cmd', { type: 'jStart', boardId: complete.id, adminKey: 'geraten' });
   expect(r2).toEqual({ ok: false, error: 'Falscher Admin-Schlüssel.' });
+  // Nicht bereit: auch ein manipulierter Befehl startet nicht (der Teilnehmer ist wieder verbunden)
+  await player.goto(`/play/${code}`);
+  await player.getByTestId('stage').waitFor();
+  const r2b = await emitAck<{ ok: boolean; error?: string }>(socket, 'host:cmd', { type: 'jStart', boardId: complete.id, adminKey: KEY });
+  expect(r2b.ok).toBe(false);
+  expect(r2b.error).toMatch(/Noch nicht alle bereit: Neugierig/);
+  await setReady(player);
   const r3 = await emitAck<{ ok: boolean }>(socket, 'host:cmd', { type: 'jStart', boardId: complete.id, adminKey: KEY });
   expect(r3.ok).toBe(true);
   await expect(host.getByTestId('jeopardy-control')).toBeVisible();

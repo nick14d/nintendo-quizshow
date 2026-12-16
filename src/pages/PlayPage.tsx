@@ -3,6 +3,7 @@ import { Navigate, useParams } from 'react-router-dom';
 import { Stage } from '../components/Stage';
 import { JeopardyStage } from '../jeopardy/JeopardyStage';
 import { Buzzer } from '../jeopardy/Buzzer';
+import { ItemMenuList, ItemPrivatePanels } from '../jeopardy/ItemPanels';
 import { useGameConnection } from '../lib/connection';
 import { describeCameraError, pendingCamera, useMediaMesh } from '../lib/media';
 import { storage } from '../lib/storage';
@@ -49,21 +50,29 @@ export function PlayPage() {
     <>
       {conn.state.mode === 'jeopardy' && conn.state.jeopardy ? (
         <>
-          <JeopardyStage state={conn.state} clockOffset={conn.clockOffset} streams={media.streams} selfId={conn.playerId} localStream={media.localStream} />
+          <JeopardyStage state={conn.state} clockOffset={conn.clockOffset} streams={media.streams} selfId={conn.playerId} localStream={media.localStream} jPrivate={conn.jPrivate}
+            onUseItem={(target) =>
+              new Promise((res) => {
+                if (!conn.socket) return res('Keine Verbindung.');
+                conn.socket.timeout(5000).emit('jeopardy:use', target ?? null, (err: unknown, r?: { ok: boolean; error?: string }) => res(err ? 'Keine Antwort vom Server.' : r?.ok ? null : r?.error ?? 'Fehler.'));
+              })
+            }
+          />
           <Buzzer socket={conn.socket} j={conn.state.jeopardy} selfId={conn.playerId} />
+          <ItemPrivatePanels j={conn.state.jeopardy} priv={conn.jPrivate} socket={conn.socket} />
         </>
       ) : (
         <Stage state={conn.state} clockOffset={conn.clockOffset} streams={media.streams} selfId={conn.playerId} localStream={media.localStream} />
       )}
       <ConnectionBanner status={conn.status} />
-      <DropMenu badge={conn.state.phase === 'lobby' && me && !me.ready ? <span className="self-menu-dot" title="Noch nicht bereit" /> : null}>
+      <DropMenu badge={conn.state.phase === 'lobby' && !conn.state.jeopardy && me && !me.ready ? <span className="self-menu-dot" title="Noch nicht bereit" /> : null}>
         <span className="self-name">{me?.name}</span>
         {media.localStream ? (
           <button className="btn btn-sm" onClick={media.stopCamera}>Kamera aus</button>
         ) : (
           <button className="btn btn-sm btn-success" onClick={() => void media.startCamera()} data-testid="camera-on">Kamera an</button>
         )}
-        {conn.state.phase === 'lobby' && me && (
+        {conn.state.phase === 'lobby' && !conn.state.jeopardy && me && (
           <button
             className={`btn btn-sm ${me.ready ? 'btn-success' : 'btn-primary'}`}
             onClick={() => conn.socket?.emit('player:ready', !me.ready)}
@@ -80,7 +89,7 @@ export function PlayPage() {
         <button className="btn btn-sm btn-ghost" onClick={() => setDiagOpen((v) => !v)} data-testid="diag-open">Verbindungstest</button>
         <SoundControls />
         <FullscreenButton />
-        {me && conn.state.phase !== 'round' && (
+        {me && conn.state.phase === 'lobby' && !conn.state.jeopardy && (
           <div className="color-pick" role="radiogroup" aria-label="Deine Farbe" data-testid="color-pick">
             <span className="small muted">Deine Farbe</span>
             <div className="color-rows">
@@ -109,6 +118,7 @@ export function PlayPage() {
             </div>
           </div>
         )}
+        {conn.state.jeopardy && <ItemMenuList items={conn.state.jeopardy.items} />}
         <Radio />
         {media.cameraError && <span className="error-text small">{describeCameraError(media.cameraError)}</span>}
       </DropMenu>

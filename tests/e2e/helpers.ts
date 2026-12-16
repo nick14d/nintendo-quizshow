@@ -34,3 +34,11 @@ export async function openMenu(page: Page) {
   const t = page.getByTestId('menu-toggle');
   if ((await t.getAttribute('aria-expanded')) !== 'true') await t.click();
 }
+
+/** Teilnehmer meldet sich im V-Menü bereit und schließt das Menü wieder. */
+export async function setReady(page: Page) {
+  await openMenu(page);
+  await page.getByTestId('ready-toggle').click();
+  await page.getByTestId('ready-toggle').filter({ hasText: 'Bereit ✓' }).waitFor();
+  await page.getByTestId('menu-toggle').click();
+}

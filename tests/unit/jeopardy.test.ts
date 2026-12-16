@@ -105,7 +105,7 @@ describe('Jeopardy-Engine', () => {
     expect(j.buzz('p2').ok).toBe(false); // niemand kann dazwischenbuzzern
     j.judge(false);
     st = j.publicState();
-    expect(st.scores.p1).toBe(-100);
+    expect(st.scores.p1).toBe(-50);
     expect(st.steal).toBe(true);
     expect(st.stealValue).toBe(50);
     expect(st.buzzer).toBe('open'); // geht von selbst auf
@@ -191,7 +191,7 @@ describe('Jeopardy-Engine', () => {
     j.setBuzzer(true);
     j.buzz('p3');
     j.judge(false);
-    expect(j.publicState().scores.p3).toBe(-300);
+    expect(j.publicState().scores.p3).toBe(-150);
     j.setBuzzer(true);
     expect(j.buzz('p3').ok).toBe(false);
     expect(j.grant('p1')).toBeNull();
@@ -208,7 +208,7 @@ describe('Jeopardy-Engine', () => {
     j.setBuzzer(true);
     j.buzz('p1');
     j.judge(false);
-    expect(j.publicState().scores.p1).toBe(-100);
+    expect(j.publicState().scores.p1).toBe(-50);
     j.undo();
     const st = j.publicState();
     expect(st.scores.p1 ?? 0).toBe(0);
@@ -334,5 +334,257 @@ describe('Board-Speicher', () => {
     await expect(boards.uploadMedia(Buffer.from('<html><script>alert(1)</script></html>'))).rejects.toThrow(/Dateiformat/);
     await expect(boards.save(board(9, 1))).rejects.toThrow(/Höchstens 8 Kategorien/);
     expect(sniffMedia(Buffer.from('ID3\u0003\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000'))).toBe('mp3');
+  });
+});
+
+describe('Jeopardy-Items', () => {
+  function itemBoard(): JBoard {
+    const b = board();
+    b.categories[0].questions[0].item = 'bowser';
+    b.categories[0].questions[1].item = 'oneup';
+    b.categories[1].questions[0].item = 'cherry';
+    return b;
+  }
+
+  it('Richtig auf Item-Feld: Item geht in den Slot, nur die Person sieht welches', () => {
+    const j = new JeopardyGame(itemBoard(), () => players);
+    expect(j.publicState().items.map((i) => i.id)).toEqual(['bowser', 'oneup', 'cherry']);
+    j.open(0, 0);
+    expect(j.publicState().question!.hasItem).toBe(true);
+    // Die öffentliche Sicht verrät nicht, welches Item auf dem Feld liegt
+    expect(JSON.stringify(j.publicState().question)).not.toContain('bowser');
+    j.judge(true);
+    const pub = j.publicState();
+    expect(pub.itemHolders).toEqual(['p1']);
+    expect(pub.itemEvent).toMatchObject({ kind: 'gain', playerId: 'p1', itemId: null });
+    expect(j.privateState('p1')).toMatchObject({ held: 'bowser', offer: null, gainSeq: 1 });
+    expect(j.privateState('p2').held).toBeNull();
+    expect(JSON.stringify(pub)).not.toMatch(/"held"/);
+  });
+
+  it('Schon ein Item: behalten oder tauschen, das andere fliegt sichtbar raus', () => {
+    const j = new JeopardyGame(itemBoard(), () => players);
+    j.open(0, 0);
+    j.judge(true); // p1 bekommt item1
+    j.close();
+    j.setTurn('p1');
+    j.open(0, 1);
+    j.judge(true); // p1 hat schon eins -> Angebot item2
+    expect(j.privateState('p1').offer).toEqual({ itemId: 'oneup', oldItemId: 'bowser' });
+    expect(j.privateState('p2').offer).toBeNull();
+    expect(j.publicState().itemOffer).toBe('p1');
+    expect(j.chooseItem('p2', true)).toMatch(/jemand anderes/);
+    expect(j.chooseItem('p1', true)).toBeNull();
+    expect(j.privateState('p1').held).toBe('oneup');
+    const pub = j.publicState();
+    expect(pub.itemOffer).toBeNull();
+    expect(pub.categories[0].tiles[1].dropped).toBe('bowser');
+    expect(pub.itemEvent).toMatchObject({ kind: 'drop', itemId: 'bowser' });
+    // Rückgängig stellt das Angebot wieder her
+    j.undo();
+    expect(j.privateState('p1').offer).toEqual({ itemId: 'oneup', oldItemId: 'bowser' });
+    j.chooseItem(null, false); // Host entscheidet: behalten
+    expect(j.privateState('p1').held).toBe('bowser');
+    expect(j.publicState().categories[0].tiles[1].dropped).toBe('oneup');
+  });
+
+  it('Feld ohne richtige Antwort: Item fliegt raus; Items bleiben beim nächsten Board', () => {
+    const j = new JeopardyGame(itemBoard(), () => players);
+    j.open(1, 0);
+    j.reveal();
+    expect(j.publicState().categories[1].tiles[0].dropped).toBe('cherry');
+    j.close();
+    j.open(0, 0);
+    j.judge(true);
+    j.close();
+    const second = board();
+    second.id = 'bbbbbbbbbbbb';
+    second.categories[0].questions[2].item = 'chomp';
+    expect(j.nextBoard(second, true)).toBeNull();
+    expect(j.privateState(j.publicState().categories[0].tiles[0].wonBy ?? 'p1').held ?? j.privateState('p2').held).toBeTruthy();
+    expect(j.publicState().itemHolders.length).toBe(1);
+    expect(j.publicState().items.map((i) => i.id).sort()).toEqual(['bowser', 'cherry', 'chomp', 'oneup']);
+  });
+});
+
+describe('Jeopardy-Items einsetzen', () => {
+  function game() {
+    const b = board(2, 3);
+    b.categories[0].questions[0].lumaTip = 'Denk an Mario';
+    const j = new JeopardyGame(b, () => players);
+    j.setTurn('p1');
+    return j;
+  }
+  // Item direkt in den Slot legen (im Spiel kommt es über ein Item-Feld)
+  const give = (j: JeopardyGame, pid: string, item: string) => void ((j as unknown as { s: { held: Record<string, string> } }).s.held[pid] = item);
+  const score = (j: JeopardyGame, pid: string) => j.publicState().scores[pid] ?? 0;
+
+  it('Bowser-Feld: Ziel geheim, nächste eigene Frage des Ziels nur halbe Punkte', () => {
+    const j = game();
+    give(j, 'p1', 'bowser');
+    expect(j.useItem('p1', 'p1')).toMatch(/selbst/);
+    expect(j.useItem('p1', 'p2')).toBeNull();
+    expect(j.privateState('p1').held).toBeNull();
+    expect(j.publicState().itemUse).toMatchObject({ playerId: 'p1', itemId: 'bowser', targetId: null });
+    expect(j.streamState().pending.p2).toEqual(['bowser']);
+    j.setTurn('p2');
+    j.open(0, 2);
+    expect(j.publicState().question!.mods.half).toBe(true);
+    j.judge(true);
+    expect(score(j, 'p2')).toBe(150);
+    expect(j.streamState().pending.p2).toBeUndefined();
+  });
+
+  it('Doppelkirsche und Superstern nur am Zug vor der Feldwahl', () => {
+    const j = game();
+    give(j, 'p2', 'cherry');
+    expect(j.useItem('p2')).toMatch(/am Zug/);
+    give(j, 'p1', 'cherry');
+    expect(j.useItem('p1')).toBeNull();
+    j.open(0, 2);
+    j.judge(true);
+    expect(score(j, 'p1')).toBe(600);
+    j.close();
+    j.setTurn('p1');
+    give(j, 'p1', 'star');
+    expect(j.useItem('p1')).toBeNull();
+    j.open(1, 2);
+    j.judge(false);
+    expect(score(j, 'p1')).toBe(600);
+  });
+
+  it('1-UP: erster Fehlversuch kostet nichts, zweiter Versuch zählt', () => {
+    const j = game();
+    give(j, 'p1', 'oneup');
+    expect(j.useItem('p1')).toMatch(/eigene Frage/);
+    j.open(0, 1);
+    expect(j.useItem('p1')).toBeNull();
+    j.judge(false);
+    expect(score(j, 'p1')).toBe(0);
+    expect(j.publicState().answeringId).toBe('p1');
+    j.judge(true);
+    expect(score(j, 'p1')).toBe(200);
+  });
+
+  it('Blitz: trifft jeden, keine Items, kein Ziel, nächster Fehler doppelt', () => {
+    const j = game();
+    give(j, 'p1', 'lightning');
+    expect(j.useItem('p1')).toBeNull();
+    expect(j.publicState().paralyzed.sort()).toEqual(['p1', 'p2', 'p3', 'p4']);
+    give(j, 'p2', 'luma');
+    expect(j.useItem('p2')).toMatch(/Blitz/);
+    give(j, 'p1', 'bowser');
+    expect(j.useItem('p1', 'p3')).toMatch(/Blitz/);
+    j.setTurn('p2');
+    j.open(0, 0);
+    j.judge(false);
+    expect(score(j, 'p2')).toBe(-100); // 100er: Hälfte 50, doppelt 100
+    expect(j.publicState().paralyzed).not.toContain('p2');
+    // Klauen: auch doppelt, aber gelähmt bleibt man bis zur eigenen Frage
+    expect(j.buzz('p3').ok).toBe(true);
+    j.judge(false);
+    expect(score(j, 'p3')).toBe(-100); // Klauen: 50, doppelt 100
+    expect(j.publicState().paralyzed).toContain('p3');
+  });
+
+  it('Boo-Hoo: nicht auf Tintenmine; Kirsche bleibt beim Abgebenden', () => {
+    const j = game();
+    give(j, 'p2', 'ink');
+    j.useItem('p2', { ci: 0, ri: 0 });
+    j.open(0, 0);
+    give(j, 'p1', 'boo');
+    expect(j.useItem('p1', 'p3')).toMatch(/Tintenmine/);
+    j.skip();
+    j.setTurn('p1');
+    give(j, 'p1', 'cherry');
+    j.useItem('p1');
+    j.open(0, 1);
+    give(j, 'p1', 'boo');
+    expect(j.useItem('p1', 'p3')).toBeNull();
+    expect(j.publicState().question!.mods.cherry).toBe(false);
+    expect(j.buzz('p1').ok).toBe(false);
+    j.judge(true);
+    expect(score(j, 'p3')).toBe(200);
+    expect(j.streamState().pending.p1).toEqual(['cherry']);
+  });
+
+  it('Boo-Hoo: Frage geht an jemand anderen, danach geht der Zug normal weiter', () => {
+    const j = game();
+    j.open(0, 1);
+    give(j, 'p1', 'boo');
+    expect(j.useItem('p1', 'p3')).toBeNull();
+    const pub = j.publicState();
+    expect(pub.answeringId).toBe('p3');
+    expect(pub.itemUse!.targetId).toBe('p3');
+    j.judge(true);
+    expect(score(j, 'p3')).toBe(200);
+    expect(score(j, 'p1')).toBe(0);
+    j.close();
+    expect(j.publicState().turnId).toBe('p2');
+  });
+
+  it('Luma: Felder und Tipp erst sichtbar, wenn Luma eingesetzt ist', () => {
+    const j = game();
+    expect(j.publicState().categories[0].tiles[0].luma).toBeFalsy();
+    give(j, 'p3', 'luma');
+    expect(j.useItem('p3')).toBeNull();
+    expect(j.publicState().luma).toBe(true);
+    expect(j.publicState().categories[0].tiles[0].luma).toBe(true);
+    j.open(0, 0);
+    expect(j.publicState().question!.lumaTip).toBe('Denk an Mario');
+    give(j, 'p4', 'ink');
+    expect(j.useItem('p4', { ci: 1, ri: 1 })).toMatch(/Frage offen/);
+  });
+
+  it('Tintenmine: nur Leger und Streamview sehen sie, Feld bekommt 15 Sekunden', () => {
+    const j = game();
+    give(j, 'p2', 'ink');
+    expect(j.useItem('p2', { ci: 1, ri: 1 })).toBeNull();
+    expect(j.privateState('p2').mines).toEqual([{ ci: 1, ri: 1 }]);
+    expect(j.privateState('p1').mines).toEqual([]);
+    expect(j.streamState().mines).toEqual([{ ci: 1, ri: 1, by: 'p2' }]);
+    expect(JSON.stringify(j.publicState())).not.toMatch(/"mines"/);
+    j.open(1, 1);
+    const q = j.publicState().question!;
+    expect(q.mods.mine).toBe(true);
+    expect(q.timer).toMatchObject({ durationMs: 15000, ink: true });
+  });
+
+  it('Kettenhund: beginnt der Zug des Ziels, geht automatisch ein Feld auf', () => {
+    const j = game();
+    give(j, 'p1', 'chomp');
+    expect(j.useItem('p1', 'p3')).toBeNull();
+    expect(j.publicState().phase).toBe('board');
+    j.setTurn('p3');
+    const pub = j.publicState();
+    expect(pub.phase).toBe('question');
+    expect(pub.chompRun).toMatchObject({ targetId: 'p3' });
+    expect(pub.chompRun!.path.length).toBe(2);
+    expect(pub.question!.ownerId).toBe('p3');
+    expect(pub.question!.mods.chomp).toBe(true);
+  });
+
+  it('Auge der Wahrheit: nur die Person und die Streamview sehen die Frage', () => {
+    const j = game();
+    give(j, 'p1', 'lens');
+    expect(j.useItem('p1')).toBeNull();
+    expect(j.publicState().lensBy).toBe('p1');
+    expect(j.lensShow(1, 2)).toBeNull();
+    expect(j.privateState('p1').lens).toMatchObject({ question: 'Frage 1/2', value: 300 });
+    expect(j.privateState('p2').lens).toBeNull();
+    expect(j.streamState().lens).not.toBeNull();
+    expect(JSON.stringify(j.publicState())).not.toContain('Frage 1/2');
+    j.open(0, 0);
+    expect(j.publicState().lensBy).toBeNull();
+  });
+
+  it('Host-Timer: 5/10/15/20 Sekunden, sonst Fehler', () => {
+    const j = game();
+    j.open(0, 0);
+    expect(j.setTimer(7)).toMatch(/Ungültig/);
+    expect(j.setTimer(10)).toBeNull();
+    expect(j.publicState().question!.timer).toMatchObject({ durationMs: 10000, ink: false });
+    expect(j.setTimer(null)).toBeNull();
+    expect(j.publicState().question!.timer).toBeNull();
   });
 });

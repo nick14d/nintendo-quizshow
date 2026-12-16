@@ -25,6 +25,9 @@ import {
   type MediaKind,
 } from '../shared/jeopardy';
 import { UserError } from './customCategories';
+import { ITEMS_PER_GAME, ITEM_DEFS, boardItems, ITEM_LIMITS, isItemId, resolveItem, type ItemOverride, type PublicItem } from '../shared/items';
+
+const ITEMS_PATH = 'jeopardy/items.json';
 
 const BOARD_ID_RE = /^[a-z0-9]{12}$/;
 const ITEM_ID_RE = /^[a-z0-9]{6,16}$/;
@@ -87,6 +90,8 @@ export class JeopardyBoards {
   /** Uploadzeit (nur im Speicher): frisch hochgeladene, noch nicht gespeicherte Medien werden nicht aufgeräumt. */
   private uploadedAt = new Map<string, number>();
   private results: JResultRecord[] = [];
+  /** Geänderte Namen, Beschreibungen und Bilder der Items. */
+  private itemOverrides: Record<string, ItemOverride> = {};
   readonly ready: Promise<void>;
   loadError: string | null = null;
   now: () => number = () => Date.now();
@@ -106,6 +111,9 @@ export class JeopardyBoards {
             } else if (media && MEDIA_FILE_RE.test(media[1])) {
               this.media.set(media[1], buf);
               this.mediaByHash.set(sha(buf), media[1]);
+            } else if (p === ITEMS_PATH) {
+              const raw = JSON.parse(buf.toString('utf8')) as Record<string, ItemOverride>;
+              for (const [id, ov] of Object.entries(raw ?? {})) if (isItemId(id) && ov && typeof ov === 'object') this.itemOverrides[id] = ov;
             } else if (result) {
               this.results.push(JSON.parse(buf.toString('utf8')) as JResultRecord);
             }
@@ -149,6 +157,7 @@ export class JeopardyBoards {
           updatedAt: b.updatedAt,
           design: b.design,
           categoryTitles: b.categories.map((c) => c.title),
+          items: boardItems(b),
         };
       });
   }
@@ -166,6 +175,47 @@ export class JeopardyBoards {
     if (!MEDIA_FILE_RE.test(file)) return null;
     const buf = this.media.get(file);
     return buf ? { buf, mime: MEDIA_TYPES[file.split('.').pop()!].mime } : null;
+  }
+
+  // ---------- Items ----------
+
+  /** Item mit Name, Beschreibung und Bild (inkl. Änderungen von der Board-Seite). */
+  item(id: string): PublicItem | null {
+    return resolveItem(id, this.itemOverrides[id], mediaUrl);
+  }
+
+  /** Alle 10 Items für die Bearbeitung: Anzeige plus gespeicherte Bild-ID. */
+  itemList(): (PublicItem & { imageId: string | null; changed: boolean })[] {
+    return ITEM_DEFS.map((d) => ({ ...this.item(d.id)!, imageId: this.itemOverrides[d.id]?.image ?? null, changed: !!this.itemOverrides[d.id] }));
+  }
+
+  /** Nur Name, Beschreibung und Bild sind änderbar. Leere Felder = Standard aus dem Code. */
+  async saveItem(id: string, input: unknown) {
+    await this.ready;
+    this.guard();
+    if (!isItemId(id)) throw new UserError('Dieses Item gibt es nicht.');
+    const r = (input && typeof input === 'object' ? input : {}) as ItemOverride;
+    const ov: ItemOverride = {};
+    const name = line(r.name, ITEM_LIMITS.maxName);
+    const description = text(r.description, ITEM_LIMITS.maxDescription);
+    if (name) ov.name = name;
+    if (description) ov.description = description;
+    if (typeof r.image === 'string' && MEDIA_FILE_RE.test(r.image) && MEDIA_TYPES[r.image.split('.').pop()!].kind === 'image' && this.media.has(r.image)) ov.image = r.image;
+    const next = { ...this.itemOverrides };
+    if (Object.keys(ov).length) next[id] = ov;
+    else delete next[id];
+    const changes: Change[] = [{ path: ITEMS_PATH, content: Buffer.from(JSON.stringify(next, null, 2) + '\n') }];
+    const prev = this.itemOverrides;
+    this.itemOverrides = next;
+    changes.push(...this.orphanedMedia(this.boards));
+    try {
+      await this.store.commit(changes, `Jeopardy: Item "${name || id}" geändert`);
+    } catch (e) {
+      this.itemOverrides = prev;
+      throw e;
+    }
+    this.applyMediaChanges(changes);
+    return this.itemList();
   }
 
   // ---------- Schreiben ----------
@@ -252,6 +302,7 @@ export class JeopardyBoards {
   /** Medien, die kein Board mehr nutzt und die nicht gerade erst hochgeladen wurden (6 h Schonfrist). */
   private orphanedMedia(boards: Map<string, JBoard>): Change[] {
     const used = new Set<string>();
+    for (const ov of Object.values(this.itemOverrides)) if (ov.image) used.add(ov.image);
     for (const b of boards.values())
       for (const c of b.categories) {
         if (c.image) used.add(c.image);
@@ -326,11 +377,25 @@ export class JeopardyBoards {
           if (ex) out.explanation = ex;
           if (hint) out.hint = hint;
           if (src) out.source = src;
+          out.item = isItemId(q?.item) ? q.item : null;
+          const luma = text(q?.lumaTip, J_LIMITS.maxExtra);
+          if (luma) out.lumaTip = luma;
           void ci;
           return out;
         }),
       };
     });
+    // Items: jedes höchstens einmal pro Board, höchstens 5 (Board und Doppelte-Punkte-Board zusammen ebenso)
+    const seen = new Set<string>();
+    for (const c of categories)
+      for (const q of c.questions) {
+        if (!q.item) continue;
+        if (seen.has(q.item)) {
+          if (!lenient) throw new UserError(`Ein Item liegt auf mehreren Feldern. Jedes Item darf pro Board nur einmal vorkommen.`);
+          q.item = null;
+        } else seen.add(q.item);
+      }
+    if (seen.size > ITEMS_PER_GAME && !lenient) throw new UserError(`Höchstens ${ITEMS_PER_GAME} Items pro Board.`);
     return { id, title, design: normalizeDesign(r.design), categories, createdAt: Number.isFinite(createdAt) ? createdAt : this.now(), updatedAt: Number(r.updatedAt) || this.now() };
   }
 }

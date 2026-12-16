@@ -10,7 +10,8 @@ import { createCustomCategories, UserError } from './customCategories';
 import { createStore } from './storage';
 import { JeopardyBoards } from './jeopardyBoards';
 import { JeopardyGame } from './jeopardy';
-import { boardProblems, type JeopardyCommand } from '../shared/jeopardy';
+import { boardProblems, type JBoard, type JeopardyCommand } from '../shared/jeopardy';
+import { boardItems, itemProblem } from '../shared/items';
 import { RateLimiter, isValidCodeFormat, newSessionCode, newToken, safeEqual } from './security';
 import type { ClientRole, CommandResult, CreateSessionResponse, HostCommand, JoinResponse, RtcSignal } from '../shared/types';
 
@@ -86,6 +87,8 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
   const hostRoom = (code: string) => `h:${code}`;
   /** Host + Streamview: dürfen Lösungsbilder vorab bekommen. */
   const trustedRoom = (code: string) => `t:${code}`;
+  /** Eigener Raum je Spieler (alle Tabs derselben Person): für Dinge, die nur sie sehen darf (eigenes Item). */
+  const playerRoom = (code: string, playerId: string) => `p:${code}:${playerId}`;
 
   // ---------- Broadcasting ----------
 
@@ -94,6 +97,10 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
     const code = s.game.code;
     io.to(room(code)).emit('state', s.game.publicState());
     io.to(hostRoom(code)).emit('hostState', s.game.hostState(s.streamKey));
+    const j = s.game.jeopardy;
+    for (const p of s.game.players) io.to(playerRoom(code, p.id)).emit('jPrivate', j ? j.privateState(p.id) : null);
+    // Minen und Auge der Wahrheit: nur Host und Streamview
+    io.to(trustedRoom(code)).emit('jStream', j ? j.streamState() : null);
     const preload = s.game.preloadImages();
     const key = preload.join('|');
     if (key !== s.preloadKey) {
@@ -170,6 +177,7 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
     const game = new Game(code);
     const hostName = sanitizeName(req.body?.hostName);
     if (hostName) game.hostName = hostName;
+    if (req.body?.mode === 'jeopardy') game.lobbyMode = 'jeopardy';
     const s: Session = { game, hostToken: newToken(), streamKey: newToken(12), bannedTokens: new Set(), lastActivity: Date.now(), countdownTimer: null };
     sessions.set(code, s);
     const body: CreateSessionResponse = { code, hostToken: s.hostToken, streamKey: s.streamKey };
@@ -295,6 +303,19 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
     }
   });
 
+  app.get('/api/jeopardy/items', async (_req, res) => {
+    await boards.ready;
+    res.json({ items: boards.itemList() });
+  });
+
+  app.put('/api/jeopardy/items/:id', async (req, res) => {
+    try {
+      res.json({ items: await boards.saveItem(String(req.params.id), req.body) });
+    } catch (e) {
+      jfail(res, e, 'Speichern');
+    }
+  });
+
   app.post('/api/jeopardy/boards/:id/duplicate', async (req, res) => {
     try {
       res.status(201).json(await boards.duplicate(String(req.params.id)));
@@ -404,6 +425,7 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
     if (!s) return socket.disconnect(true);
     socket.join(room(d.code));
     if (d.role === 'host') socket.join(hostRoom(d.code));
+    if (d.role === 'player' && d.playerId) socket.join(playerRoom(d.code, d.playerId));
     if (d.role === 'host' || d.role === 'stream') {
       socket.join(trustedRoom(d.code));
       socket.emit('preload', s.game.preloadImages());
@@ -470,6 +492,30 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
       reply(r);
     });
 
+    // ----- Jeopardy-Item: altes behalten oder tauschen (nur wer gefragt wird) -----
+    socket.on('jeopardy:item', (swap: unknown, ack?: (r: CommandResult) => void) => {
+      const reply = (r: CommandResult) => typeof ack === 'function' && ack(r);
+      if (d.role !== 'player' || !d.playerId) return reply({ ok: false, error: 'Keine Berechtigung.' });
+      const j = s.game.jeopardy;
+      if (!j) return reply({ ok: false, error: 'Gerade läuft kein Jeopardy.' });
+      const err = j.chooseItem(d.playerId, swap === true);
+      if (err) return reply({ ok: false, error: err });
+      broadcast(s);
+      reply({ ok: true });
+    });
+
+    // ----- Jeopardy-Item einsetzen (nur das eigene) -----
+    socket.on('jeopardy:use', (target: unknown, ack?: (r: CommandResult) => void) => {
+      const reply = (r: CommandResult) => typeof ack === 'function' && ack(r);
+      if (d.role !== 'player' || !d.playerId) return reply({ ok: false, error: 'Keine Berechtigung.' });
+      const j = s.game.jeopardy;
+      if (!j) return reply({ ok: false, error: 'Gerade läuft kein Jeopardy.' });
+      const err = j.useItem(d.playerId, target);
+      if (err) return reply({ ok: false, error: err });
+      broadcast(s);
+      reply({ ok: true });
+    });
+
     // ----- Host-Befehle: serverseitig geprüft -----
     socket.on('host:cmd', (cmd: HostCommand, ack?: (r: CommandResult) => void) => {
       const reply = (r: CommandResult) => typeof ack === 'function' && ack(r);
@@ -511,13 +557,34 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
       const problems = boardProblems(b);
       if (problems.length) return `Das Board ist noch nicht vollständig. ${problems.length} ${problems.length === 1 ? 'Angabe fehlt' : 'Angaben fehlen'}.`;
       if (g.players.length < 1) return 'Es ist noch kein Spieler beigetreten.';
+      const notReady = g.players.filter((p) => p.connected && !p.ready);
+      if (notReady.length) return `Noch nicht alle bereit: ${notReady.map((p) => p.name).join(', ')}.`;
+      let planned: JBoard | null = null;
+      if (cmd.doubleBoardId) {
+        planned = typeof cmd.doubleBoardId === 'string' ? boards.get(cmd.doubleBoardId) : null;
+        if (!planned) return 'Das Doppelte-Punkte-Board gibt es nicht.';
+        if (planned.id === b.id) return 'Wähle für die doppelten Punkte ein anderes Board.';
+        const pp = boardProblems(planned);
+        if (pp.length) return `Das Doppelte-Punkte-Board ist noch nicht vollständig. ${pp.length} ${pp.length === 1 ? 'Angabe fehlt' : 'Angaben fehlen'}.`;
+      }
+      const itemErr = itemProblem([...boardItems(b), ...(planned ? boardItems(planned) : [])]);
+      if (itemErr) return itemErr;
+      g.lobbyMode = 'jeopardy';
       g.spotlight = null;
-      g.jeopardy = new JeopardyGame(b, players, (g.jeopardy?.gameSeq ?? 0) + 1);
+      g.jeopardy = new JeopardyGame(b, players, (g.jeopardy?.gameSeq ?? 0) + 1, { resolveItem: (id) => boards.item(id), plannedBoard: planned });
       return null;
     }
     const j = g.jeopardy;
     if (!j) return 'Gerade läuft kein Jeopardy.';
     switch (cmd.type) {
+      case 'jTimer':
+        return j.setTimer(cmd.seconds);
+      case 'jLens':
+        return j.lensShow(cmd.categoryIndex, cmd.rowIndex);
+      case 'jLensClose':
+        return j.lensClose();
+      case 'jItemChoice':
+        return j.chooseItem(null, cmd.swap === true);
       case 'jOpen':
         return j.open(cmd.categoryIndex, cmd.rowIndex);
       case 'jBuzzer':
@@ -561,6 +628,8 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
         if (!b) return 'Dieses Board gibt es nicht.';
         const problems = boardProblems(b);
         if (problems.length) return `Das Board ist noch nicht vollständig. ${problems.length} ${problems.length === 1 ? 'Angabe fehlt' : 'Angaben fehlen'}.`;
+        const itemErr = itemProblem([...j.usedItemIds(), ...boardItems(b)]);
+        if (itemErr) return itemErr;
         return j.nextBoard(b, !!cmd.double);
       }
       case 'jRestart': {
@@ -568,7 +637,8 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
         const latest = boards.get(j.firstBoardId);
         const b = latest && boardProblems(latest).length === 0 ? latest : j.round === 1 ? j.board : null;
         if (!b) return 'Das erste Board gibt es nicht mehr.';
-        g.jeopardy = new JeopardyGame(b, players, j.gameSeq + 1);
+        const planned = j.plannedBoardId ? boards.get(j.plannedBoardId) : null;
+        g.jeopardy = new JeopardyGame(b, players, j.gameSeq + 1, { resolveItem: (id) => boards.item(id), plannedBoard: planned && boardProblems(planned).length === 0 ? planned : null });
         return null;
       }
       case 'jExit':
@@ -592,6 +662,10 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
       }
       case 'startGame':
         return g.startGame();
+      case 'setLobbyMode':
+        if (cmd.mode !== 'herz' && cmd.mode !== 'jeopardy') return 'Ungültiger Modus.';
+        g.lobbyMode = cmd.mode;
+        return null;
       case 'startNextGame':
         return g.startNextGame();
       case 'endRound':
