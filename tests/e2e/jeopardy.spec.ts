@@ -348,11 +348,10 @@ test('Spielablauf mit Host, 4 Testspielern und Streamview', async ({ browser, re
   await host.getByTestId('jc-end').click();
   await host.getByTestId('jc-end-confirm').click();
   for (const p of all) await expect(p.getByTestId('jeopardy-final')).toContainText('Testspieler 2 gewinnt!');
-  const rows = stream.locator('.jfinal-row');
-  await expect(rows).toHaveCount(4);
-  await expect(rows.nth(0)).toContainText('Testspieler 2');
-  await expect(rows.nth(1)).toContainText('Testspieler 1');
-  await expect(rows.nth(3)).toContainText('Testspieler 4');
+  // Siegerehrung: Podium für Platz 1–3, ab Platz 4 kommen die Kameras unten zurück
+  await expect(stream.getByTestId('podium-1')).toContainText('Testspieler 2');
+  await expect(stream.getByTestId('podium-2')).toContainText('Testspieler 1');
+  await expect(stream.getByTestId('final-cam-Testspieler 4')).toContainText('4. Platz');
   await expect(host.getByTestId('jc-final')).toBeVisible();
   await stream.waitForTimeout(900);
   await shot(stream, '08-endstand');

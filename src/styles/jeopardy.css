@@ -600,8 +600,9 @@
 .jfinal-pod { position: absolute; inset: 0; overflow: hidden; }
 .jfinal-head {
   position: absolute; left: 0; right: 0; top: 0; display: flex; flex-direction: column; gap: 6px; padding: 8px 0 0;
-  animation: card-in .5s var(--ease) both, jfinal-head-out .8s cubic-bezier(.55,0,.35,1) 2.4s forwards;
+  animation: jfinal-head-in .7s cubic-bezier(.2,.9,.3,1) 1.0s both, jfinal-head-out .8s cubic-bezier(.55,0,.35,1) 3.5s forwards;
 }
+@keyframes jfinal-head-in { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
 @keyframes jfinal-head-out { to { transform: translateY(-130%); opacity: 0; } }
 .jpodium { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: flex-end; justify-content: center; gap: 8px; }
 .jpod { display: flex; flex-direction: column; align-items: center; gap: 14px; }
@@ -622,11 +623,25 @@
 .jpod-1 .jpod-rank { font-size: 92px; }
 .jpod-3 .jpod-rank { font-size: 54px; }
 .jpod-score { font-size: 30px; color: var(--yellow); }
-.jpod-rest { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 14px; }
-.jpod-rest-row {
-  display: flex; align-items: center; gap: 12px; padding: 0 20px; min-width: 240px; border-radius: 10px;
-  background: var(--surface-2); border: 1px solid var(--line); animation: card-in .5s var(--ease) both;
+
+/* Übergang zur Siegerehrung: Brett nach rechts raus, Kameras nach unten weg, Plätze 4+ kommen später zurück */
+.jfinal-board-out { position: absolute; inset: 0; pointer-events: none; animation: jfinal-board-out .95s cubic-bezier(.6,0,.3,1) .15s both; }
+@keyframes jfinal-board-out {
+  0% { transform: none; opacity: 1; }
+  25% { transform: translateX(-2%); opacity: 1; }
+  100% { transform: translateX(115%) rotate(2deg); opacity: 0; }
 }
-.jpod-rest-rank { font-size: 28px; color: var(--muted); }
-.jpod-rest-name { font-weight: 850; font-size: 22px; flex: 1; }
-.jpod-rest-score { font-size: 26px; color: var(--yellow); }
+.jfinal-cams-out > * { animation: jfinal-cam-out .8s cubic-bezier(.6,0,.3,1) both; pointer-events: none; }
+.jfinal-cams-out > :nth-child(2) { animation-delay: .06s; }
+.jfinal-cams-out > :nth-child(3) { animation-delay: .12s; }
+.jfinal-cams-out > :nth-child(4) { animation-delay: .18s; }
+.jfinal-cams-out > :nth-child(5) { animation-delay: .24s; }
+.jfinal-cams-out > :nth-child(6) { animation-delay: .3s; }
+.jfinal-cams-out > :nth-child(n+7) { animation-delay: .36s; }
+@keyframes jfinal-cam-out {
+  0% { transform: none; opacity: 1; }
+  30% { transform: translateY(-14px); opacity: 1; }
+  100% { transform: translateY(130%); opacity: 0; }
+}
+.jfinal-rest-cam { animation: jfinal-rest-in .75s cubic-bezier(.2,1.25,.4,1) both; }
+@keyframes jfinal-rest-in { from { transform: translateY(130%); opacity: 0; } to { transform: none; opacity: 1; } }

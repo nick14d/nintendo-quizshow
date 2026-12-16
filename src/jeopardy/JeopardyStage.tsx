@@ -94,7 +94,13 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
 
         <main className="stage-main" ref={mainRef} style={{ left: PAD + SIDEBAR_W + GAP, top: PAD, width: mainW, height: mainH }}>
           {j.phase === 'final' && j.final ? (
-            <FinalView j={j} state={state} streamFor={streamFor} selfId={selfId ?? null} localStream={localStream ?? null} mainW={mainW} mainH={mainH} />
+            <>
+              {/* Übergang: Das Brett fliegt nach rechts weg, dann beginnt die Siegerehrung */}
+              <div className="jfinal-board-out" aria-hidden="true">
+                <BoardView categories={j.categories} rows={j.rows} design={j.design} width={mainW} height={mainH} active={null} animKey={j.gameSeq} still />
+              </div>
+              <FinalView j={j} state={state} streamFor={streamFor} selfId={selfId ?? null} localStream={localStream ?? null} mainW={mainW} mainH={mainH} />
+            </>
           ) : showQuestion ? (
             <QuestionCard key={`${q.categoryIndex}-${q.rowIndex}-${q.openedAt}`} q={q} j={j} state={state} width={mainW} height={mainH} clockOffset={clockOffset} silent={silent} />
           ) : (
@@ -164,7 +170,34 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
             {use.error && <div className="jtarget-error" data-testid="item-use-error">{use.error}</div>}
           </div>
         )}
-        <footer className="stage-cams" style={{ left: PAD, right: PAD, bottom: PAD, height: camRowH, gap: camGap }}>
+        {j.phase === 'final' && j.final && j.final.length > 3 && (
+          <footer className="stage-cams jfinal-rest-cams" style={{ left: PAD, right: PAD, bottom: PAD, height: camRowH, gap: camGap }} data-testid="final-rest-cams">
+            {j.final.slice(3).map((r, i) => {
+              const p = state.players.find((x) => x.id === r.playerId);
+              const c = colorFor(p?.color ?? null);
+              return (
+                <div key={r.playerId} className="jfinal-rest-cam" style={{ animationDelay: `${FINAL_T.rest + i * 0.12}s` }}>
+                  <CameraTile
+                    width={tileW}
+                    color={c.hex}
+                    ink={c.ink}
+                    name={r.name}
+                    stream={streamFor(r.playerId)}
+                    showVideo={!!p?.hasCamera || (r.playerId === selfId && !!localStream)}
+                    mirrored={p?.mirrored}
+                    connected={p?.connected}
+                    points={r.score}
+                    showPoints
+                    badge={`${r.rank}. Platz`}
+                    badgeTone="gold"
+                    testId={`final-cam-${r.name}`}
+                  />
+                </div>
+              );
+            })}
+          </footer>
+        )}
+        <footer className={`stage-cams ${j.phase === 'final' ? 'jfinal-cams-out' : ''}`} style={{ left: PAD, right: PAD, bottom: PAD, height: camRowH, gap: camGap }} aria-hidden={j.phase === 'final' || undefined}>
           {state.players.map((p) => {
             const locked = j.phase === 'question' && j.lockedOut.includes(p.id) && j.answeringId !== p.id;
             const won = winners.has(p.id);
@@ -419,6 +452,9 @@ function SyncedMedia({ kind, url, media, clockOffset, silent }: { kind: 'audio' 
  * Endstand: Zuerst steht groß "X gewinnt!", dann schiebt sich die Überschrift nach oben weg und ein Podium
  * fährt hoch (3., 2., dann 1. Platz), oben drauf die Kameras der drei Besten. Ab Platz 4 eine Reihe darunter.
  */
+/** Zeitplan der Siegerehrung in Sekunden (muss zu den Animationen in jeopardy.css passen). */
+const FINAL_T = { podium: 4.3, first: 5.4, rest: 6.6 };
+
 function FinalView({ j, state, streamFor, selfId, localStream, mainW, mainH }: { j: JPublicState; state: PublicState; streamFor: (id: string) => MediaStream | null; selfId: string | null; localStream: MediaStream | null; mainW: number; mainH: number }) {
   const rows = j.final!;
   const top = rows.filter((r) => r.rank === 1);
@@ -432,15 +468,14 @@ function FinalView({ j, state, streamFor, selfId, localStream, mainW, mainH }: {
           : `Gleichstand zwischen ${top.length} Spielern`;
   const player = (id: string) => state.players.find((p) => p.id === id);
   const podium = rows.slice(0, 3);
-  const rest = rows.slice(3);
   // Reihenfolge auf dem Podium: 2. links, 1. Mitte, 3. rechts
   const order = [podium[1], podium[0], podium[2]].filter(Boolean);
-  const restH = rest.length ? 76 : 0;
+  const restH = 0;
   const blockH = [Math.round(mainH * 0.3), Math.round(mainH * 0.22), Math.round(mainH * 0.165)];
   const camW = Math.min(340, Math.floor((mainW - 120) / 3), Math.floor(((mainH - restH - blockH[0] - 60) - NAME_H) / 0.75));
   // Aufbau: 3. Platz zuerst, dann 2., zuletzt der Sieger
-  const delayOf = [1.0, 0.45, 0];
-  const base = 3.0;
+  const delayOf = [FINAL_T.first - FINAL_T.podium, 0.5, 0];
+  const base = FINAL_T.podium;
   return (
     <div className="jfinal jfinal-pod" data-testid="jeopardy-final">
       <div className="jfinal-head">
@@ -479,18 +514,6 @@ function FinalView({ j, state, streamFor, selfId, localStream, mainW, mainH }: {
           );
         })}
       </div>
-      {rest.length > 0 && (
-        <div className="jpod-rest" style={{ height: restH - 12 }}>
-          {rest.map((r, i) => (
-            <div key={r.playerId} className="jpod-rest-row" style={{ animationDelay: `${base + 1.6 + i * 0.08}s`, ['--pc' as string]: colorFor(player(r.playerId)?.color ?? null).hex }}>
-              <span className="jpod-rest-rank display">{r.rank}.</span>
-              <span className="jrank-dot" />
-              <span className="jpod-rest-name">{r.name}</span>
-              <span className="jpod-rest-score display">{fmtScore(r.score)}</span>
-            </div>
-          ))}
-        </div>
-      )}
     </div>
   );
 }
