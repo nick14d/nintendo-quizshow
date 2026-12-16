@@ -36,6 +36,7 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
   const nameOf = (id: string | null | undefined) => st.players.find((p) => p.id === id)?.name ?? '';
   const fire = (cmd: JeopardyCommand) => void send(cmd);
   const allPlayed = j.playedCount === j.totalCount;
+  const itemName = (id: string) => j.items.find((x) => x.id === id)?.name ?? id;
 
   useEffect(() => {
     const el = boardBox.current;
@@ -95,6 +96,16 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
             ))}
           </div>
         </div>
+        {jh.offer && (
+          <div className="jc-offer" data-testid="jc-offer">
+            <span><b>{nameOf(jh.offer.playerId)}</b> entscheidet: {jh.held[jh.offer.playerId] ? itemName(jh.held[jh.offer.playerId]) : 'altes Item'} behalten oder gegen <b>{itemName(jh.offer.itemId)}</b> tauschen.</span>
+            <span className="small muted">Falls die Person nicht reagiert, kannst du für sie entscheiden:</span>
+            <div className="confirm-actions">
+              <button className="btn btn-sm" onClick={() => fire({ type: 'jItemChoice', swap: false })} data-testid="jc-item-keep">Behalten</button>
+              <button className="btn btn-sm" onClick={() => fire({ type: 'jItemChoice', swap: true })} data-testid="jc-item-swap">Tauschen</button>
+            </div>
+          </div>
+        )}
         <div className="jplayers">
           {st.players.length === 0 && <p className="muted">Keine Spieler.</p>}
           {[...st.players].map((p) => {
@@ -109,6 +120,7 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
                   {j.answeringId === p.id && <span className="pm-tag turn">antwortet</span>}
                   {j.phase === 'board' && j.turnId === p.id && <span className="pm-tag turn" data-testid={`jturn-tag-${p.name}`}>am Zug</span>}
                   {locked && <span className="pm-tag">gesperrt</span>}
+                  {jh.held[p.id] && <span className="pm-tag item" title="Item (nur du und die Person sehen es)" data-testid={`jheld-${p.name}`}>{itemName(jh.held[p.id])}</span>}
                 </span>
                 <div className="jplayer-actions">
                   <ScoreEdit score={score} onSet={(v) => fire({ type: 'jSetScore', playerId: p.id, score: v })} testId={`jscore-${p.name}`} />
@@ -154,8 +166,8 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
                 tileExtra={(ci, ri) => {
                   const t = j.categories[ci].tiles[ri];
                   const fq = jh.board.categories[ci]?.questions[ri];
-                  if (t?.played) return <span className="jc-tile-played">{t.wonBy ? nameOf(t.wonBy) : 'gespielt'}</span>;
-                  return fq ? <span className="jc-tile-q">{fq.answer}</span> : null;
+                  if (t?.played) return <span className="jc-tile-played">{t.wonBy ? nameOf(t.wonBy) : 'gespielt'}{t.dropped ? ` · ${itemName(t.dropped)} raus` : ''}</span>;
+                  return fq ? <span className="jc-tile-q">{fq.item && <span className="jc-tile-item">Item {itemName(fq.item)} · </span>}{fq.answer}</span> : null;
                 }}
               />
             </div>
@@ -169,6 +181,7 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
               <span className="jc-q-value display">{q.value}</span>
               {j.steal && !q.resolved && <span className="pm-tag turn" data-testid="jc-steal">Klauen · halbe Punkte: {j.stealValue}</span>}
               {q.peek && <span className="pm-tag turn">Streamview zeigt gerade das Brett</span>}
+              {fullQ.item && <span className="pm-tag item" data-testid="jc-q-item">Item: {itemName(fullQ.item)}</span>}
             </div>
             <p className="jc-q-text">{fullQ.question}</p>
             {(fullQ.image || fullQ.audio || fullQ.video) && (
@@ -246,7 +259,7 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
               <button className="btn" onClick={onBoards} data-testid="jc-other-board">Anderes Board wählen</button>
               <button className="btn btn-ghost" onClick={() => { fire({ type: 'jExit' }); onExit(); }} data-testid="jc-exit-final">Jeopardy verlassen</button>
             </div>
-            <NextBoard adminKey={adminKey} send={send} currentId={jh.boardId} round={j.round} />
+            <NextBoard adminKey={adminKey} send={send} currentId={jh.boardId} round={j.round} planned={jh.plannedBoardId} />
             {confirm === 'restart' && confirmBox('Neues Spiel starten? Alle Punkte beginnen bei 0.', 'Ja, neu starten', () => fire({ type: 'jRestart' }), 'jc-restart-confirm')}
           </div>
         )}
@@ -260,7 +273,7 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
           <button className="btn" onClick={() => fire({ type: 'jUndo' })} disabled={!jh.canUndo} data-testid="jc-undo">Rückgängig</button>
         </div>
         <a className="btn btn-ghost" href={streamUrl} target="_blank" rel="noopener">Streamview öffnen</a>
-        {j.phase === 'board' && <NextBoard adminKey={adminKey} send={send} currentId={jh.boardId} round={j.round} highlight={allPlayed} />}
+        {j.phase === 'board' && <NextBoard adminKey={adminKey} send={send} currentId={jh.boardId} round={j.round} highlight={allPlayed} planned={jh.plannedBoardId} />}
         <div className="col-head"><h2>Verlauf</h2></div>
         <div className="history jhistory" data-testid="jc-history">
           {[...jh.history].reverse().map((h) => (
@@ -298,7 +311,7 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
  * Weiter mit einem anderen Board, z. B. Doppel-Jeopardy: Punkte bleiben, das neue Brett beginnt frisch.
  * Der Host wählt das Board und ob die Punktwerte verdoppelt werden.
  */
-function NextBoard({ adminKey, send, currentId, round, highlight }: { adminKey: string; send: (cmd: JeopardyCommand) => Promise<boolean>; currentId: string; round: number; highlight?: boolean }) {
+function NextBoard({ adminKey, send, currentId, round, highlight, planned }: { adminKey: string; send: (cmd: JeopardyCommand) => Promise<boolean>; currentId: string; round: number; highlight?: boolean; planned?: string | null }) {
   const [boards, setBoards] = useState<JBoardSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pick, setPick] = useState('');
@@ -314,7 +327,8 @@ function NextBoard({ adminKey, send, currentId, round, highlight }: { adminKey: 
         if (!alive) return;
         const ok = d.boards.filter((b) => b.complete);
         setBoards(ok);
-        setPick((cur) => cur || (ok.find((b) => b.id !== currentId) ?? ok[0])?.id || '');
+        const plannedOk = planned && planned !== currentId && ok.some((b) => b.id === planned) ? planned : null;
+        setPick((cur) => cur || plannedOk || (ok.find((b) => b.id !== currentId) ?? ok[0])?.id || '');
       })
       .catch((e) => alive && setError((e as Error).message));
     return () => {

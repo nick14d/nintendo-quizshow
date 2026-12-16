@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { HostState } from '../../shared/types';
 import { J_LIMITS, J_PRESETS, boardProblems, questionMissing, type JBoard, type JDesign, type JQuestion } from '../../shared/jeopardy';
-import { ApiError, jApi, mediaKind, mediaUrl } from './api';
+import { ApiError, jApi, mediaKind, mediaUrl, type AdminItem } from './api';
+import { ITEMS_PER_GAME } from '../../shared/items';
+import { ITEMBOX_IMG } from './ItemSlot';
 import { BoardView } from './BoardView';
 import { KeyGate } from './KeyGate';
 import { JeopardyStage } from './JeopardyStage';
@@ -37,8 +39,14 @@ export function JeopardyEditor({ hs, boardId, adminKey, setAdminKey, onClose }: 
   const [authError, setAuthError] = useState<string | null>(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [confirmDeleteCat, setConfirmDeleteCat] = useState<number | null>(null);
+  const [items, setItems] = useState<AdminItem[]>([]);
   const boxRef = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ w: 1100, h: 620 });
+
+  useEffect(() => {
+    if (!adminKey) return;
+    jApi.items(adminKey).then((r) => setItems(r.items)).catch(() => {});
+  }, [adminKey]);
 
   useEffect(() => {
     if (!adminKey) return;
@@ -257,6 +265,12 @@ export function JeopardyEditor({ hs, boardId, adminKey, setAdminKey, onClose }: 
                       <span className={`jed-dot ${miss.length ? 'bad' : 'ok'}`} title={miss.length ? `Fehlt: ${miss.join(', ')}` : 'Vollständig'} data-testid={`jed-dot-${ci}-${ri}`} data-ok={miss.length ? '0' : '1'} />
                       <span className="jed-tile-q">{q.question || 'Frage fehlt'}</span>
                       {media && <span className="jed-tile-media">{media}</span>}
+                      {q.item && (
+                        <span className="jed-tile-item" data-testid={`jed-tile-item-${ci}-${ri}`}>
+                          <img src={ITEMBOX_IMG} alt="" />
+                          {items.find((x) => x.id === q.item)?.name ?? q.item}
+                        </span>
+                      )}
                     </span>
                   );
                 }}
@@ -302,6 +316,8 @@ export function JeopardyEditor({ hs, boardId, adminKey, setAdminKey, onClose }: 
               catTitle={draft.categories[sel.ci].title}
               pos={`${sel.ri + 1}. Frage`}
               adminKey={adminKey}
+              items={items}
+              usedItems={draft.categories.flatMap((c, ci) => c.questions.map((x, ri) => (x.item && !(ci === sel.ci && ri === sel.ri) ? x.item : null))).filter((x): x is string => !!x)}
               onChange={(fn) => update((b) => fn(b.categories[sel.ci].questions[sel.ri]))}
               onNext={() => {
                 const nr = sel.ri + 1 < rows ? sel.ri + 1 : 0;
@@ -374,7 +390,7 @@ export function JeopardyEditor({ hs, boardId, adminKey, setAdminKey, onClose }: 
   );
 }
 
-function QuestionForm({ q, catTitle, pos, adminKey, onChange, onNext }: { q: JQuestion; catTitle: string; pos: string; adminKey: string; onChange: (fn: (q: JQuestion) => void) => void; onNext: () => void }) {
+function QuestionForm({ q, catTitle, pos, adminKey, items, usedItems, onChange, onNext }: { q: JQuestion; catTitle: string; pos: string; adminKey: string; items: AdminItem[]; usedItems: string[]; onChange: (fn: (q: JQuestion) => void) => void; onNext: () => void }) {
   const miss = questionMissing(q);
   const [altText, setAltText] = useState(q.alt.join('\n'));
   return (
@@ -415,6 +431,30 @@ function QuestionForm({ q, catTitle, pos, adminKey, onChange, onNext }: { q: JQu
         <MediaField label="Ton" kind="audio" value={q.audio ?? null} adminKey={adminKey} onChange={(id) => onChange((x) => void (x.audio = id))} />
         <MediaField label="Video" kind="video" value={q.video ?? null} adminKey={adminKey} onChange={(id) => onChange((x) => void (x.video = id))} />
       </div>
+      <label className="field jitem-field">
+        <span>
+          <img src={ITEMBOX_IMG} alt="" className="jitem-box" /> Item auf diesem Feld
+          <span className="muted small"> · {usedItems.length + (q.item ? 1 : 0)} von {ITEMS_PER_GAME} auf diesem Board</span>
+        </span>
+        <select
+          className="input"
+          value={q.item ?? ''}
+          onChange={(e) => onChange((x) => void (x.item = e.target.value || null))}
+          data-testid="jed-q-item"
+        >
+          <option value="">Kein Item</option>
+          {items.map((it) => {
+            const taken = usedItems.includes(it.id);
+            const full = !q.item && usedItems.length >= ITEMS_PER_GAME;
+            return (
+              <option key={it.id} value={it.id} disabled={taken || full}>
+                {it.name}{taken ? ' (schon auf einem anderen Feld)' : ''}
+              </option>
+            );
+          })}
+        </select>
+        <span className="muted small">Pro Spiel gibt es höchstens {ITEMS_PER_GAME} Items, Board und Doppelte-Punkte-Board zusammen. Die Spieler sehen nur die Itembox, nicht welches Item es ist.</span>
+      </label>
       <details className="jmore" open={!!(q.hint || q.explanation || q.source)}>
         <summary>Hinweis, Erklärung, Quelle</summary>
         <label className="field">
@@ -442,7 +482,7 @@ const ACCEPT: Record<'image' | 'audio' | 'video', string> = {
 };
 const MAX: Record<'image' | 'audio' | 'video', number> = { image: J_LIMITS.maxImageBytes, audio: J_LIMITS.maxAudioBytes, video: J_LIMITS.maxVideoBytes };
 
-function MediaField({ label, kind, value, adminKey, onChange }: { label: string; kind: 'image' | 'audio' | 'video'; value: string | null; adminKey: string; onChange: (id: string | null) => void }) {
+export function MediaField({ label, kind, value, adminKey, onChange }: { label: string; kind: 'image' | 'audio' | 'video'; value: string | null; adminKey: string; onChange: (id: string | null) => void }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);

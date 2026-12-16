@@ -1,3 +1,5 @@
+import type { PublicItem } from './items';
+
 // Jeopardy: gemeinsame Typen, Grenzen und Design-Vorlagen für Server und Client.
 
 export const J_LIMITS = {
@@ -43,6 +45,8 @@ export interface JQuestion {
   image?: string | null;
   video?: string | null;
   audio?: string | null;
+  /** Item auf diesem Feld (ID aus shared/items.ts) oder null. */
+  item?: string | null;
 }
 
 export interface JCategory {
@@ -85,6 +89,8 @@ export interface JBoardSummary {
   updatedAt: number;
   design: JDesign;
   categoryTitles: string[];
+  /** Item-IDs auf diesem Board. */
+  items: string[];
 }
 
 export interface JResultRecord {
@@ -154,6 +160,8 @@ export interface JPublicTile {
   played: boolean;
   /** Wer die Punkte bekommen hat (bei gespielten Feldern). */
   wonBy?: string | null;
+  /** Item, das an diesem (gespielten) Feld aus dem Spiel geflogen ist (ausgegraut angezeigt). */
+  dropped?: string | null;
 }
 
 export interface JPublicCategory {
@@ -192,6 +200,8 @@ export interface JPublicQuestion {
   media: { playing: boolean; seq: number; at: number; restart: boolean };
   /** Host zeigt gerade das Brett statt der Frage. */
   peek: boolean;
+  /** Auf diesem Feld liegt ein Item (welches, bleibt geheim). */
+  hasItem: boolean;
 }
 
 export interface JPublicState {
@@ -232,6 +242,33 @@ export interface JPublicState {
   round: number;
   /** Punktwerte des aktuellen Boards sind verdoppelt. */
   double: boolean;
+  /** Die Items dieses Spiels (für das Dropdown-Menü). Wo sie liegen, bleibt geheim. */
+  items: PublicItem[];
+  /** Wer gerade ein Item hat (welches, sieht nur die Person selbst). */
+  itemHolders: string[];
+  /** Wer gerade entscheidet: altes Item behalten oder tauschen. */
+  itemOffer: string | null;
+  /** Letztes Item-Ereignis (für Animationen). */
+  itemEvent: JItemEvent | null;
+}
+
+export interface JItemEvent {
+  seq: number;
+  /** gain = jemand hat ein Item bekommen, drop = ein Item fliegt aus dem Spiel. */
+  kind: 'gain' | 'drop';
+  playerId: string | null;
+  ci: number;
+  ri: number;
+  /** Nur bei drop: welches Item rausfliegt (das sehen alle). */
+  itemId: string | null;
+}
+
+/** Nur für eine Person: das eigene Item und ein offenes Tauschangebot. */
+export interface JPrivateState {
+  held: string | null;
+  offer: { itemId: string; oldItemId: string } | null;
+  /** Zählt hoch, wenn man selbst ein neues Item bekommt (für die Vorstellung). */
+  gainSeq: number;
 }
 
 export interface JFinalRow {
@@ -257,10 +294,17 @@ export interface JHostState {
   history: JHistoryEntry[];
   /** Feldstatus: 'open' | 'played' je [Kategorie][Zeile]. */
   played: boolean[][];
+  /** Wer welches Item hat. */
+  held: Record<string, string>;
+  /** Offenes Tauschangebot. */
+  offer: { playerId: string; itemId: string } | null;
+  /** Vorgesehenes Doppelte-Punkte-Board (beim Start gewählt). */
+  plannedBoardId: string | null;
 }
 
 export type JeopardyCommand =
-  | { type: 'jStart'; boardId: string; adminKey: string }
+  | { type: 'jStart'; boardId: string; adminKey: string; doubleBoardId?: string | null }
+  | { type: 'jItemChoice'; swap: boolean }
   | { type: 'jOpen'; categoryIndex: number; rowIndex: number }
   | { type: 'jBuzzer'; open: boolean }
   | { type: 'jGrant'; playerId: string | null }

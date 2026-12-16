@@ -52,7 +52,8 @@ export function HostPage() {
   const wantHerz = !inJeopardy && !!pub && pub.phase === 'lobby' && !pub.jeopardy && pub.lobbyMode === 'jeopardy';
   useEffect(() => {
     if (wantHerz) void conn.send({ type: 'setLobbyMode', mode: 'herz' });
-  }, [wantHerz, conn]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantHerz]);
 
   if (!creds || conn.status === 'denied')
     return <NotFoundPage title="Kein Host-Zugriff" text="Das Host-Panel lässt sich nur in dem Browser öffnen, in dem die Show erstellt wurde." />;

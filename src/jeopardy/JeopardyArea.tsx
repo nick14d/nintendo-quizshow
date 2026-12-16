@@ -49,7 +49,8 @@ export function JeopardyArea({ hs, sub, conn, streamUrl, go }: Props) {
   const lobbyMode = hs.publicState.lobbyMode;
   useEffect(() => {
     if (lobbyMode !== 'jeopardy' && hs.publicState.phase === 'lobby') void conn.send({ type: 'setLobbyMode', mode: 'jeopardy' });
-  }, [lobbyMode, hs.publicState.phase, conn]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lobbyMode, hs.publicState.phase]);
 
   if (sub[1] === 'editor' && sub[2])
     return (
@@ -73,8 +74,8 @@ export function JeopardyArea({ hs, sub, conn, streamUrl, go }: Props) {
           go('');
         }}
         onOpenControl={() => go('/jeopardy')}
-        onStart={async (id) => {
-          const ok = await send({ type: 'jStart', boardId: id, adminKey });
+        onStart={async (id, doubleBoardId) => {
+          const ok = await send({ type: 'jStart', boardId: id, adminKey, doubleBoardId });
           if (ok) go('/jeopardy');
           return ok;
         }}

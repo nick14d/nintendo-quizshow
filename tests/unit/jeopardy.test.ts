@@ -336,3 +336,73 @@ describe('Board-Speicher', () => {
     expect(sniffMedia(Buffer.from('ID3\u0003\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000'))).toBe('mp3');
   });
 });
+
+describe('Jeopardy-Items', () => {
+  function itemBoard(): JBoard {
+    const b = board();
+    b.categories[0].questions[0].item = 'item1';
+    b.categories[0].questions[1].item = 'item2';
+    b.categories[1].questions[0].item = 'item3';
+    return b;
+  }
+
+  it('Richtig auf Item-Feld: Item geht in den Slot, nur die Person sieht welches', () => {
+    const j = new JeopardyGame(itemBoard(), () => players);
+    expect(j.publicState().items.map((i) => i.id)).toEqual(['item1', 'item2', 'item3']);
+    j.open(0, 0);
+    expect(j.publicState().question!.hasItem).toBe(true);
+    // Die öffentliche Sicht verrät nicht, welches Item auf dem Feld liegt
+    expect(JSON.stringify(j.publicState().question)).not.toContain('item1');
+    j.judge(true);
+    const pub = j.publicState();
+    expect(pub.itemHolders).toEqual(['p1']);
+    expect(pub.itemEvent).toMatchObject({ kind: 'gain', playerId: 'p1', itemId: null });
+    expect(j.privateState('p1')).toMatchObject({ held: 'item1', offer: null, gainSeq: 1 });
+    expect(j.privateState('p2').held).toBeNull();
+    expect(JSON.stringify(pub)).not.toMatch(/"held"/);
+  });
+
+  it('Schon ein Item: behalten oder tauschen, das andere fliegt sichtbar raus', () => {
+    const j = new JeopardyGame(itemBoard(), () => players);
+    j.open(0, 0);
+    j.judge(true); // p1 bekommt item1
+    j.close();
+    j.setTurn('p1');
+    j.open(0, 1);
+    j.judge(true); // p1 hat schon eins -> Angebot item2
+    expect(j.privateState('p1').offer).toEqual({ itemId: 'item2', oldItemId: 'item1' });
+    expect(j.privateState('p2').offer).toBeNull();
+    expect(j.publicState().itemOffer).toBe('p1');
+    expect(j.chooseItem('p2', true)).toMatch(/jemand anderes/);
+    expect(j.chooseItem('p1', true)).toBeNull();
+    expect(j.privateState('p1').held).toBe('item2');
+    const pub = j.publicState();
+    expect(pub.itemOffer).toBeNull();
+    expect(pub.categories[0].tiles[1].dropped).toBe('item1');
+    expect(pub.itemEvent).toMatchObject({ kind: 'drop', itemId: 'item1' });
+    // Rückgängig stellt das Angebot wieder her
+    j.undo();
+    expect(j.privateState('p1').offer).toEqual({ itemId: 'item2', oldItemId: 'item1' });
+    j.chooseItem(null, false); // Host entscheidet: behalten
+    expect(j.privateState('p1').held).toBe('item1');
+    expect(j.publicState().categories[0].tiles[1].dropped).toBe('item2');
+  });
+
+  it('Feld ohne richtige Antwort: Item fliegt raus; Items bleiben beim nächsten Board', () => {
+    const j = new JeopardyGame(itemBoard(), () => players);
+    j.open(1, 0);
+    j.reveal();
+    expect(j.publicState().categories[1].tiles[0].dropped).toBe('item3');
+    j.close();
+    j.open(0, 0);
+    j.judge(true);
+    j.close();
+    const second = board();
+    second.id = 'bbbbbbbbbbbb';
+    second.categories[0].questions[2].item = 'item4';
+    expect(j.nextBoard(second, true)).toBeNull();
+    expect(j.privateState(j.publicState().categories[0].tiles[0].wonBy ?? 'p1').held ?? j.privateState('p2').held).toBeTruthy();
+    expect(j.publicState().itemHolders.length).toBe(1);
+    expect(j.publicState().items.map((i) => i.id).sort()).toEqual(['item1', 'item2', 'item3', 'item4']);
+  });
+});

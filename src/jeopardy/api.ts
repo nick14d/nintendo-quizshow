@@ -1,5 +1,8 @@
 import { useCallback, useState } from 'react';
 import type { JBoard, JBoardSummary, JMedia, JResultRecord } from '../../shared/jeopardy';
+import type { PublicItem } from '../../shared/items';
+
+export type AdminItem = PublicItem & { imageId: string | null; changed: boolean };
 
 /** Derselbe Schlüssel wie auf der Admin-Seite: wer ihn dort schon eingegeben hat, muss ihn hier nicht erneut eingeben. */
 const KEY_STORE = 'lh:adminKey';
@@ -44,6 +47,8 @@ export const jApi = {
   update: (key: string, id: string, b: Partial<JBoard>) => call<JBoard>(key, `/boards/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(b) }),
   duplicate: (key: string, id: string) => call<JBoard>(key, `/boards/${encodeURIComponent(id)}/duplicate`, { method: 'POST' }),
   remove: (key: string, id: string) => call<{ ok: true }>(key, `/boards/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  items: (key: string) => call<{ items: AdminItem[] }>(key, '/items'),
+  saveItem: (key: string, id: string, v: { name: string; description: string; image: string | null }) => call<{ items: AdminItem[] }>(key, `/items/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(v) }),
   upload: (key: string, file: Blob) => call<JMedia>(key, '/media', { method: 'POST', body: file, headers: { 'Content-Type': 'application/octet-stream' } }),
 };
 

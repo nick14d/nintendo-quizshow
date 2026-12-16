@@ -11,7 +11,7 @@ export const newId = () => {
 };
 
 export function emptyQuestion(value: number): JQuestion {
-  return { id: newId(), value, question: '', answer: '', alt: [], image: null, video: null, audio: null };
+  return { id: newId(), value, question: '', answer: '', alt: [], image: null, video: null, audio: null, item: null };
 }
 
 export function emptyCategory(rows: number, values: number[]): JCategory {
@@ -58,6 +58,7 @@ export function previewState(base: PublicState, b: JBoard, open: { ci: number; r
             openedAt: 0,
             media: { playing: false, seq: 0, at: 0, restart: false },
             peek: false,
+            hasItem: !!q.item,
           }
         : null,
     buzzer: 'locked',
@@ -77,6 +78,10 @@ export function previewState(base: PublicState, b: JBoard, open: { ci: number; r
     gameSeq: 0,
     round: 1,
     double: false,
+    items: [],
+    itemHolders: [],
+    itemOffer: null,
+    itemEvent: null,
   };
   return { ...base, mode: 'jeopardy', jeopardy: j };
 }

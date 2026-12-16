@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Heart } from './Heart';
 import { Video } from './Video';
 
@@ -36,6 +36,8 @@ interface Props {
   badge?: string;
   /** Akzent des Schilds. */
   badgeTone?: 'muted' | 'gold';
+  /** Inhalt oben rechts im Kamerabild (z. B. Itemslot bei Jeopardy). */
+  corner?: ReactNode;
 }
 
 function initials(name: string) {
@@ -108,6 +110,7 @@ export function CameraTile(p: Props) {
             ))}
           </div>
         )}
+        {p.corner && <div className="cam-corner">{p.corner}</div>}
         {p.eliminated && <div className="eliminated-label display">Ausgeschieden</div>}
         {p.connected === false && <div className="offline-label">Verbindung getrennt</div>}
       </div>

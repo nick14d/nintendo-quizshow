@@ -6,6 +6,9 @@ import { CameraTile } from '../components/CameraTile';
 import { colorFor } from '../../shared/colors';
 import { BoardView, designVars } from './BoardView';
 import { SmoothImg } from '../components/SmoothImg';
+import { ItemSlot, ItemIcon, ITEMBOX_IMG } from './ItemSlot';
+import type { JPrivateState } from '../../shared/jeopardy';
+import type { PublicItem } from '../../shared/items';
 import { sfx, soundEnabled, soundVolume, useSoundEnabled, useSoundVolume } from '../lib/sound';
 
 const PAD = 24;
@@ -28,10 +31,12 @@ interface Props {
   localStream?: MediaStream | null;
   /** Vorschau im Editor: kein Fenster-Vollbild, keine Töne. */
   contained?: boolean;
+  /** Nur Teilnehmer: eigenes Item (alle anderen sehen nur ein ?). */
+  jPrivate?: JPrivateState | null;
 }
 
 /** Öffentliche Jeopardy-Bühne (Streamview und Teilnehmer). Enthält nur, was der Server öffentlich schickt. */
-export function JeopardyStage({ state, clockOffset, streams, selfId, localStream, contained }: Props) {
+export function JeopardyStage({ state, clockOffset, streams, selfId, localStream, contained, jPrivate }: Props) {
   const j = state.jeopardy!;
   const n = state.players.length;
   const { width: tileW, gap: camGap } = camTileWidth(n);
@@ -46,6 +51,16 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
   useJeopardySounds(j, !contained);
 
   const streamFor = (id: string) => (id === selfId && localStream ? localStream : streams.get(id) ?? null);
+  const itemById = (id: string | null | undefined) => (id ? j.items.find((it) => it.id === id) ?? null : null);
+  const slotSize = Math.max(38, Math.min(62, Math.round(tileW * 0.19)));
+  const slotFor = (pid: string) => {
+    const mine = pid === selfId && jPrivate?.held ? itemById(jPrivate.held) : null;
+    if (mine)
+      return <ItemSlot mode="item" item={mine} size={slotSize} tip={{ title: mine.name, text: mine.description, usage: mine.usage }} testId={`item-slot-${pid}`} pulseKey={jPrivate?.gainSeq} />;
+    if (j.itemHolders.includes(pid)) return <ItemSlot mode="hidden" size={slotSize} testId={`item-slot-${pid}`} />;
+    return <ItemSlot mode="empty" size={slotSize} testId={`item-slot-${pid}`} />;
+  };
+  const hasItems = j.items.length > 0;
 
   return (
     <StageScaler contained={contained}>
@@ -68,8 +83,13 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
               height={mainH}
               active={q ? { ci: q.categoryIndex, ri: q.rowIndex } : null}
               animKey={j.gameSeq}
+              tileExtra={(ci, ri) => {
+                const d = j.categories[ci]?.tiles[ri]?.dropped;
+                return d ? <ItemSlot className="tile-item" mode="item" item={itemById(d)} size={Math.max(34, Math.min(58, Math.round(mainH / Math.max(1, j.rows) / 3.2)))} greyed testId={`tile-item-${ci}-${ri}`} /> : null;
+              }}
             />
           )}
+          <ItemFx j={j} state={state} itemById={itemById} />
           {lj && j.phase === 'question' && <div key={`jf${lj.seq}`} className={`main-flash ${lj.correct ? 'correct' : 'wrong'}`} data-testid={lj.correct ? 'correct-flash' : 'wrong-flash'} />}
           {j.paused && j.phase !== 'final' && (
             <div className="pause-overlay">
@@ -100,6 +120,7 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
                 badge={locked ? 'Gesperrt' : undefined}
                 wrongSeq={lj && !lj.correct && lj.playerId === p.id ? lj.seq : null}
                 correctSeq={lj && lj.correct && lj.playerId === p.id ? lj.seq : null}
+                corner={hasItems ? slotFor(p.id) : undefined}
               />
             );
           })}
@@ -219,6 +240,7 @@ function QuestionCard({ q, j, state, width, height, clockOffset, silent }: { q: 
   const font = questionFont(q.question.length, hasVisual);
   return (
     <div className="jq-card" style={{ width, height, ...(cat?.color ? { ['--jb-cat' as string]: cat.color } : {}) }} data-testid="jeopardy-question">
+      {q.hasItem && <img className="jq-itembox" src={ITEMBOX_IMG} alt="Itembox" data-testid="jq-itembox" draggable={false} />}
       <div className="jq-head">
         <span className="jq-cat display">{q.categoryTitle}</span>
         {j.steal && !q.resolved ? (
@@ -260,6 +282,9 @@ function QuestionCard({ q, j, state, width, height, clockOffset, silent }: { q: 
           <span key={`a${answering.id}`} className="jq-turn" style={{ ['--pc' as string]: colorFor(answering.color).hex, ['--pc-ink' as string]: colorFor(answering.color).ink }} data-testid="jq-answering">
             {answering.name} {j.answeringBy === 'buzzer' ? (j.steal ? 'will klauen' : 'hat gebuzzert') : 'antwortet'}
           </span>
+        )}
+        {j.itemOffer && (
+          <span className="jq-item-note" data-testid="jq-item-offer">{state.players.find((p) => p.id === j.itemOffer)?.name ?? 'Jemand'} entscheidet: Item behalten oder tauschen</span>
         )}
         {!q.resolved && !answering && j.buzzer === 'open' && <span className="jq-buzz-open" data-testid="jq-buzz-open">{j.steal ? `Buzzer frei · ${j.stealValue} Punkte klauen` : 'Buzzer frei'}</span>}
       </div>
@@ -332,6 +357,42 @@ function FinalView({ j, state }: { j: JPublicState; state: PublicState }) {
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+/**
+ * Kurze Einblendung bei Item-Ereignissen: Jemand bekommt ein Item (alle sehen nur die Itembox),
+ * oder ein Item fliegt aus dem Spiel (das sehen alle).
+ */
+function ItemFx({ j, state, itemById }: { j: JPublicState; state: PublicState; itemById: (id: string | null | undefined) => PublicItem | null }) {
+  const ev = j.itemEvent;
+  const first = useRef(ev?.seq ?? null);
+  const [shown, setShown] = useState<number | null>(null);
+  useEffect(() => {
+    if (!ev || ev.seq === first.current) return;
+    setShown(ev.seq);
+    const t = setTimeout(() => setShown(null), 2900);
+    return () => clearTimeout(t);
+  }, [ev?.seq]);
+  if (!ev || shown !== ev.seq) return null;
+  const who = state.players.find((p) => p.id === ev.playerId)?.name;
+  const item = itemById(ev.itemId);
+  return (
+    <div className="item-fx" data-testid={`item-fx-${ev.kind}`}>
+      {ev.kind === 'gain' ? (
+        <div className="item-fx-card gain">
+          <img src={ITEMBOX_IMG} alt="" width={120} draggable={false} />
+          <span className="item-fx-title display">{who ?? 'Jemand'} hat ein Item!</span>
+          <span className="item-fx-sub">Welches, bleibt geheim.</span>
+        </div>
+      ) : (
+        <div className="item-fx-card drop">
+          <ItemIcon item={item} size={110} />
+          <span className="item-fx-title display">{item?.name ?? 'Item'} fliegt raus</span>
+          <span className="item-fx-sub">{who ? `${who} hat getauscht oder behalten` : 'Niemand hat das Feld gewonnen'}</span>
+        </div>
+      )}
     </div>
   );
 }

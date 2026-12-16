@@ -3,8 +3,16 @@
  * Der Server hält pro Session höchstens eine Instanz. Das Board ist eine eingefrorene Kopie der Vorlage.
  * Alle Methoden liefern bei ungültigen Aktionen einen Fehlertext statt zu werfen.
  */
-import type { JBoard, JFinalRow, JHistoryEntry, JHostState, JJudgement, JPhase, JPublicState } from '../shared/jeopardy';
+import type { JBoard, JFinalRow, JHistoryEntry, JHostState, JItemEvent, JJudgement, JPhase, JPrivateState, JPublicState } from '../shared/jeopardy';
+import { boardItems, type PublicItem } from '../shared/items';
 import { mediaRef } from './jeopardyBoards';
+
+export interface JGameOptions {
+  /** Item-ID → Anzeige (Name, Beschreibung, Bild). Ohne: nur die ID. */
+  resolveItem?: (id: string) => PublicItem | null;
+  /** Beim Start vorgesehenes Doppelte-Punkte-Board (seine Items stehen schon im Dropdown). */
+  plannedBoard?: JBoard | null;
+}
 
 export interface JPlayerRef {
   id: string;
@@ -46,12 +54,25 @@ interface PlayState {
   lastJudgement: JJudgement | null;
   final: JFinalRow[] | null;
   historyLen: number;
+  /** Spieler-ID → Item-ID (jeder hat höchstens eins). */
+  held: Record<string, string>;
+  /** Item, das an einem gespielten Feld aus dem Spiel geflogen ist. */
+  dropped: (string | null)[][];
+  /** Item wurde an diesem Feld schon vergeben oder ist rausgeflogen. */
+  itemDone: boolean[][];
+  /** Richtige Antwort auf ein Item-Feld, die Person hat aber schon ein Item: behalten oder tauschen? */
+  offer: { playerId: string; itemId: string; ci: number; ri: number } | null;
+  itemEvent: JItemEvent | null;
+  /** Je Spieler: Zähler, wenn er ein neues Item bekommt. */
+  gainSeq: Record<string, number>;
 }
 
 const MAX_UNDO = 100;
 
 /** Welches Board gerade gespielt wird. Wechselt bei "Nächstes Board"; die Punkte bleiben. */
 interface BoardStage {
+  playedItemIds: string[];
+  plannedItemIds: string[];
   board: JBoard;
   boardId: string;
   /** 1 = erstes Board, 2 = zweites … */
@@ -76,12 +97,33 @@ export class JeopardyGame {
   gameSeq: number;
   now: () => number = () => Date.now();
 
-  constructor(board: JBoard, private players: () => JPlayerRef[], gameSeq = 1) {
+  /** Items aller bisher gespielten Boards dieses Spiels. */
+  private playedItemIds: string[];
+  /** Vorgesehenes zweites Board (nur für Dropdown und Host). */
+  plannedBoardId: string | null;
+  private plannedItemIds: string[];
+  private resolveItem: (id: string) => PublicItem | null;
+
+  constructor(board: JBoard, private players: () => JPlayerRef[], gameSeq = 1, opts: JGameOptions = {}) {
     this.boardId = board.id;
     this.firstBoardId = board.id;
     this.board = structuredClone(board);
     this.gameSeq = gameSeq;
+    this.resolveItem = opts.resolveItem ?? ((id) => ({ id, name: id, description: '', usage: '', image: null }));
+    this.playedItemIds = boardItems(this.board);
+    this.plannedBoardId = opts.plannedBoard?.id ?? null;
+    this.plannedItemIds = opts.plannedBoard ? boardItems(opts.plannedBoard) : [];
     this.s = this.fresh();
+  }
+
+  /** Items, die in diesem Spiel vorkommen (gespielte Boards + vorgesehenes Doppelte-Punkte-Board). */
+  gameItemIds(): string[] {
+    return [...new Set([...this.playedItemIds, ...this.plannedItemIds])];
+  }
+
+  /** Items der bisher gespielten Boards (zum Prüfen beim Board-Wechsel). */
+  usedItemIds(): string[] {
+    return [...this.playedItemIds];
   }
 
   private fresh(): PlayState {
@@ -102,6 +144,12 @@ export class JeopardyGame {
       lastJudgement: null,
       final: null,
       historyLen: 0,
+      held: {},
+      dropped: this.board.categories.map((c) => c.questions.map(() => null)),
+      itemDone: this.board.categories.map((c) => c.questions.map(() => false)),
+      offer: null,
+      itemEvent: null,
+      gainSeq: {},
     };
   }
 
@@ -122,7 +170,7 @@ export class JeopardyGame {
   private pushUndo(withStage = false) {
     const snap: PlayState & { stage?: BoardStage } = structuredClone({ ...this.s, historyLen: this.history.length });
     // Das Board selbst wird nie verändert: eine Referenz reicht für das Rückgängigmachen eines Board-Wechsels.
-    if (withStage) snap.stage = { board: this.board, boardId: this.boardId, round: this.round, double: this.double };
+    if (withStage) snap.stage = { playedItemIds: this.playedItemIds, plannedItemIds: this.plannedItemIds, board: this.board, boardId: this.boardId, round: this.round, double: this.double };
     this.undoStack.push(snap);
     if (this.undoStack.length > MAX_UNDO) this.undoStack.shift();
   }
@@ -140,6 +188,8 @@ export class JeopardyGame {
       this.boardId = stage.boardId;
       this.round = stage.round;
       this.double = stage.double;
+      this.playedItemIds = stage.playedItemIds;
+      this.plannedItemIds = stage.plannedItemIds;
       this.gameSeq++;
     }
     this.history = this.history.slice(0, snap.historyLen);
@@ -297,6 +347,7 @@ export class JeopardyGame {
       this.s.played[cur.ci][cur.ri] = { wonBy: pid };
       this.s.buzzer = 'locked';
       this.log('correct', `${this.name(pid)} richtig: +${value}`);
+      this.giveItem(pid, cur.ci, cur.ri);
     } else {
       if (!this.s.lockedOut.includes(pid)) this.s.lockedOut.push(pid);
       this.s.answeringId = null;
@@ -323,6 +374,7 @@ export class JeopardyGame {
     cur.revealed = true;
     cur.resolved = true;
     if (!this.s.played[cur.ci][cur.ri]) this.s.played[cur.ci][cur.ri] = { wonBy: null };
+    this.dropFieldItem(cur.ci, cur.ri);
     this.s.buzzer = 'locked';
     this.s.answeringId = null;
     this.s.answeringBy = null;
@@ -340,6 +392,7 @@ export class JeopardyGame {
     this.pushUndo();
     if ((cur.resolved || cur.judged) && !this.s.played[cur.ci][cur.ri]) this.s.played[cur.ci][cur.ri] = { wonBy: null };
     const kept = !this.s.played[cur.ci][cur.ri];
+    if (!kept) this.dropFieldItem(cur.ci, cur.ri);
     if (!kept) this.advanceTurn(this.s.chooserId);
     this.leaveQuestion();
     if (kept) this.log('info', 'Frage zurückgelegt');
@@ -351,10 +404,81 @@ export class JeopardyGame {
     if (typeof cur === 'string') return cur;
     this.pushUndo();
     if (!this.s.played[cur.ci][cur.ri]) this.s.played[cur.ci][cur.ri] = { wonBy: null };
+    this.dropFieldItem(cur.ci, cur.ri);
     this.advanceTurn(this.s.chooserId);
     this.leaveQuestion();
     this.log('skip', 'Frage übersprungen');
     return null;
+  }
+
+  // ---------- Items ----------
+
+  private itemName(id: string) {
+    return this.resolveItem(id)?.name ?? id;
+  }
+
+  /** Richtige Antwort auf ein Item-Feld: Item in den Slot oder Tauschangebot, falls schon eins da ist. */
+  private giveItem(pid: string, ci: number, ri: number) {
+    const item = this.q(ci, ri)?.item;
+    if (!item || this.s.itemDone[ci][ri]) return;
+    this.s.itemDone[ci][ri] = true;
+    // Ein altes, noch offenes Angebot wird zuerst entschieden: neues Item verfällt (behalten)
+    if (this.s.offer) this.resolveOffer(false);
+    if (!this.s.held[pid]) {
+      this.s.held[pid] = item;
+      this.s.gainSeq[pid] = (this.s.gainSeq[pid] ?? 0) + 1;
+      this.s.itemEvent = { seq: ++this.seq, kind: 'gain', playerId: pid, ci, ri, itemId: null };
+      this.log('info', `${this.name(pid)} bekommt ein Item (${this.itemName(item)})`);
+    } else {
+      this.s.offer = { playerId: pid, itemId: item, ci, ri };
+      this.log('info', `${this.name(pid)} entscheidet: ${this.itemName(this.s.held[pid])} behalten oder gegen ${this.itemName(item)} tauschen`);
+    }
+  }
+
+  /** Feld ohne richtige Antwort gespielt: sein Item fliegt aus dem Spiel. */
+  private dropFieldItem(ci: number, ri: number) {
+    const item = this.q(ci, ri)?.item;
+    if (!item || this.s.itemDone[ci][ri]) return;
+    this.s.itemDone[ci][ri] = true;
+    this.s.dropped[ci][ri] = item;
+    this.s.itemEvent = { seq: ++this.seq, kind: 'drop', playerId: null, ci, ri, itemId: item };
+    this.log('info', `Item ${this.itemName(item)} fliegt raus (niemand hat das Feld gewonnen)`);
+  }
+
+  private resolveOffer(swap: boolean) {
+    const o = this.s.offer!;
+    const old = this.s.held[o.playerId];
+    const out = swap && old ? old : o.itemId;
+    if (swap) {
+      this.s.held[o.playerId] = o.itemId;
+      this.s.gainSeq[o.playerId] = (this.s.gainSeq[o.playerId] ?? 0) + 1;
+    }
+    // Das Brett, an dem getauscht wurde, ist evtl. schon gewechselt: dann nur das Ereignis ohne Feld
+    if (this.s.dropped[o.ci]?.[o.ri] !== undefined) this.s.dropped[o.ci][o.ri] = out;
+    this.s.itemEvent = { seq: ++this.seq, kind: 'drop', playerId: o.playerId, ci: o.ci, ri: o.ri, itemId: out };
+    this.log('info', `${this.name(o.playerId)} ${swap ? 'tauscht' : 'behält sein Item'}, ${this.itemName(out)} fliegt raus`);
+    this.s.offer = null;
+  }
+
+  /** Spieler (oder Host für ihn) entscheidet: behalten (swap = false) oder tauschen (swap = true). */
+  chooseItem(playerId: string | null, swap: unknown): string | null {
+    const o = this.s.offer;
+    if (!o) return 'Gerade gibt es nichts zu entscheiden.';
+    if (playerId !== null && playerId !== o.playerId) return 'Das entscheidet jemand anderes.';
+    this.pushUndo();
+    this.resolveOffer(swap === true);
+    return null;
+  }
+
+  /** Was nur diese Person sehen darf. */
+  privateState(playerId: string): JPrivateState {
+    const o = this.s.offer;
+    const held = this.s.held[playerId] ?? null;
+    return {
+      held,
+      offer: o && o.playerId === playerId && held ? { itemId: o.itemId, oldItemId: held } : null,
+      gainSeq: this.s.gainSeq[playerId] ?? 0,
+    };
   }
 
   private leaveQuestion() {
@@ -432,6 +556,7 @@ export class JeopardyGame {
   nextBoard(board: JBoard, double: boolean): string | null {
     if (this.s.phase === 'question') return 'Schließ zuerst die offene Frage.';
     this.pushUndo(true);
+    if (this.s.offer) this.resolveOffer(false);
     const b = structuredClone(board);
     if (double) for (const c of b.categories) for (const q of c.questions) q.value *= 2;
     this.board = b;
@@ -439,7 +564,9 @@ export class JeopardyGame {
     this.round += 1;
     this.double = !!double;
     this.gameSeq++;
-    const keep = { scores: this.s.scores, turnId: this.s.turnId };
+    const keep = { scores: this.s.scores, turnId: this.s.turnId, held: this.s.held, gainSeq: this.s.gainSeq, itemEvent: this.s.itemEvent };
+    this.playedItemIds = [...new Set([...this.playedItemIds, ...boardItems(b)])];
+    if (board.id === this.plannedBoardId) this.plannedItemIds = [];
     this.s = { ...this.fresh(), ...keep, historyLen: this.history.length };
     this.paused = false;
     this.log('info', `Runde ${this.round}: ${b.title}${double ? ' · doppelte Punkte' : ''}`);
@@ -451,6 +578,7 @@ export class JeopardyGame {
   end(): string | null {
     if (this.s.phase === 'final') return 'Das Spiel ist schon beendet.';
     this.pushUndo();
+    if (this.s.offer) this.resolveOffer(false);
     const cur = this.s.current;
     if (cur && (cur.resolved || cur.judged) && !this.s.played[cur.ci][cur.ri]) this.s.played[cur.ci][cur.ri] = { wonBy: null };
     this.s.current = null;
@@ -490,7 +618,7 @@ export class JeopardyGame {
         title: c.title,
         color: c.color,
         image: mediaRef(c.image)?.url ?? null,
-        tiles: c.questions.map((qq, ri) => ({ value: qq.value, played: !!this.s.played[ci][ri], wonBy: this.s.played[ci][ri]?.wonBy ?? null })),
+        tiles: c.questions.map((qq, ri) => ({ value: qq.value, played: !!this.s.played[ci][ri], wonBy: this.s.played[ci][ri]?.wonBy ?? null, dropped: this.s.dropped[ci][ri] })),
       })),
       rows: Math.max(0, ...this.board.categories.map((c) => c.questions.length)),
       playedCount,
@@ -515,6 +643,7 @@ export class JeopardyGame {
               openedAt: cur.openedAt,
               media: cur.media,
               peek: cur.peek,
+              hasItem: !!q.item,
             }
           : null,
       buzzer: this.s.buzzer,
@@ -534,6 +663,10 @@ export class JeopardyGame {
       gameSeq: this.gameSeq,
       round: this.round,
       double: this.double,
+      items: this.gameItemIds().map((id) => this.resolveItem(id)).filter((x): x is PublicItem => !!x),
+      itemHolders: Object.keys(this.s.held).filter((id) => this.players().some((p) => p.id === id)),
+      itemOffer: this.s.offer?.playerId ?? null,
+      itemEvent: this.s.itemEvent,
     };
   }
 
@@ -557,6 +690,9 @@ export class JeopardyGame {
       canUndo: this.canUndo(),
       history: this.history.slice(-60),
       played: this.s.played.map((r) => r.map(Boolean)),
+      held: { ...this.s.held },
+      offer: this.s.offer ? { playerId: this.s.offer.playerId, itemId: this.s.offer.itemId } : null,
+      plannedBoardId: this.plannedBoardId,
     };
   }
 }

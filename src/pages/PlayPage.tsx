@@ -3,6 +3,7 @@ import { Navigate, useParams } from 'react-router-dom';
 import { Stage } from '../components/Stage';
 import { JeopardyStage } from '../jeopardy/JeopardyStage';
 import { Buzzer } from '../jeopardy/Buzzer';
+import { ItemMenuList, ItemPrivatePanels } from '../jeopardy/ItemPanels';
 import { useGameConnection } from '../lib/connection';
 import { describeCameraError, pendingCamera, useMediaMesh } from '../lib/media';
 import { storage } from '../lib/storage';
@@ -49,8 +50,9 @@ export function PlayPage() {
     <>
       {conn.state.mode === 'jeopardy' && conn.state.jeopardy ? (
         <>
-          <JeopardyStage state={conn.state} clockOffset={conn.clockOffset} streams={media.streams} selfId={conn.playerId} localStream={media.localStream} />
+          <JeopardyStage state={conn.state} clockOffset={conn.clockOffset} streams={media.streams} selfId={conn.playerId} localStream={media.localStream} jPrivate={conn.jPrivate} />
           <Buzzer socket={conn.socket} j={conn.state.jeopardy} selfId={conn.playerId} />
+          <ItemPrivatePanels j={conn.state.jeopardy} priv={conn.jPrivate} socket={conn.socket} />
         </>
       ) : (
         <Stage state={conn.state} clockOffset={conn.clockOffset} streams={media.streams} selfId={conn.playerId} localStream={media.localStream} />
@@ -109,6 +111,7 @@ export function PlayPage() {
             </div>
           </div>
         )}
+        {conn.state.jeopardy && <ItemMenuList items={conn.state.jeopardy.items} />}
         <Radio />
         {media.cameraError && <span className="error-text small">{describeCameraError(media.cameraError)}</span>}
       </DropMenu>

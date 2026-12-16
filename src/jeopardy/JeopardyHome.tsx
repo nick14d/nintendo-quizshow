@@ -5,13 +5,15 @@ import { ApiError, jApi, type BoardList } from './api';
 import { KeyGate } from './KeyGate';
 import { designVars } from './BoardView';
 import { skeleton } from './draft';
+import { ItemsAdmin } from './ItemsAdmin';
+import { ITEMS_PER_GAME, itemProblem } from '../../shared/items';
 
 interface Props {
   hs: HostState;
   adminKey: string;
   setAdminKey: (k: string) => void;
   onEdit: (id: string) => void;
-  onStart: (id: string) => Promise<boolean>;
+  onStart: (id: string, doubleBoardId: string | null) => Promise<boolean>;
   onBack: () => void;
   onOpenControl: () => void;
 }
@@ -27,6 +29,7 @@ export function JeopardyHome({ hs, adminKey, setAdminKey, onEdit, onStart, onBac
   const [selected, setSelected] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<{ id: string; title: string } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [doubleId, setDoubleId] = useState<string>('');
 
   const load = useCallback(async () => {
     if (!adminKey) return;
@@ -70,6 +73,9 @@ export function JeopardyHome({ hs, adminKey, setAdminKey, onEdit, onStart, onBac
   const players = hs.publicState.players.length;
   const notReady = hs.publicState.players.filter((p) => p.connected && !p.ready);
   const sel = data?.boards.find((b) => b.id === selected) ?? null;
+  const dbl = data?.boards.find((b) => b.id === doubleId && b.id !== selected) ?? null;
+  const gameItems = [...(sel?.items ?? []), ...(dbl?.items ?? [])];
+  const itemErr = itemProblem(gameItems);
 
   return (
     <div className="jhome" data-testid="jeopardy-home">
@@ -142,6 +148,18 @@ export function JeopardyHome({ hs, adminKey, setAdminKey, onEdit, onStart, onBac
                     {sel.categoryTitles.map((t, i) => <span key={i} className="jstart-cat">{t || '…'}</span>)}
                   </div>
                 </div>
+                <label className="field jdouble">
+                  <span>Doppelte-Punkte-Board (zweites Board des Spiels)</span>
+                  <select className="input" value={dbl?.id ?? ''} onChange={(e) => setDoubleId(e.target.value)} data-testid="jeopardy-double-board">
+                    <option value="">Später im Spiel auswählen</option>
+                    {data?.boards.filter((b) => b.id !== sel.id && b.complete).map((b) => (
+                      <option key={b.id} value={b.id}>{b.title || 'Ohne Titel'}{b.items.length ? ` · ${b.items.length} ${b.items.length === 1 ? 'Item' : 'Items'}` : ''}</option>
+                    ))}
+                  </select>
+                </label>
+                <p className={`small ${itemErr ? 'error-text' : 'muted'}`} data-testid="jeopardy-item-count">
+                  {itemErr ?? `${gameItems.length} von ${ITEMS_PER_GAME} Items im Spiel${dbl ? ' (beide Boards zusammen)' : ''}.`}
+                </p>
                 {!sel.complete && <p className="error-text small" data-testid="jeopardy-incomplete">Noch nicht startbereit. {sel.missing} {sel.missing === 1 ? 'Angabe fehlt' : 'Angaben fehlen'}. Im Editor sind sie rot markiert.</p>}
               </>
             ) : (
@@ -159,8 +177,8 @@ export function JeopardyHome({ hs, adminKey, setAdminKey, onEdit, onStart, onBac
             </ul>
             <button
               className="btn btn-primary btn-lg"
-              disabled={!sel || !sel.complete || players === 0 || notReady.length > 0 || lhRound || !!running || !!busy}
-              onClick={() => sel && act('start', () => onStart(sel.id))}
+              disabled={!sel || !sel.complete || !!itemErr || players === 0 || notReady.length > 0 || lhRound || !!running || !!busy}
+              onClick={() => sel && act('start', () => onStart(sel.id, dbl?.id ?? null))}
               data-testid="jeopardy-start"
             >
               Jeopardy starten
@@ -181,6 +199,7 @@ export function JeopardyHome({ hs, adminKey, setAdminKey, onEdit, onStart, onBac
             )}
           </aside>
         </div>
+        {adminKey && <ItemsAdmin adminKey={adminKey} />}
       </KeyGate>
     </div>
   );

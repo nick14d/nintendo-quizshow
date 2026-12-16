@@ -1,6 +1,7 @@
 import { io, type Socket } from 'socket.io-client';
 import { useEffect, useRef, useState } from 'react';
 import { usePreloadImages } from './preload';
+import type { JPrivateState } from '../../shared/jeopardy';
 import type { ClientRole, CommandResult, HostCommand, HostState, PublicState } from '../../shared/types';
 
 export type ConnStatus = 'connecting' | 'online' | 'offline' | 'denied' | 'kicked' | 'notfound';
@@ -23,6 +24,8 @@ export interface GameConnection {
   clockOffset: number;
   /** Nur Host/Streamview: Bilder der laufenden Runde zum Vorladen. */
   preload: string[];
+  /** Nur Teilnehmer: eigenes Jeopardy-Item (sieht sonst niemand). */
+  jPrivate: JPrivateState | null;
   send: (cmd: HostCommand) => Promise<CommandResult>;
 }
 
@@ -35,6 +38,7 @@ export function useGameConnection(auth: Auth | null): GameConnection {
   const [playerId, setPlayerId] = useState<string | null>(null);
   const [clockOffset, setClockOffset] = useState(0);
   const [preload, setPreload] = useState<string[]>([]);
+  const [jPrivate, setJPrivate] = useState<JPrivateState | null>(null);
   const [socket, setSocket] = useState<Socket | null>(null);
   const socketRef = useRef<Socket | null>(null);
   const authKey = auth ? `${auth.role}|${auth.code}|${auth.token ?? ''}|${auth.streamKey ?? ''}` : '';
@@ -70,6 +74,7 @@ export function useGameConnection(auth: Auth | null): GameConnection {
     });
     s.on('state', (st: PublicState) => setState(st));
     s.on('hostState', (hs: HostState) => setHostState(hs));
+    s.on('jPrivate', (p: JPrivateState | null) => setJPrivate(p ?? null));
     s.on('preload', (urls: string[]) => setPreload(Array.isArray(urls) ? urls : []));
     s.on('kicked', () => {
       setStatus('kicked');
@@ -110,7 +115,7 @@ export function useGameConnection(auth: Auth | null): GameConnection {
 
   usePreloadImages(preload);
 
-  return { socket, status, state, hostState, peerId, playerId, clockOffset, preload, send };
+  return { socket, status, state, hostState, peerId, playerId, clockOffset, preload, jPrivate, send };
 }
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
