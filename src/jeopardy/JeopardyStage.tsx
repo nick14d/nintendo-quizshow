@@ -94,7 +94,13 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
 
         <main className="stage-main" ref={mainRef} style={{ left: PAD + SIDEBAR_W + GAP, top: PAD, width: mainW, height: mainH }}>
           {j.phase === 'final' && j.final ? (
-            <FinalView j={j} state={state} />
+            <>
+              {/* Übergang: Das Brett fliegt nach rechts weg, dann beginnt die Siegerehrung */}
+              <div className="jfinal-board-out" aria-hidden="true">
+                <BoardView categories={j.categories} rows={j.rows} design={j.design} width={mainW} height={mainH} active={null} animKey={j.gameSeq} still />
+              </div>
+              <FinalView j={j} state={state} streamFor={streamFor} selfId={selfId ?? null} localStream={localStream ?? null} mainW={mainW} mainH={mainH} />
+            </>
           ) : showQuestion ? (
             <QuestionCard key={`${q.categoryIndex}-${q.rowIndex}-${q.openedAt}`} q={q} j={j} state={state} width={mainW} height={mainH} clockOffset={clockOffset} silent={silent} />
           ) : (
@@ -145,7 +151,7 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
           {lens && j.phase !== 'final' && <LensCard lens={lens} state={state} silent={silent} />}
           {!lens && j.lensShown && j.lensBy && j.phase === 'board' && <LensVeil who={state.players.find((p) => p.id === j.lensBy)?.name ?? 'Jemand'} />}
           <ItemUseBanner j={j} state={state} itemById={itemById} silent={silent} />
-          <ItemFx j={j} state={state} itemById={itemById} />
+          <ItemFx j={j} state={state} itemById={itemById} silent={silent} />
           {lj && j.phase === 'question' && <div key={`jf${lj.seq}`} className={`main-flash ${lj.correct ? 'correct' : 'wrong'}`} data-testid={lj.correct ? 'correct-flash' : 'wrong-flash'} />}
           {j.paused && j.phase !== 'final' && (
             <div className="pause-overlay">
@@ -164,7 +170,33 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
             {use.error && <div className="jtarget-error" data-testid="item-use-error">{use.error}</div>}
           </div>
         )}
-        <footer className="stage-cams" style={{ left: PAD, right: PAD, bottom: PAD, height: camRowH, gap: camGap }}>
+        {j.phase === 'final' && j.final && j.final.length > 3 && (
+          <footer className="stage-cams jfinal-rest-cams" style={{ left: PAD, right: PAD, bottom: PAD, height: camRowH, gap: camGap }} data-testid="final-rest-cams">
+            {j.final.slice(3).map((r, i) => {
+              const p = state.players.find((x) => x.id === r.playerId);
+              const c = colorFor(p?.color ?? null);
+              return (
+                <div key={r.playerId} className="jfinal-rest-cam" style={{ animationDelay: `${FINAL_T.rest + i * 0.12}s` }}>
+                  <CameraTile
+                    width={tileW}
+                    color={c.hex}
+                    ink={c.ink}
+                    name={r.name}
+                    stream={streamFor(r.playerId)}
+                    showVideo={!!p?.hasCamera || (r.playerId === selfId && !!localStream)}
+                    mirrored={p?.mirrored}
+                    connected={p?.connected}
+                    points={r.score}
+                    showPoints
+                    badge={`${r.rank}. Platz`}
+                    testId={`final-cam-${r.name}`}
+                  />
+                </div>
+              );
+            })}
+          </footer>
+        )}
+        <footer className={`stage-cams ${j.phase === 'final' ? 'jfinal-cams-out' : ''}`} style={{ left: PAD, right: PAD, bottom: PAD, height: camRowH, gap: camGap }} aria-hidden={j.phase === 'final' || undefined}>
           {state.players.map((p) => {
             const locked = j.phase === 'question' && j.lockedOut.includes(p.id) && j.answeringId !== p.id;
             const won = winners.has(p.id);
@@ -415,33 +447,60 @@ function SyncedMedia({ kind, url, media, clockOffset, silent }: { kind: 'audio' 
   return <audio ref={(e) => void (ref.current = e)} src={url} preload="auto" />;
 }
 
-function FinalView({ j, state }: { j: JPublicState; state: PublicState }) {
+/**
+ * Endstand: Zuerst steht groß "X gewinnt!", dann schiebt sich die Überschrift nach oben weg und ein Podium
+ * fährt hoch (3., 2., dann 1. Platz), oben drauf die Kameras der drei Besten. Ab Platz 4 eine Reihe darunter.
+ */
+/** Zeitplan der Siegerehrung in Sekunden (muss zu den Animationen in jeopardy.css passen). */
+const FINAL_T = { podium: 4.3, first: 5.4, rest: 6.6 };
+
+function FinalView({ j, state, streamFor, selfId, localStream, mainW, mainH }: { j: JPublicState; state: PublicState; streamFor: (id: string) => MediaStream | null; selfId: string | null; localStream: MediaStream | null; mainW: number; mainH: number }) {
   const rows = j.final!;
-  const top = rows.filter((r) => r.rank === 1);
-  const title =
-    rows.length === 0
-      ? 'Spiel beendet'
-      : top.length === 1
-        ? `${top[0].name} gewinnt!`
-        : top.length === 2
-          ? `Gleichstand: ${top[0].name} & ${top[1].name}`
-          : `Gleichstand zwischen ${top.length} Spielern`;
-  const colorOf = (id: string) => colorFor(state.players.find((p) => p.id === id)?.color ?? null).hex;
+  const player = (id: string) => state.players.find((p) => p.id === id);
+  const podium = rows.slice(0, 3);
+  // Reihenfolge auf dem Podium: 2. links, 1. Mitte, 3. rechts
+  const order = [podium[1], podium[0], podium[2]].filter(Boolean);
+  const restH = 0;
+  const blockH = [Math.round(mainH * 0.3), Math.round(mainH * 0.22), Math.round(mainH * 0.165)];
+  const camW = Math.min(340, Math.floor((mainW - 120) / 3), Math.floor(((mainH - restH - blockH[0] - 60) - NAME_H) / 0.75));
+  // Aufbau: 3. Platz zuerst, dann 2., zuletzt der Sieger
+  const delayOf = [FINAL_T.first - FINAL_T.podium, 0.5, 0];
+  const base = FINAL_T.podium;
   return (
-    <div className="result-main jfinal round-enter" data-testid="jeopardy-final">
-      <div className="result-head">
-        <span className="eyebrow">Endstand · {j.boardTitle}</span>
-        <h1 className="result-title">{title}</h1>
-        {top.length > 0 && <span className="muted result-reason">{top.length === 1 ? 'mit' : 'je'} {fmtScore(top[0].score)} Punkten · {j.playedCount} von {j.totalCount} Fragen gespielt</span>}
+    <div className="jfinal jfinal-pod" data-testid="jeopardy-final">
+      <div className="jfinal-head">
+        <h1 className="result-title">Siegerehrung</h1>
       </div>
-      <div className="result-table">
-        {rows.map((r, i) => (
-          <div key={r.playerId} className={`result-row jfinal-row ${r.rank === 1 ? 'winner' : ''}`} style={{ animationDelay: `${0.25 + i * 0.08}s`, ['--pc' as string]: colorOf(r.playerId) }}>
-            <span className="rank display">{r.rank}.</span>
-            <span className="rname"><span className="jrank-dot" />{r.name}</span>
-            <span className="rpoints display">{fmtScore(r.score)}</span>
-          </div>
-        ))}
+      <div className="jpodium" style={{ bottom: restH }}>
+        {order.map((r) => {
+          const place = rows.indexOf(r); // 0 = Mitte/1., 1 = links, 2 = rechts
+          const p = player(r.playerId);
+          const c = colorFor(p?.color ?? null);
+          const d = base + delayOf[place];
+          return (
+            <div key={r.playerId} className={`jpod jpod-${place + 1} ${r.rank === 1 ? 'is-first' : ''}`} data-testid={`podium-${place + 1}`}>
+              <div className="jpod-cam" style={{ animationDelay: `${d + 0.55}s` }}>
+                <CameraTile
+                  width={place === 0 ? camW : Math.round(camW * 0.86)}
+                  color={c.hex}
+                  ink={c.ink}
+                  name={r.name}
+                  stream={streamFor(r.playerId)}
+                  showVideo={!!p?.hasCamera || (r.playerId === selfId && !!localStream)}
+                  mirrored={p?.mirrored}
+                  connected={p?.connected}
+                  active={r.rank === 1}
+                  activeLabel="Sieger"
+                  testId={`podium-cam-${r.name}`}
+                />
+              </div>
+              <div className="jpod-block" style={{ height: blockH[place], animationDelay: `${d}s`, ['--pc' as string]: c.hex }}>
+                <span className="jpod-rank display">{r.rank}</span>
+                <span className="jpod-score display">{fmtScore(r.score)}</span>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -451,13 +510,15 @@ function FinalView({ j, state }: { j: JPublicState; state: PublicState }) {
  * Kurze Einblendung bei Item-Ereignissen: Jemand bekommt ein Item (alle sehen nur die Itembox),
  * oder ein Item fliegt aus dem Spiel (das sehen alle).
  */
-function ItemFx({ j, state, itemById }: { j: JPublicState; state: PublicState; itemById: (id: string | null | undefined) => PublicItem | null }) {
+function ItemFx({ j, state, itemById, silent }: { j: JPublicState; state: PublicState; itemById: (id: string | null | undefined) => PublicItem | null; silent: boolean }) {
   const ev = j.itemEvent;
   const first = useRef(ev?.seq ?? null);
   const [shown, setShown] = useState<number | null>(null);
   useEffect(() => {
     if (!ev || ev.seq === first.current) return;
     setShown(ev.seq);
+    // Nick: Zelda-"Item erhalten"-Sound, sobald jemand ein Item bekommt
+    if (ev.kind === 'gain' && !silent && soundEnabled() && soundVolume() > 0) sfx.item('get');
     const t = setTimeout(() => setShown(null), 2900);
     return () => clearTimeout(t);
   }, [ev?.seq]);
