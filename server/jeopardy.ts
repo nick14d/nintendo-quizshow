@@ -405,8 +405,8 @@ export class JeopardyGame {
     const owner = pid === cur.owner && !this.s.steal;
     if (owner) {
       if (cur.mods.half) {
+        // Nick: nur der Gewinn halbiert sich, der Abzug bleibt (keine krummen 125er)
         gain = Math.round(gain / 2);
-        loss = Math.round(loss / 2);
         notes.push('Bowser: halbe Punkte');
       }
       if (cur.mods.cherry) {

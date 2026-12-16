@@ -101,6 +101,8 @@ export const CHOMP_MS = 6200;
  */
 export function ChompRun({ run, mainRef, clockOffset, silent, onDone }: { run: JChompRun; mainRef: RefObject<HTMLDivElement>; clockOffset: number; silent: boolean; onDone: () => void }) {
   const box = useRef<HTMLDivElement>(null);
+  const blur = useRef<SVGFEGaussianBlurElement>(null);
+  const blurId = `chomp-mb-${run.seq}`;
   useLayoutEffect(() => {
     const main = mainRef.current;
     const el = box.current;
@@ -163,19 +165,126 @@ export function ChompRun({ run, mainRef, clockOffset, silent, onDone }: { run: J
     const anim = el.animate(frames, { duration: total, fill: 'both' });
     anim.currentTime = Math.max(0, elapsed);
     anim.onfinish = onDone;
+
+    // Das gebissene Feld wackelt bei jedem Biss und bekommt schwarze Risse, die danach wieder verschwinden
+    const biteStart = (pts.length - 1) * 1300;
+    const impacts = [0, 1, 2, 3].map((k) => biteStart + k * 520 + 330);
+    const tileEl = main.querySelector<HTMLElement>(`[data-testid="jb-tile-${run.ci}-${run.ri}"]`);
+    const extra: Animation[] = [];
+    let crackSvg: SVGSVGElement | null = null;
+    if (tileEl) {
+      const shake: Keyframe[] = [{ offset: 0, transform: 'none' }];
+      for (const ms of impacts) {
+        const o = (x: number) => Math.min(1, Math.max(0, x / total));
+        shake.push({ offset: o(ms - 10), transform: 'none' });
+        shake.push({ offset: o(ms + 40), transform: `translate(${face * 9}px, -3px) rotate(${face * 1.6}deg) scale(0.985)`, easing: EASE.out });
+        shake.push({ offset: o(ms + 110), transform: `translate(${-face * 6}px, 2px) rotate(${-face * 1.1}deg)`, easing: EASE.inOut });
+        shake.push({ offset: o(ms + 180), transform: `translate(${face * 3}px, -1px) rotate(${face * 0.5}deg)`, easing: EASE.inOut });
+        shake.push({ offset: o(ms + 250), transform: 'none', easing: EASE.out });
+      }
+      shake.push({ offset: 1, transform: 'none' });
+      const sa = tileEl.animate(shake, { duration: total, fill: 'none' });
+      sa.currentTime = Math.max(0, elapsed);
+      extra.push(sa);
+
+      // Risse: pro Biss eine Gruppe gezackter Linien vom Bisspunkt aus (zufällig, aber für alle gleich)
+      const NS = 'http://www.w3.org/2000/svg';
+      crackSvg = document.createElementNS(NS, 'svg');
+      crackSvg.setAttribute('viewBox', '0 0 100 100');
+      crackSvg.setAttribute('preserveAspectRatio', 'none');
+      crackSvg.setAttribute('class', 'tile-cracks');
+      crackSvg.setAttribute('data-testid', 'tile-cracks');
+      let seed = run.seq * 9301 + 49297;
+      const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+      const cx = 50 + face * 14; // dort, wo das Maul zubeißt
+      const cy = 52;
+      impacts.forEach((ms, k) => {
+        const g = document.createElementNS(NS, 'g');
+        for (let n = 0; n < 3; n++) {
+          let a = rnd() * Math.PI * 2;
+          let x = cx + (rnd() - 0.5) * 8;
+          let y = cy + (rnd() - 0.5) * 8;
+          let d = `M${x.toFixed(1)} ${y.toFixed(1)}`;
+          const len = 3 + Math.floor(rnd() * 3) + k;
+          for (let i = 0; i < len; i++) {
+            a += (rnd() - 0.5) * 1.1;
+            const step = 5 + rnd() * 7;
+            x += Math.cos(a) * step;
+            y += Math.sin(a) * step * 0.8;
+            d += ` L${x.toFixed(1)} ${y.toFixed(1)}`;
+          }
+          const path = document.createElementNS(NS, 'path');
+          path.setAttribute('d', d);
+          path.setAttribute('pathLength', '100');
+          path.setAttribute('vector-effect', 'non-scaling-stroke');
+          path.style.strokeWidth = String(4 - n * 0.8);
+          g.appendChild(path);
+          const grow = path.animate(
+            [
+              { offset: 0, opacity: 0 },
+              { offset: Math.min(1, ms / total), opacity: 0 },
+              { offset: Math.min(1, (ms + 60) / total), opacity: 1, easing: EASE.out },
+              { offset: 1, opacity: 1 },
+            ],
+            { duration: total, fill: 'both' },
+          );
+          grow.currentTime = Math.max(0, elapsed);
+          extra.push(grow);
+        }
+        crackSvg!.appendChild(g);
+      });
+      const fade = crackSvg.animate(
+        [
+          { offset: 0, opacity: 1 },
+          { offset: Math.min(1, (CHOMP_MS - 380) / total), opacity: 1 },
+          { offset: Math.min(1, (CHOMP_MS - 60) / total), opacity: 0, easing: EASE.inOut },
+          { offset: 1, opacity: 0 },
+        ],
+        { duration: total, fill: 'both' },
+      );
+      fade.currentTime = Math.max(0, elapsed);
+      extra.push(fade);
+      tileEl.appendChild(crackSvg);
+    }
+
+    // Bewegungsunschärfe: Weichzeichner in Laufrichtung, je schneller, desto stärker
+    let raf = 0;
+    let last: { x: number; y: number } | null = null;
+    let bx = 0;
+    let by = 0;
+    const loop = () => {
+      const r = el.getBoundingClientRect();
+      const c = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      if (last) {
+        bx = bx * 0.6 + Math.min(16, Math.abs(c.x - last.x) * 0.45) * 0.4;
+        by = by * 0.6 + Math.min(10, Math.abs(c.y - last.y) * 0.45) * 0.4;
+        blur.current?.setAttribute('stdDeviation', `${bx.toFixed(2)} ${by.toFixed(2)}`);
+      }
+      last = c;
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
     // Kettenhund-Geräusch bei jedem Sprung und Biss
     const timers: number[] = [];
     if (!silent && canPlay())
       for (const ms of [260, 1560, 2860, 4230, 4750, 5270, 5790]) if (ms > elapsed) timers.push(window.setTimeout(() => sfx.item('chomp'), ms - elapsed));
     return () => {
       anim.cancel();
+      extra.forEach((a) => a.cancel());
+      crackSvg?.remove();
+      cancelAnimationFrame(raf);
       timers.forEach(clearTimeout);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run.seq]);
   return (
     <div ref={box} className="fx-chomp" style={{ width: 230 }} data-testid="fx-chomp">
-      <img src="/items/chomp-run.webp" alt="" className="fx-chomp-img" />
+      <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
+        <filter id={blurId} x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur ref={blur} stdDeviation="0 0" />
+        </filter>
+      </svg>
+      <img src="/items/chomp-run.webp" alt="" className="fx-chomp-img" style={{ filter: `url(#${blurId}) drop-shadow(0 12px 14px rgba(0,0,0,.45))` }} />
     </div>
   );
 }
@@ -308,7 +417,6 @@ export function LensVeil({ who }: { who: string }) {
       <div className="fx-lens-card is-veil">
         <img src="/items/lens.webp" alt="" className="fx-lens-img" />
         <span className="fx-lens-cat display">{who} schaut durchs Auge der Wahrheit</span>
-        <span className="fx-lens-label">Welche Frage, sehen nur {who} und die Zuschauer.</span>
       </div>
     </div>
   );

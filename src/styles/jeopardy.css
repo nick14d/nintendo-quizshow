@@ -592,3 +592,6 @@
 .fx-lens-card.is-veil .fx-lens-img { animation: lens-sway 2.2s ease-in-out infinite alternate; }
 @keyframes lens-shimmer { from { backdrop-filter: blur(1px) saturate(1.2); } to { backdrop-filter: blur(3px) saturate(1.6) hue-rotate(-12deg); } }
 @keyframes lens-sway { from { transform: rotate(-10deg) translateX(-8px); } to { transform: rotate(10deg) translateX(8px); } }
+/* Kettenhund-Biss: schwarze Risse im Feld */
+.jb-tile .tile-cracks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 3; }
+.jb-tile .tile-cracks path { fill: none; stroke: #05070c; stroke-linecap: round; stroke-linejoin: round; opacity: 0; filter: drop-shadow(0 1px 0 rgba(255,255,255,.18)); }
