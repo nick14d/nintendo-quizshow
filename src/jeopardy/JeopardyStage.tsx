@@ -123,7 +123,15 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
                         <img src="/items/luma.webp" alt="Luma" />
                       </span>
                     )}
-                    {mined && !t?.played && <img className="tile-mine" src="/items/ink.webp" alt="Tintenmine" data-testid={`tile-mine-${ci}-${ri}`} />}
+                    {mined && !t?.played && (
+                      <>
+                        {/* Gestrichelter Rahmen, der um das verminte Feld herumläuft */}
+                        <svg className="tile-mine-ring" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                          <rect x="1.2" y="1.6" width="97.6" height="96.8" rx="2.5" ry="4" pathLength={100} vectorEffect="non-scaling-stroke" />
+                        </svg>
+                        <img className="tile-mine" src="/items/ink.webp" alt="Tintenmine" data-testid={`tile-mine-${ci}-${ri}`} />
+                      </>
+                    )}
                   </>
                 );
               }}

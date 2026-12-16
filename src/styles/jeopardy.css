@@ -566,3 +566,15 @@
 .stage-root.target-field .jtarget-error { top: auto; bottom: 90px; }
 /* Gespieltes Feld, auf dem ein Item lag: ausgegraute Itembox (unter einem rausgeflogenen Item) */
 .jb-tile .tile-itembox { position: absolute; right: 6px; height: auto; filter: grayscale(1) brightness(.7); opacity: .7; pointer-events: none; }
+/* Tintenmine: gestrichelter, umlaufender Rahmen (nur Leger und Streamview sehen ihn) */
+.jb-tile .tile-mine-ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.jb-tile .tile-mine-ring rect { fill: none; stroke: #ff5aa5; stroke-width: 4; stroke-linecap: round;
+  stroke-dasharray: 3 2.2; filter: drop-shadow(0 0 4px rgba(255,90,165,.55)); animation: mine-march 6s linear infinite; }
+@keyframes mine-march { to { stroke-dashoffset: -100; } }
+/* Blitz: jede Kamera zittert in eigenem Takt, nicht synchron */
+.stage-cams > .cam-tile.is-paralyzed:nth-child(2n) { animation-duration: .31s; animation-direction: reverse; }
+.stage-cams > .cam-tile.is-paralyzed:nth-child(3n) { animation-duration: .44s; animation-delay: -.17s; }
+.stage-cams > .cam-tile.is-paralyzed:nth-child(3n+1) { animation-delay: -.09s; }
+.stage-cams > .cam-tile.is-paralyzed:nth-child(4n+2) { animation-name: cam-shake-b; animation-duration: .36s; animation-delay: -.23s; }
+.stage-cams > .cam-tile.is-paralyzed:nth-child(5n) { animation-duration: .5s; animation-delay: -.31s; }
+@keyframes cam-shake-b { 0%, 100% { translate: 0 0; } 20% { translate: 1.5px -1px; } 45% { translate: -1px 1.5px; } 70% { translate: 1px 1px; } 85% { translate: -1.5px -.5px; } }

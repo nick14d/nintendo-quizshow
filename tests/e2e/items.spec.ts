@@ -227,6 +227,7 @@ test('Items einsetzen: Bowser per Facecam, Host-Timer, Tintenmine per Feld', asy
   await nick.getByTestId('jb-tile-0-1').click();
   await expect(nick.getByTestId('tile-mine-0-1')).toBeVisible();
   await expect(stream.getByTestId('tile-mine-0-1')).toBeVisible();
+  await shot(stream, 'mine-rahmen-stream');
   await expect(rosti.getByTestId('tile-mine-0-1')).toHaveCount(0);
   await expect(host.getByTestId('jc-mines')).toContainText('Mario');
   await host.getByTestId('jb-tile-0-1').click();
