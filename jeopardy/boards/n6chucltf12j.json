@@ -27,7 +27,7 @@
           "image": null,
           "video": null,
           "audio": null,
-          "item": null
+          "item": "bowser"
         }
       ]
     },
@@ -46,7 +46,7 @@
           "image": null,
           "video": null,
           "audio": null,
-          "item": null
+          "item": "oneup"
         }
       ]
     },
@@ -65,7 +65,8 @@
           "image": null,
           "video": null,
           "audio": null,
-          "item": null
+          "item": "lens",
+          "lumaTip": "Geil"
         }
       ]
     },
@@ -84,7 +85,7 @@
           "image": null,
           "video": null,
           "audio": null,
-          "item": null
+          "item": "chomp"
         }
       ]
     },
@@ -103,11 +104,11 @@
           "image": null,
           "video": null,
           "audio": null,
-          "item": null
+          "item": "luma"
         }
       ]
     }
   ],
   "createdAt": 1796931734762,
-  "updatedAt": 1797390637604
+  "updatedAt": 1797390745005
 }
