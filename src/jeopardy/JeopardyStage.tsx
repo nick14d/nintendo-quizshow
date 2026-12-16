@@ -189,7 +189,6 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
                     points={r.score}
                     showPoints
                     badge={`${r.rank}. Platz`}
-                    badgeTone="gold"
                     testId={`final-cam-${r.name}`}
                   />
                 </div>
@@ -457,15 +456,6 @@ const FINAL_T = { podium: 4.3, first: 5.4, rest: 6.6 };
 
 function FinalView({ j, state, streamFor, selfId, localStream, mainW, mainH }: { j: JPublicState; state: PublicState; streamFor: (id: string) => MediaStream | null; selfId: string | null; localStream: MediaStream | null; mainW: number; mainH: number }) {
   const rows = j.final!;
-  const top = rows.filter((r) => r.rank === 1);
-  const title =
-    rows.length === 0
-      ? 'Spiel beendet'
-      : top.length === 1
-        ? `${top[0].name} gewinnt!`
-        : top.length === 2
-          ? `Gleichstand: ${top[0].name} & ${top[1].name}`
-          : `Gleichstand zwischen ${top.length} Spielern`;
   const player = (id: string) => state.players.find((p) => p.id === id);
   const podium = rows.slice(0, 3);
   // Reihenfolge auf dem Podium: 2. links, 1. Mitte, 3. rechts
@@ -479,9 +469,7 @@ function FinalView({ j, state, streamFor, selfId, localStream, mainW, mainH }: {
   return (
     <div className="jfinal jfinal-pod" data-testid="jeopardy-final">
       <div className="jfinal-head">
-        <span className="eyebrow">Endstand · {j.boardTitle}</span>
-        <h1 className="result-title">{title}</h1>
-        {top.length > 0 && <span className="muted result-reason">{top.length === 1 ? 'mit' : 'je'} {fmtScore(top[0].score)} Punkten · {j.playedCount} von {j.totalCount} Fragen gespielt</span>}
+        <h1 className="result-title">Siegerehrung</h1>
       </div>
       <div className="jpodium" style={{ bottom: restH }}>
         {order.map((r) => {

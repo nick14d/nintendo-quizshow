@@ -347,7 +347,7 @@ test('Spielablauf mit Host, 4 Testspielern und Streamview', async ({ browser, re
   // Spiel beenden → Endstand
   await host.getByTestId('jc-end').click();
   await host.getByTestId('jc-end-confirm').click();
-  for (const p of all) await expect(p.getByTestId('jeopardy-final')).toContainText('Testspieler 2 gewinnt!');
+  for (const p of all) await expect(p.getByTestId('podium-1')).toContainText('Testspieler 2');
   // Siegerehrung: Podium für Platz 1–3, ab Platz 4 kommen die Kameras unten zurück
   await expect(stream.getByTestId('podium-1')).toContainText('Testspieler 2');
   await expect(stream.getByTestId('podium-2')).toContainText('Testspieler 1');
@@ -447,7 +447,7 @@ test('Gleichzeitige und mehrfache Buzzer, Verbindungsabbruch, Rückgängig, Ende
   await host.getByTestId('jc-end-confirm').click();
   await expect(stream.getByTestId('jeopardy-final')).toBeVisible();
   await expect(stream.getByTestId('jeopardy-question')).toHaveCount(0);
-  await expect(stream.getByTestId('jeopardy-final')).toContainText('Testspieler 4 gewinnt!');
+  await expect(stream.getByTestId('podium-1')).toContainText('Testspieler 4');
 });
 
 test('Nächstes Board mit doppelten Punkten: Punkte bleiben, Host wählt das Board', async ({ browser, request }) => {
@@ -494,7 +494,7 @@ test('Nächstes Board mit doppelten Punkten: Punkte bleiben, Host wählt das Boa
   // Endstand ist ebenfalls kein Schluss: weiter mit einem Board geht auch von dort
   await host.getByTestId('jc-end').click();
   await host.getByTestId('jc-end-confirm').click();
-  await expect(stream.getByTestId('jeopardy-final')).toContainText('Testspieler 2 gewinnt!');
+  await expect(stream.getByTestId('podium-1')).toContainText('Testspieler 2');
   await expect(host.getByTestId('jc-final').getByTestId('jc-next')).toBeVisible();
 });
 
