@@ -47,6 +47,8 @@ export interface JQuestion {
   audio?: string | null;
   /** Item auf diesem Feld (ID aus shared/items.ts) oder null. */
   item?: string | null;
+  /** Luma-Tipp: sichtbar, sobald jemand Luma eingesetzt hat. */
+  lumaTip?: string | null;
 }
 
 export interface JCategory {
@@ -162,6 +164,8 @@ export interface JPublicTile {
   wonBy?: string | null;
   /** Item, das an diesem (gespielten) Feld aus dem Spiel geflogen ist (ausgegraut angezeigt). */
   dropped?: string | null;
+  /** Luma-Feld (nur sichtbar, wenn Luma eingesetzt wurde). */
+  luma?: boolean;
 }
 
 export interface JPublicCategory {
@@ -202,6 +206,58 @@ export interface JPublicQuestion {
   peek: boolean;
   /** Auf diesem Feld liegt ein Item (welches, bleibt geheim). */
   hasItem: boolean;
+  /** Wer diese Frage beantwortet (Wählender oder per Boo-Hoo Beschenkter). */
+  ownerId: string | null;
+  /** Wirkungen von Items auf diese Frage. */
+  mods: JQuestionMods;
+  /** Countdown für die Antwort (Host-Timer oder Tintenmine). */
+  timer: JTimer | null;
+  /** Tipp eines Luma-Felds (nur wenn Luma eingesetzt wurde). */
+  lumaTip: string | null;
+}
+
+export interface JQuestionMods {
+  /** Bowser-Feld: halbe Punkte (Gewinn und Abzug). */
+  half: boolean;
+  /** Doppelkirsche: doppelter Gewinn. */
+  cherry: boolean;
+  /** Superstern: kein Abzug. */
+  star: boolean;
+  /** 1-UP eingesetzt / schon verbraucht (erster Fehlversuch). */
+  oneUp: boolean;
+  oneUpSpent: boolean;
+  /** Tintenmine lag auf dem Feld. */
+  mine: boolean;
+  /** Der Kettenhund hat das Feld ausgesucht. */
+  chomp: boolean;
+  /** Boo-Hoo: von wem die Frage weitergegeben wurde. */
+  booFrom: string | null;
+}
+
+export interface JTimer {
+  durationMs: number;
+  /** Serverzeit, zu der die Zeit abläuft. */
+  endsAt: number;
+  ink: boolean;
+}
+
+/** Jemand setzt ein Item ein (alle sehen es kurz). */
+export interface JItemUse {
+  seq: number;
+  playerId: string;
+  itemId: string;
+  /** Ziel, falls öffentlich (bei Bowser und Kettenhund geheim). */
+  targetId: string | null;
+}
+
+/** Kettenhund-Lauf: zwei Felder abklappern, dann das gewählte anbeißen. */
+export interface JChompRun {
+  seq: number;
+  targetId: string;
+  path: [number, number][];
+  ci: number;
+  ri: number;
+  at: number;
 }
 
 export interface JPublicState {
@@ -250,6 +306,32 @@ export interface JPublicState {
   itemOffer: string | null;
   /** Letztes Item-Ereignis (für Animationen). */
   itemEvent: JItemEvent | null;
+  /** Letzter Item-Einsatz. */
+  itemUse: JItemUse | null;
+  /** Vom Blitz getroffen (nächste falsche Antwort doppelt, keine Items). */
+  paralyzed: string[];
+  /** Luma wurde eingesetzt: Tipp-Felder sind markiert. */
+  luma: boolean;
+  /** Jemand nutzt gerade das Auge der Wahrheit (welches Feld, sieht nur die Person und der Stream). */
+  lensBy: string | null;
+  chompRun: JChompRun | null;
+}
+
+/** Nur für Host und Streamview: wo Minen liegen und was das Auge der Wahrheit zeigt. */
+export interface JStreamState {
+  mines: { ci: number; ri: number; by: string }[];
+  lens: JLensView | null;
+  /** Wer welche ausstehenden Wirkungen trägt (Bowser, Kettenhund, Kirsche, Stern). */
+  pending: Record<string, string[]>;
+}
+
+export interface JLensView {
+  playerId: string;
+  ci: number;
+  ri: number;
+  categoryTitle: string;
+  value: number;
+  question: string;
 }
 
 export interface JItemEvent {
@@ -267,6 +349,10 @@ export interface JItemEvent {
 export interface JPrivateState {
   held: string | null;
   offer: { itemId: string; oldItemId: string } | null;
+  /** Eigene Tintenminen. */
+  mines: { ci: number; ri: number }[];
+  /** Was das eigene Auge der Wahrheit zeigt. */
+  lens: JLensView | null;
   /** Zählt hoch, wenn man selbst ein neues Item bekommt (für die Vorstellung). */
   gainSeq: number;
 }
@@ -300,11 +386,15 @@ export interface JHostState {
   offer: { playerId: string; itemId: string } | null;
   /** Vorgesehenes Doppelte-Punkte-Board (beim Start gewählt). */
   plannedBoardId: string | null;
+  stream: JStreamState;
 }
 
 export type JeopardyCommand =
   | { type: 'jStart'; boardId: string; adminKey: string; doubleBoardId?: string | null }
   | { type: 'jItemChoice'; swap: boolean }
+  | { type: 'jTimer'; seconds: number | null }
+  | { type: 'jLens'; categoryIndex: number; rowIndex: number }
+  | { type: 'jLensClose' }
   | { type: 'jOpen'; categoryIndex: number; rowIndex: number }
   | { type: 'jBuzzer'; open: boolean }
   | { type: 'jGrant'; playerId: string | null }

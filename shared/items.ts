@@ -17,17 +17,118 @@ export interface ItemDef {
   image: string | null;
 }
 
+/** Worauf ein Item zielt: anderen Spieler, ein Feld oder nichts. */
+export type ItemTarget = 'player' | 'field' | null;
+
+export interface ItemDefFull extends ItemDef {
+  target: ItemTarget;
+  /** Sound beim Einsetzen (Datei public/sounds/item-<name>.mp3) oder null. */
+  sound: string | null;
+}
+
 /**
- * Die 10 Items. PLATZHALTER: Namen, Texte, Bilder und Wirkung kommen von Nick und Naives.
+ * Die 10 Items von Nick und Naives (16.12.2026). Jedes Item wirkt genau einmal und ist danach weg.
  * IDs bitte nie ändern, sie stehen in gespeicherten Boards.
  */
-export const ITEM_DEFS: ItemDef[] = Array.from({ length: 10 }, (_, i) => ({
-  id: `item${i + 1}`,
-  name: `Item ${i + 1}`,
-  description: 'Wirkung folgt.',
-  usage: 'Benutzung folgt.',
-  image: null,
-}));
+export const ITEM_DEFS: ItemDefFull[] = [
+  {
+    id: 'bowser',
+    name: 'Bowser-Feld',
+    description: 'Die nächste Frage, die der gewählte Spieler aussucht, bringt nur halbe Punkte, auch beim Abzug.',
+    usage: 'Jederzeit einsetzbar. Wähle danach einen anderen Spieler aus.',
+    image: '/items/bowser.webp',
+    target: 'player',
+    sound: null,
+  },
+  {
+    id: 'oneup',
+    name: '1-UP',
+    description: 'Eine zweite Chance: Ist die erste Antwort falsch, darfst du es noch einmal versuchen.',
+    usage: 'Nur in deinem Zug, wenn deine Frage offen ist und bevor du antwortest.',
+    image: '/items/oneup.webp',
+    target: null,
+    sound: 'oneup',
+  },
+  {
+    id: 'cherry',
+    name: 'Doppelkirsche',
+    description: 'Deine nächste Frage bringt doppelte Punkte, wenn du richtig liegst. Falsch kostet ganz normal.',
+    usage: 'Nur wenn du am Zug bist und noch kein Feld gewählt hast.',
+    image: '/items/cherry.webp',
+    target: null,
+    sound: 'cherry',
+  },
+  {
+    id: 'chomp',
+    name: 'Kettenhund',
+    description: 'Der gewählte Spieler darf in seinem nächsten Zug kein Feld wählen: Der Kettenhund schnappt sich eine zufällige Frage.',
+    usage: 'Jederzeit einsetzbar. Wähle danach einen anderen Spieler aus.',
+    image: '/items/chomp.webp',
+    target: 'player',
+    sound: null,
+  },
+  {
+    id: 'lens',
+    name: 'Auge der Wahrheit',
+    description: 'Du darfst dir eine Frage vorab ansehen und dann entscheiden, ob du sie nimmst.',
+    usage: 'Nur wenn du am Zug bist. Sag dem Host, welches Feld du sehen willst.',
+    image: '/items/lens.webp',
+    target: null,
+    sound: null,
+  },
+  {
+    id: 'lightning',
+    name: 'Blitz',
+    description: 'Trifft alle anderen: Bei ihrer nächsten falschen Antwort gibt es doppelten Abzug. Wer getroffen ist, kann keine Items nutzen.',
+    usage: 'Jederzeit, außer wenn gerade eine Frage offen ist.',
+    image: '/items/lightning.webp',
+    target: null,
+    sound: null,
+  },
+  {
+    id: 'boo',
+    name: 'Boo-Hoo',
+    description: 'Gib deine offene Frage an einen anderen Spieler weiter. Er bekommt die Punkte oder den Abzug.',
+    usage: 'Wenn deine Frage offen ist und bevor du antwortest. Wähle danach einen Spieler aus.',
+    image: '/items/boo.webp',
+    target: 'player',
+    sound: 'boo',
+  },
+  {
+    id: 'luma',
+    name: 'Luma',
+    description: 'Für alle: Felder mit Tipp werden auf dem Brett markiert und zeigen ihren Tipp, sobald sie offen sind.',
+    usage: 'Jederzeit, außer wenn gerade eine Frage offen ist.',
+    image: '/items/luma.webp',
+    target: null,
+    sound: 'luma',
+  },
+  {
+    id: 'star',
+    name: 'Superstern',
+    description: 'Bei deiner nächsten Frage gibt es keinen Abzug, wenn du falsch liegst.',
+    usage: 'Nur wenn du am Zug bist und noch kein Feld gewählt hast.',
+    image: '/items/star.webp',
+    target: null,
+    sound: null,
+  },
+  {
+    id: 'ink',
+    name: 'Tintenmine',
+    description: 'Leg eine Mine auf ein Feld: Wer es wählt, hat nur 15 Sekunden für die Antwort.',
+    usage: 'Wenn keine Frage offen ist. Klick danach das Feld an.',
+    image: '/items/ink.webp',
+    target: 'field',
+    sound: null,
+  },
+];
+
+/** Sekunden bei der Tintenmine. */
+export const INK_SECONDS = 15;
+/** Timer-Stufen für den Host. */
+export const TIMER_OPTIONS = [5, 10, 15, 20];
+
+export const itemDef = (id: string) => ITEM_DEFS.find((d) => d.id === id);
 
 export const ITEM_IDS = new Set(ITEM_DEFS.map((d) => d.id));
 export const isItemId = (v: unknown): v is string => typeof v === 'string' && ITEM_IDS.has(v);
@@ -47,6 +148,7 @@ export interface PublicItem {
   description: string;
   usage: string;
   image: string | null;
+  target: ItemTarget;
 }
 
 /** Item mit Überschreibung zusammenführen. mediaUrl wandelt eine Medien-ID in eine URL. */
@@ -59,6 +161,7 @@ export function resolveItem(id: string, ov: ItemOverride | undefined, mediaUrl: 
     description: ov?.description?.trim() || d.description,
     usage: d.usage,
     image: ov?.image ? mediaUrl(ov.image) : d.image,
+    target: d.target,
   };
 }
 

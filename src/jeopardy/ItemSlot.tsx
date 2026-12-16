@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import type { PublicItem } from '../../shared/items';
 
-export const ITEMBOX_IMG = '/items/itembox.png';
+export const ITEMBOX_IMG = '/items/itembox.webp';
 
 /** Bild eines Items, ohne Bild die Anfangsbuchstaben. */
 export function ItemIcon({ item, size }: { item: PublicItem | null | undefined; size: number }) {

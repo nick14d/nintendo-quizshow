@@ -378,6 +378,8 @@ export class JeopardyBoards {
           if (hint) out.hint = hint;
           if (src) out.source = src;
           out.item = isItemId(q?.item) ? q.item : null;
+          const luma = text(q?.lumaTip, J_LIMITS.maxExtra);
+          if (luma) out.lumaTip = luma;
           void ci;
           return out;
         }),

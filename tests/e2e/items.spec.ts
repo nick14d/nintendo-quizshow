@@ -31,23 +31,23 @@ test('Items: zuordnen, bekommen, geheim halten, tauschen, rausfliegen', async ({
   // Höchstens 5 Items pro Board, keins doppelt
   const tooMany = await request.post('/api/jeopardy/boards', {
     headers: { 'X-Admin-Key': KEY },
-    data: { title: 'Zu viele', categories: [{ title: 'A', questions: [1, 2, 3, 4, 5, 6].map((v, i) => ({ value: v * 100, question: 'q', answer: 'a', item: `item${i + 1}` })) }] },
+    data: { title: 'Zu viele', categories: [{ title: 'A', questions: [1, 2, 3, 4, 5, 6].map((v, i) => ({ value: v * 100, question: 'q', answer: 'a', item: ['bowser','oneup','cherry','chomp','lens','lightning'][i] })) }] },
   });
   expect(tooMany.status()).toBe(400);
   const dup = await request.post('/api/jeopardy/boards', {
     headers: { 'X-Admin-Key': KEY },
-    data: { title: 'Doppelt', categories: [{ title: 'A', questions: [1, 2].map((v) => ({ value: v * 100, question: 'q', answer: 'a', item: 'item1' })) }] },
+    data: { title: 'Doppelt', categories: [{ title: 'A', questions: [1, 2].map((v) => ({ value: v * 100, question: 'q', answer: 'a', item: 'bowser' })) }] },
   });
   expect(dup.status()).toBe(400);
 
   // Item umbenennen (nur Name/Beschreibung/Bild)
-  const ren = await request.put('/api/jeopardy/items/item1', { headers: { 'X-Admin-Key': KEY }, data: { name: 'Pilz', description: 'Gibt dir einen Schub.' } });
+  const ren = await request.put('/api/jeopardy/items/bowser', { headers: { 'X-Admin-Key': KEY }, data: { name: 'Pilz', description: 'Gibt dir einen Schub.' } });
   expect(ren.status()).toBe(200);
   expect((await request.put('/api/jeopardy/items/gibtsnicht', { headers: { 'X-Admin-Key': KEY }, data: { name: 'x' } })).status()).toBe(400);
 
-  await seed(request, 'Items Runde 1', { '0-0': 'item1', '1-0': 'item2', '0-1': 'item3' });
-  await seed(request, 'Items Doppelt', { '0-0': 'item4', '1-1': 'item5' });
-  await seed(request, 'Items Zuviel', { '0-0': 'item6', '0-1': 'item7', '1-0': 'item8' });
+  await seed(request, 'Items Runde 1', { '0-0': 'bowser', '1-0': 'oneup', '0-1': 'cherry' });
+  await seed(request, 'Items Doppelt', { '0-0': 'chomp', '1-1': 'lens' });
+  await seed(request, 'Items Zuviel', { '0-0': 'lightning', '0-1': 'boo', '1-0': 'luma' });
 
   const s = await createSession(browser, 'Naives');
   const rosti = (await joinAs(browser, s.invite, 'Rosti')).page;
@@ -65,8 +65,8 @@ test('Items: zuordnen, bekommen, geheim halten, tauschen, rausfliegen', async ({
   await host.getByTestId('jboard-Items Runde 1').getByTestId('jedit').click();
   await host.getByTestId('jb-tile-1-1').click();
   const sel = host.getByTestId('jed-q-item');
-  await expect(sel.locator('option[value="item1"]')).toHaveAttribute('disabled', '');
-  await sel.selectOption('item9');
+  await expect(sel.locator('option[value="bowser"]')).toHaveAttribute('disabled', '');
+  await sel.selectOption('star');
   await expect(host.getByTestId('jed-tile-item-1-1')).toBeVisible();
   await shot(host, 'editor-item');
   await host.getByTestId('jed-back').click();
@@ -101,12 +101,12 @@ test('Items: zuordnen, bekommen, geheim halten, tauschen, rausfliegen', async ({
   await expect(rosti.getByTestId('item-reveal')).toContainText('Pilz');
   await shot(rosti, 'neues-item-eigene-sicht');
   await expect(slot(rosti, 'Rosti')).toHaveAttribute('data-mode', 'item');
-  await expect(slot(rosti, 'Rosti')).toHaveAttribute('data-item', 'item1');
+  await expect(slot(rosti, 'Rosti')).toHaveAttribute('data-item', 'bowser');
   for (const p of [nick, stream]) await expect(slot(p, 'Rosti')).toHaveAttribute('data-mode', 'hidden');
   await expect(stream.getByTestId('item-fx-gain')).toBeVisible();
   await shot(stream, 'item-bekommen-stream');
   // Kein Client außer Rosti erfährt, welches Item Rosti hat
-  expect(await nick.content()).not.toContain('data-item="item1"');
+  expect(await nick.content()).not.toContain('data-item="bowser"');
   await rosti.waitForTimeout(5000);
   await shot(rosti, 'itemslot-eigen');
   await shot(nick, 'itemslot-andere');
@@ -122,12 +122,12 @@ test('Items: zuordnen, bekommen, geheim halten, tauschen, rausfliegen', async ({
   await shot(rosti, 'behalten-oder-tauschen');
   await rosti.getByTestId('item-swap').click();
   await expect(rosti.getByTestId('item-offer')).toHaveCount(0);
-  await expect(slot(rosti, 'Rosti')).toHaveAttribute('data-item', 'item3');
+  await expect(slot(rosti, 'Rosti')).toHaveAttribute('data-item', 'cherry');
   await expect(stream.getByTestId('item-fx-drop')).toContainText('Pilz');
   await shot(stream, 'item-fliegt-raus');
   await host.getByTestId('jc-close').click();
   // Ausgegrautes Item oben rechts am beantworteten Feld, für alle sichtbar
-  for (const p of [rosti, nick, stream]) await expect(p.getByTestId('tile-item-0-1')).toHaveAttribute('data-item', 'item1');
+  for (const p of [rosti, nick, stream]) await expect(p.getByTestId('tile-item-0-1')).toHaveAttribute('data-item', 'bowser');
   await stream.waitForTimeout(2500);
   await shot(stream, 'feld-mit-ausgegrautem-item');
 
@@ -135,5 +135,5 @@ test('Items: zuordnen, bekommen, geheim halten, tauschen, rausfliegen', async ({
   await host.getByTestId('jb-tile-1-0').click();
   await host.getByTestId('jc-reveal').click();
   await host.getByTestId('jc-close').click();
-  await expect(stream.getByTestId('tile-item-1-0')).toHaveAttribute('data-item', 'item2');
+  await expect(stream.getByTestId('tile-item-1-0')).toHaveAttribute('data-item', 'oneup');
 });

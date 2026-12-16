@@ -3,8 +3,8 @@
  * Der Server hält pro Session höchstens eine Instanz. Das Board ist eine eingefrorene Kopie der Vorlage.
  * Alle Methoden liefern bei ungültigen Aktionen einen Fehlertext statt zu werfen.
  */
-import type { JBoard, JFinalRow, JHistoryEntry, JHostState, JItemEvent, JJudgement, JPhase, JPrivateState, JPublicState } from '../shared/jeopardy';
-import { boardItems, type PublicItem } from '../shared/items';
+import type { JBoard, JChompRun, JFinalRow, JHistoryEntry, JHostState, JItemEvent, JItemUse, JJudgement, JLensView, JPhase, JPrivateState, JPublicState, JQuestionMods, JStreamState, JTimer } from '../shared/jeopardy';
+import { INK_SECONDS, TIMER_OPTIONS, boardItems, itemDef, resolveItem, type PublicItem } from '../shared/items';
 import { mediaRef } from './jeopardyBoards';
 
 export interface JGameOptions {
@@ -31,7 +31,28 @@ interface Current {
   media: { playing: boolean; seq: number; at: number; restart: boolean };
   /** Host zeigt vorübergehend das Brett statt der Frage. */
   peek: boolean;
+  /** Wer die Frage beantwortet (Wählender oder per Boo-Hoo Beschenkter). */
+  owner: string | null;
+  mods: JQuestionMods;
+  timer: JTimer | null;
 }
+
+/** Ausstehende Wirkungen je Spieler. */
+interface Effects {
+  /** Bowser-Feld: nächste eigene Frage halbe Punkte. */
+  bowser: string[];
+  /** Kettenhund: nächster Zug zufälliges Feld. */
+  chomp: string[];
+  cherry: string[];
+  star: string[];
+  /** Blitz: nächste falsche Antwort doppelter Abzug, keine Items. */
+  paralyzed: string[];
+}
+
+/** Faktor für den Abzug bei falscher Antwort des Wählenden (1 = volle Punkte). */
+export const WRONG_FACTOR = 1;
+/** Dauer der Kettenhund-Animation, bevor die Frage für alle erscheint (ms). */
+export const CHOMP_MS = 6200;
 
 interface PlayState {
   phase: JPhase;
@@ -65,6 +86,14 @@ interface PlayState {
   itemEvent: JItemEvent | null;
   /** Je Spieler: Zähler, wenn er ein neues Item bekommt. */
   gainSeq: Record<string, number>;
+  fx: Effects;
+  luma: boolean;
+  /** Tintenminen: wer sie gelegt hat, je Feld. */
+  mines: (string | null)[][];
+  /** Auge der Wahrheit: Spieler und (sobald der Host es zeigt) Feld. */
+  lens: { playerId: string; ci: number | null; ri: number | null } | null;
+  itemUse: JItemUse | null;
+  chompRun: JChompRun | null;
 }
 
 const MAX_UNDO = 100;
@@ -109,7 +138,7 @@ export class JeopardyGame {
     this.firstBoardId = board.id;
     this.board = structuredClone(board);
     this.gameSeq = gameSeq;
-    this.resolveItem = opts.resolveItem ?? ((id) => ({ id, name: id, description: '', usage: '', image: null }));
+    this.resolveItem = opts.resolveItem ?? ((id) => resolveItem(id, undefined, (f) => f));
     this.playedItemIds = boardItems(this.board);
     this.plannedBoardId = opts.plannedBoard?.id ?? null;
     this.plannedItemIds = opts.plannedBoard ? boardItems(opts.plannedBoard) : [];
@@ -150,6 +179,12 @@ export class JeopardyGame {
       offer: null,
       itemEvent: null,
       gainSeq: {},
+      fx: { bowser: [], chomp: [], cherry: [], star: [], paralyzed: [] },
+      luma: false,
+      mines: this.board.categories.map((c) => c.questions.map(() => null)),
+      lens: null,
+      itemUse: null,
+      chompRun: null,
     };
   }
 
@@ -228,6 +263,7 @@ export class JeopardyGame {
     this.pushUndo();
     this.s.turnId = playerId;
     this.log('info', `${this.name(playerId)} ist am Zug`);
+    this.checkChomp();
     return null;
   }
 
@@ -242,22 +278,46 @@ export class JeopardyGame {
 
   // ---------- Ablauf ----------
 
-  open(ci: unknown, ri: unknown): string | null {
+  open(ci: unknown, ri: unknown, viaChomp = false): string | null {
     if (this.s.phase === 'final') return 'Das Spiel ist beendet.';
     if (this.s.phase === 'question') return 'Es ist schon eine Frage geöffnet. Bitte zuerst schließen.';
     if (!Number.isInteger(ci) || !Number.isInteger(ri)) return 'Ungültiges Feld.';
     const q = this.q(ci as number, ri as number);
     if (!q) return 'Ungültiges Feld.';
     if (this.s.played[ci as number][ri as number]) return 'Diese Frage wurde schon gespielt.';
-    this.pushUndo();
+    if (!viaChomp) this.pushUndo();
+    // Wer am Zug ist, hat die Frage gewählt und antwortet zuerst, ohne zu buzzern.
+    const chooser = this.turnPlayer();
+    const take = (list: string[]) => {
+      const i = chooser ? list.indexOf(chooser) : -1;
+      if (i < 0) return false;
+      list.splice(i, 1);
+      return true;
+    };
+    const fx = this.s.fx;
+    const mine = !!this.s.mines[ci as number][ri as number];
+    this.s.mines[ci as number][ri as number] = null;
+    const now = this.now();
+    this.s.current = {
+      ci: ci as number,
+      ri: ri as number,
+      revealed: false,
+      resolved: false,
+      judged: false,
+      openedAt: now,
+      media: { playing: false, seq: 0, at: 0, restart: false },
+      peek: false,
+      owner: chooser,
+      mods: { half: take(fx.bowser), cherry: take(fx.cherry), star: take(fx.star), oneUp: false, oneUpSpent: false, mine, chomp: viaChomp, booFrom: null },
+      // Die Mine-Zeit läuft erst, wenn die Frage für alle sichtbar ist (beim Kettenhund nach der Animation)
+      timer: mine ? { durationMs: INK_SECONDS * 1000, endsAt: now + (viaChomp ? CHOMP_MS : 0) + INK_SECONDS * 1000, ink: true } : null,
+    };
     this.s.phase = 'question';
-    this.s.current = { ci: ci as number, ri: ri as number, revealed: false, resolved: false, judged: false, openedAt: this.now(), media: { playing: false, seq: 0, at: 0, restart: false }, peek: false };
+    this.s.lens = null;
     this.resetBuzz();
     this.s.lockedOut = [];
     this.s.lastJudgement = null;
     this.s.steal = false;
-    // Wer am Zug ist, hat die Frage gewählt und antwortet zuerst, ohne zu buzzern.
-    const chooser = this.turnPlayer();
     this.s.chooserId = chooser;
     if (chooser) {
       this.s.answeringId = chooser;
@@ -336,24 +396,63 @@ export class JeopardyGame {
     if (!pid) return 'Niemand hat gerade das Antwortrecht.';
     const q = this.q(cur.ci, cur.ri)!;
     this.pushUndo();
-    const value = this.valueNow(q.value);
-    const delta = correct ? value : -value;
+    const base = this.valueNow(q.value);
+    let gain = base;
+    let loss = this.s.steal ? base : Math.round(base * WRONG_FACTOR);
+    const notes: string[] = [];
+    // Wirkungen auf die Frage gelten für den, der sie beantworten muss (nicht fürs Klauen)
+    const owner = pid === cur.owner && !this.s.steal;
+    if (owner) {
+      if (cur.mods.half) {
+        gain = Math.round(gain / 2);
+        loss = Math.round(loss / 2);
+        notes.push('Bowser: halbe Punkte');
+      }
+      if (cur.mods.cherry) {
+        gain *= 2;
+        notes.push('Doppelkirsche');
+      }
+      if (cur.mods.star && !correct) {
+        loss = 0;
+        notes.push('Superstern: kein Abzug');
+      }
+      // 1-UP: Der erste Fehlversuch zählt nicht, die Person darf gleich noch einmal
+      if (!correct && cur.mods.oneUp && !cur.mods.oneUpSpent) {
+        cur.mods.oneUpSpent = true;
+        cur.judged = true;
+        this.s.lastJudgement = { seq: ++this.seq, playerId: pid, correct: false, delta: 0 };
+        this.log('wrong', `${this.name(pid)} falsch, 1-UP: zweiter Versuch`);
+        return null;
+      }
+    }
+    const para = this.s.fx.paralyzed.indexOf(pid);
+    if (para >= 0) {
+      this.s.fx.paralyzed.splice(para, 1);
+      if (!correct) {
+        loss *= 2;
+        notes.push('Blitz: doppelter Abzug');
+      }
+    }
+    const delta = correct ? gain : -loss;
     this.s.scores[pid] = (this.s.scores[pid] ?? 0) + delta;
     this.s.lastJudgement = { seq: ++this.seq, playerId: pid, correct, delta };
     cur.judged = true;
+    const extra = notes.length ? ` (${notes.join(', ')})` : '';
     if (correct) {
       cur.resolved = true;
       cur.revealed = true;
+      cur.timer = null;
       this.s.played[cur.ci][cur.ri] = { wonBy: pid };
       this.s.buzzer = 'locked';
-      this.log('correct', `${this.name(pid)} richtig: +${value}`);
+      this.log('correct', `${this.name(pid)} richtig: +${gain}${extra}`);
       this.giveItem(pid, cur.ci, cur.ri);
     } else {
       if (!this.s.lockedOut.includes(pid)) this.s.lockedOut.push(pid);
       this.s.answeringId = null;
       this.s.answeringBy = null;
       this.s.buzzer = 'locked';
-      this.log('wrong', `${this.name(pid)} falsch: −${value}`);
+      cur.timer = null;
+      this.log('wrong', `${this.name(pid)} falsch: −${loss}${extra}`);
       // Jetzt dürfen die anderen für die halben Punkte klauen: Buzzer geht sofort auf.
       this.s.steal = true;
       const left = this.players().filter((p) => !this.s.lockedOut.includes(p.id));
@@ -373,6 +472,7 @@ export class JeopardyGame {
     this.pushUndo();
     cur.revealed = true;
     cur.resolved = true;
+    cur.timer = null;
     if (!this.s.played[cur.ci][cur.ri]) this.s.played[cur.ci][cur.ri] = { wonBy: null };
     this.dropFieldItem(cur.ci, cur.ri);
     this.s.buzzer = 'locked';
@@ -396,6 +496,7 @@ export class JeopardyGame {
     if (!kept) this.advanceTurn(this.s.chooserId);
     this.leaveQuestion();
     if (kept) this.log('info', 'Frage zurückgelegt');
+    this.checkChomp();
     return null;
   }
 
@@ -408,6 +509,7 @@ export class JeopardyGame {
     this.advanceTurn(this.s.chooserId);
     this.leaveQuestion();
     this.log('skip', 'Frage übersprungen');
+    this.checkChomp();
     return null;
   }
 
@@ -474,11 +576,208 @@ export class JeopardyGame {
   privateState(playerId: string): JPrivateState {
     const o = this.s.offer;
     const held = this.s.held[playerId] ?? null;
+    const lens = this.lensView();
     return {
       held,
       offer: o && o.playerId === playerId && held ? { itemId: o.itemId, oldItemId: held } : null,
+      mines: this.mineList().filter((m) => m.by === playerId).map(({ ci, ri }) => ({ ci, ri })),
+      lens: lens && lens.playerId === playerId ? lens : null,
       gainSeq: this.s.gainSeq[playerId] ?? 0,
     };
+  }
+
+  private mineList() {
+    const out: { ci: number; ri: number; by: string }[] = [];
+    this.s.mines.forEach((r, ci) => r.forEach((by, ri) => by && out.push({ ci, ri, by })));
+    return out;
+  }
+
+  private lensView(): JLensView | null {
+    const l = this.s.lens;
+    if (!l || l.ci === null || l.ri === null) return null;
+    const q = this.q(l.ci, l.ri);
+    if (!q) return null;
+    return { playerId: l.playerId, ci: l.ci, ri: l.ri, categoryTitle: this.board.categories[l.ci].title, value: q.value, question: q.question };
+  }
+
+  /** Nur Host und Streamview: Minen, Auge der Wahrheit, ausstehende Wirkungen. */
+  streamState(): JStreamState {
+    const pending: Record<string, string[]> = {};
+    const fx = this.s.fx;
+    for (const k of ['bowser', 'chomp', 'cherry', 'star'] as const) for (const id of fx[k]) (pending[id] ??= []).push(k);
+    return { mines: this.mineList(), lens: this.lensView(), pending };
+  }
+
+  // ---------- Items einsetzen ----------
+
+  /**
+   * Spieler setzt sein Item ein. target: Spieler-ID (Bowser, Kettenhund, Boo-Hoo) oder Feld (Tintenmine).
+   * Der Server prüft alle Bedingungen; danach ist das Item weg.
+   */
+  useItem(pid: string, target?: unknown): string | null {
+    if (this.s.phase === 'final') return 'Das Spiel ist beendet.';
+    const itemId = this.s.held[pid];
+    if (!itemId) return 'Du hast kein Item.';
+    const def = itemDef(itemId);
+    if (!def) return 'Unbekanntes Item.';
+    const fx = this.s.fx;
+    if (fx.paralyzed.includes(pid)) return 'Du bist vom Blitz getroffen und kannst gerade keine Items nutzen.';
+    if (this.s.offer?.playerId === pid) return 'Entscheide zuerst, welches Item du behältst.';
+    const cur = this.s.current;
+    const questionOpen = this.s.phase === 'question' && !!cur;
+    const myTurnOnBoard = this.s.phase === 'board' && this.turnPlayer() === pid;
+    const myOpenQuestion = questionOpen && !cur!.resolved && cur!.owner === pid && !this.s.steal && this.s.answeringId === pid;
+    let targetId: string | null = null;
+    let field: { ci: number; ri: number } | null = null;
+    if (def.target === 'player') {
+      if (typeof target !== 'string' || !this.players().some((p) => p.id === target)) return 'Wähle einen Spieler aus.';
+      if (target === pid) return 'Du kannst das Item nicht auf dich selbst anwenden.';
+      if (fx.paralyzed.includes(target)) return 'Dieser Spieler ist vom Blitz getroffen. Auf ihn kannst du gerade kein Item anwenden.';
+      targetId = target;
+    }
+    if (def.target === 'field') {
+      const t = target as { ci?: unknown; ri?: unknown } | null;
+      const ci = Number(t?.ci);
+      const ri = Number(t?.ri);
+      if (!Number.isInteger(ci) || !Number.isInteger(ri) || !this.q(ci, ri)) return 'Wähle ein Feld aus.';
+      if (this.s.played[ci][ri]) return 'Dieses Feld ist schon gespielt.';
+      if (this.s.mines[ci][ri]) return 'Auf diesem Feld liegt schon eine Mine.';
+      field = { ci, ri };
+    }
+    switch (itemId) {
+      case 'bowser':
+        if (fx.bowser.includes(targetId!)) return 'Auf diesem Spieler liegt schon ein Bowser-Feld.';
+        break;
+      case 'chomp':
+        if (fx.chomp.includes(targetId!)) return 'Dieser Spieler wird schon vom Kettenhund gejagt.';
+        break;
+      case 'oneup':
+        if (!myOpenQuestion) return '1-UP geht nur, wenn deine eigene Frage offen ist und du noch nicht geantwortet hast.';
+        if (cur!.judged) return '1-UP musst du vor deiner Antwort einsetzen.';
+        break;
+      case 'boo':
+        if (!myOpenQuestion || cur!.judged) return 'Boo-Hoo geht nur, wenn deine eigene Frage offen ist und bevor du antwortest.';
+        break;
+      case 'cherry':
+      case 'star':
+      case 'lens':
+        if (!myTurnOnBoard) return 'Das geht nur, wenn du am Zug bist und noch kein Feld gewählt ist.';
+        if (itemId !== 'lens' && fx[itemId as 'cherry' | 'star'].includes(pid)) return 'Das wirkt bei dir schon.';
+        if (itemId === 'lens' && this.s.lens) return 'Das Auge der Wahrheit ist schon aktiv.';
+        break;
+      case 'lightning':
+      case 'luma':
+      case 'ink':
+        if (questionOpen) return 'Das geht nicht, solange eine Frage offen ist.';
+        if (itemId === 'luma' && this.s.luma) return 'Luma ist schon aktiv.';
+        break;
+      default:
+        return 'Dieses Item kann man nicht einsetzen.';
+    }
+    this.pushUndo();
+    delete this.s.held[pid];
+    const secretTarget = itemId === 'bowser' || itemId === 'chomp';
+    this.s.itemUse = { seq: ++this.seq, playerId: pid, itemId, targetId: secretTarget ? null : targetId };
+    const nm = this.itemName(itemId);
+    switch (itemId) {
+      case 'bowser':
+        fx.bowser.push(targetId!);
+        break;
+      case 'chomp':
+        fx.chomp.push(targetId!);
+        break;
+      case 'cherry':
+        fx.cherry.push(pid);
+        break;
+      case 'star':
+        fx.star.push(pid);
+        break;
+      case 'oneup':
+        cur!.mods.oneUp = true;
+        break;
+      case 'lens':
+        this.s.lens = { playerId: pid, ci: null, ri: null };
+        break;
+      case 'lightning':
+        for (const p of this.players()) if (p.id !== pid && !fx.paralyzed.includes(p.id)) fx.paralyzed.push(p.id);
+        break;
+      case 'luma':
+        this.s.luma = true;
+        break;
+      case 'ink':
+        this.s.mines[field!.ci][field!.ri] = pid;
+        break;
+      case 'boo': {
+        const c = cur!;
+        c.mods.booFrom = pid;
+        // Persönliche Wirkungen bleiben bei der Person, die abgibt
+        c.mods.star = false;
+        c.mods.oneUp = false;
+        c.owner = targetId;
+        if (!this.s.lockedOut.includes(pid)) this.s.lockedOut.push(pid);
+        this.s.answeringId = targetId;
+        this.s.answeringBy = 'turn';
+        this.s.buzzer = 'locked';
+        break;
+      }
+    }
+    this.log('info', `${this.name(pid)} setzt ${nm} ein${targetId ? ` auf ${this.name(targetId)}` : field ? ` (${this.board.categories[field.ci].title} · ${this.q(field.ci, field.ri)!.value})` : ''}`);
+    this.checkChomp();
+    return null;
+  }
+
+  /** Beginnt der Zug eines gejagten Spielers, schnappt sich der Kettenhund sofort ein zufälliges Feld. */
+  private checkChomp() {
+    if (this.s.phase !== 'board') return;
+    const t = this.turnPlayer();
+    const i = t ? this.s.fx.chomp.indexOf(t) : -1;
+    if (!t || i < 0) return;
+    const open: [number, number][] = [];
+    this.s.played.forEach((r, ci) => r.forEach((p, ri) => !p && open.push([ci, ri])));
+    if (!open.length) return;
+    this.s.fx.chomp.splice(i, 1);
+    const pick = () => open[Math.floor(Math.random() * open.length)];
+    const [ci, ri] = pick();
+    const others = open.filter(([a, b]) => a !== ci || b !== ri);
+    const path: [number, number][] = [];
+    for (let k = 0; k < 2; k++) path.push(others.length ? others.splice(Math.floor(Math.random() * others.length), 1)[0] : [ci, ri]);
+    this.s.chompRun = { seq: ++this.seq, targetId: t, path, ci, ri, at: this.now() };
+    this.log('info', `Kettenhund jagt ${this.name(t)}: ${this.board.categories[ci].title} · ${this.q(ci, ri)!.value}`);
+    this.open(ci, ri, true);
+  }
+
+  /** Auge der Wahrheit: Host zeigt der Person (und der Streamview) eine Frage, ohne sie zu öffnen. */
+  lensShow(ci: unknown, ri: unknown): string | null {
+    if (!this.s.lens) return 'Gerade nutzt niemand das Auge der Wahrheit.';
+    if (this.s.phase !== 'board') return 'Schließ zuerst die offene Frage.';
+    if (!Number.isInteger(ci) || !Number.isInteger(ri) || !this.q(ci as number, ri as number)) return 'Ungültiges Feld.';
+    if (this.s.played[ci as number][ri as number]) return 'Dieses Feld ist schon gespielt.';
+    if (this.s.lens.ci !== null) return 'Das Auge der Wahrheit zeigt schon eine Frage.';
+    this.pushUndo();
+    this.s.lens = { ...this.s.lens, ci: ci as number, ri: ri as number };
+    this.log('info', `Auge der Wahrheit: ${this.name(this.s.lens.playerId)} sieht ${this.board.categories[ci as number].title} · ${this.q(ci as number, ri as number)!.value}`);
+    return null;
+  }
+
+  lensClose(): string | null {
+    if (!this.s.lens) return 'Gerade nutzt niemand das Auge der Wahrheit.';
+    this.pushUndo();
+    this.s.lens = null;
+    return null;
+  }
+
+  /** Host-Timer für die offene Frage (5, 10, 15, 20 Sekunden) oder aus (null). */
+  setTimer(seconds: unknown): string | null {
+    const cur = this.requireQuestion();
+    if (typeof cur === 'string') return cur;
+    if (seconds === null) {
+      cur.timer = null;
+      return null;
+    }
+    if (!TIMER_OPTIONS.includes(seconds as number)) return 'Ungültige Zeit.';
+    if (cur.resolved) return 'Die Frage ist schon abgeschlossen.';
+    cur.timer = { durationMs: (seconds as number) * 1000, endsAt: this.now() + (seconds as number) * 1000, ink: false };
+    return null;
   }
 
   private leaveQuestion() {
@@ -564,12 +863,13 @@ export class JeopardyGame {
     this.round += 1;
     this.double = !!double;
     this.gameSeq++;
-    const keep = { scores: this.s.scores, turnId: this.s.turnId, held: this.s.held, gainSeq: this.s.gainSeq, itemEvent: this.s.itemEvent };
+    const keep = { scores: this.s.scores, turnId: this.s.turnId, held: this.s.held, gainSeq: this.s.gainSeq, itemEvent: this.s.itemEvent, fx: this.s.fx, luma: this.s.luma, itemUse: this.s.itemUse };
     this.playedItemIds = [...new Set([...this.playedItemIds, ...boardItems(b)])];
     if (board.id === this.plannedBoardId) this.plannedItemIds = [];
     this.s = { ...this.fresh(), ...keep, historyLen: this.history.length };
     this.paused = false;
     this.log('info', `Runde ${this.round}: ${b.title}${double ? ' · doppelte Punkte' : ''}`);
+    this.checkChomp();
     return null;
   }
 
@@ -618,7 +918,7 @@ export class JeopardyGame {
         title: c.title,
         color: c.color,
         image: mediaRef(c.image)?.url ?? null,
-        tiles: c.questions.map((qq, ri) => ({ value: qq.value, played: !!this.s.played[ci][ri], wonBy: this.s.played[ci][ri]?.wonBy ?? null, dropped: this.s.dropped[ci][ri] })),
+        tiles: c.questions.map((qq, ri) => ({ value: qq.value, played: !!this.s.played[ci][ri], wonBy: this.s.played[ci][ri]?.wonBy ?? null, dropped: this.s.dropped[ci][ri], luma: this.s.luma && !!qq.lumaTip })),
       })),
       rows: Math.max(0, ...this.board.categories.map((c) => c.questions.length)),
       playedCount,
@@ -644,6 +944,10 @@ export class JeopardyGame {
               media: cur.media,
               peek: cur.peek,
               hasItem: !!q.item,
+              ownerId: cur.owner,
+              mods: cur.mods,
+              timer: cur.timer,
+              lumaTip: this.s.luma && q.lumaTip ? q.lumaTip : null,
             }
           : null,
       buzzer: this.s.buzzer,
@@ -667,6 +971,11 @@ export class JeopardyGame {
       itemHolders: Object.keys(this.s.held).filter((id) => this.players().some((p) => p.id === id)),
       itemOffer: this.s.offer?.playerId ?? null,
       itemEvent: this.s.itemEvent,
+      itemUse: this.s.itemUse,
+      paralyzed: this.s.fx.paralyzed.filter((id) => this.players().some((p) => p.id === id)),
+      luma: this.s.luma,
+      lensBy: this.s.lens?.playerId ?? null,
+      chompRun: this.s.chompRun,
     };
   }
 
@@ -693,6 +1002,7 @@ export class JeopardyGame {
       held: { ...this.s.held },
       offer: this.s.offer ? { playerId: this.s.offer.playerId, itemId: this.s.offer.itemId } : null,
       plannedBoardId: this.plannedBoardId,
+      stream: this.streamState(),
     };
   }
 }

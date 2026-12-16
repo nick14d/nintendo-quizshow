@@ -99,6 +99,8 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
     io.to(hostRoom(code)).emit('hostState', s.game.hostState(s.streamKey));
     const j = s.game.jeopardy;
     for (const p of s.game.players) io.to(playerRoom(code, p.id)).emit('jPrivate', j ? j.privateState(p.id) : null);
+    // Minen und Auge der Wahrheit: nur Host und Streamview
+    io.to(trustedRoom(code)).emit('jStream', j ? j.streamState() : null);
     const preload = s.game.preloadImages();
     const key = preload.join('|');
     if (key !== s.preloadKey) {
@@ -502,6 +504,18 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
       reply({ ok: true });
     });
 
+    // ----- Jeopardy-Item einsetzen (nur das eigene) -----
+    socket.on('jeopardy:use', (target: unknown, ack?: (r: CommandResult) => void) => {
+      const reply = (r: CommandResult) => typeof ack === 'function' && ack(r);
+      if (d.role !== 'player' || !d.playerId) return reply({ ok: false, error: 'Keine Berechtigung.' });
+      const j = s.game.jeopardy;
+      if (!j) return reply({ ok: false, error: 'Gerade läuft kein Jeopardy.' });
+      const err = j.useItem(d.playerId, target);
+      if (err) return reply({ ok: false, error: err });
+      broadcast(s);
+      reply({ ok: true });
+    });
+
     // ----- Host-Befehle: serverseitig geprüft -----
     socket.on('host:cmd', (cmd: HostCommand, ack?: (r: CommandResult) => void) => {
       const reply = (r: CommandResult) => typeof ack === 'function' && ack(r);
@@ -563,6 +577,12 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
     const j = g.jeopardy;
     if (!j) return 'Gerade läuft kein Jeopardy.';
     switch (cmd.type) {
+      case 'jTimer':
+        return j.setTimer(cmd.seconds);
+      case 'jLens':
+        return j.lensShow(cmd.categoryIndex, cmd.rowIndex);
+      case 'jLensClose':
+        return j.lensClose();
       case 'jItemChoice':
         return j.chooseItem(null, cmd.swap === true);
       case 'jOpen':
