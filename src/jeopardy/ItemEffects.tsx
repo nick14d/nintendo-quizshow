@@ -61,8 +61,8 @@ export function ItemUseBanner({ j, state, itemById, silent }: { j: JPublicState;
   );
 }
 
-/** Bowser-Feld: Bildschirm wird schwarz, Bowser lacht, rot "HALBE PUNKTE", dann wieder hell. */
-export const BOWSER_MS = 4600;
+/** Bowser-Feld: Bowsers Gesicht zoomt als Fenster zu, Bowser lacht, schwarz, rot "HALBE PUNKTE", dann wieder hell. */
+export const BOWSER_MS = 5200;
 export function BowserIntro({ q, clockOffset, delay, silent }: { q: JPublicQuestion; clockOffset: number; delay: number; silent: boolean }) {
   const startAt = q.openedAt + delay;
   const [phase, setPhase] = useState<'wait' | 'run' | 'done'>(() => (Date.now() + clockOffset > startAt + BOWSER_MS ? 'done' : 'wait'));
@@ -83,8 +83,11 @@ export function BowserIntro({ q, clockOffset, delay, silent }: { q: JPublicQuest
   if (phase !== 'run') return null;
   return (
     <div className="fx-bowser" data-testid="fx-bowser">
-      <img src="/items/bowser.webp" alt="" className="fx-bowser-img" />
-      <span className="fx-bowser-text display">Halbe Punkte</span>
+      {/* Bowsers Gesicht als Fenster: zoomt zu, bis alles schwarz ist (wie das Iris-Ende in Mario 64) */}
+      <img src="/items/bowser-iris.webp" alt="" className="fx-bowser-iris" draggable={false} />
+      <div className="fx-bowser-black">
+        <span className="fx-bowser-text display">Halbe Punkte</span>
+      </div>
     </div>
   );
 }

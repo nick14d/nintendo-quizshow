@@ -177,6 +177,8 @@ test('Items einsetzen: Bowser per Facecam, Host-Timer, Tintenmine per Feld', asy
   await expect(host.getByTestId('jturn-tag-Nick')).toBeVisible();
   await rosti.getByTestId('item-reveal-close').click();
 
+  // Infofenster nur beim Drüberfahren, nicht von selbst bei neuem Item
+  await expect(rosti.getByTestId('item-tip')).toHaveCount(0);
   // Infofenster beim Drüberfahren: über der Kamera, komplett sichtbar
   await slot(rosti, 'Rosti').hover();
   await expect(rosti.getByTestId('item-tip')).toBeVisible();
@@ -239,6 +241,7 @@ test('Items einsetzen: Bowser per Facecam, Host-Timer, Tintenmine per Feld', asy
   await host.getByTestId('jc-correct').click();
   await host.getByTestId('jc-close').click();
   await expect(slot(nick, 'Nick')).toHaveAttribute('data-item', 'chomp');
+  await expect(nick.getByTestId('item-tip')).toHaveCount(0);
   await nick.getByTestId('item-reveal-close').click();
   await slot(nick, 'Nick').click();
   await nick.getByTestId('item-use-go').click();
