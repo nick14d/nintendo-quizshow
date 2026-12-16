@@ -8,7 +8,7 @@ import { BoardView, designVars } from './BoardView';
 import { SmoothImg } from '../components/SmoothImg';
 import { ItemSlot, ItemIcon, ITEMBOX_IMG } from './ItemSlot';
 import type { JPrivateState, JStreamState, JChompRun } from '../../shared/jeopardy';
-import { BigTimer, BowserIntro, ChompRun, CHOMP_MS, ItemUseBanner, LensCard, ModBadges } from './ItemEffects';
+import { BigTimer, BowserIntro, ChompCallout, ChompRun, CHOMP_MS, ItemUseBanner, LensCard, ModBadges } from './ItemEffects';
 import type { PublicItem } from '../../shared/items';
 import { sfx, soundEnabled, soundVolume, useSoundEnabled, useSoundVolume } from '../lib/sound';
 
@@ -137,6 +137,9 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
                 );
               }}
             />
+          )}
+          {j.chompRun && q && j.phase === 'question' && q.categoryIndex === j.chompRun.ci && q.rowIndex === j.chompRun.ri && (
+            <ChompCallout key={`cc${j.chompRun.seq}`} run={j.chompRun} clockOffset={clockOffset} category={q.categoryTitle} value={q.value} who={state.players.find((p) => p.id === j.chompRun!.targetId)?.name ?? 'Jemand'} />
           )}
           {chomp.run && <ChompRun key={chomp.run.seq} run={chomp.run} mainRef={mainRef} clockOffset={clockOffset} silent={silent} onDone={chomp.done} />}
           {lens && j.phase !== 'final' && <LensCard lens={lens} state={state} silent={silent} />}
