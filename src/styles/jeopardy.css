@@ -580,11 +580,11 @@
 @keyframes cam-shake-b { 0%, 100% { translate: 0 0; } 20% { translate: 1.5px -1px; } 45% { translate: -1px 1.5px; } 70% { translate: 1px 1px; } 85% { translate: -1.5px -.5px; } }
 /* Kettenhund: Hinweis, welches Feld er ausgesucht hat */
 .fx-chomp-callout { position: absolute; left: 50%; top: 50%; z-index: 26; display: flex; align-items: center; gap: 20px; padding: 18px 34px 18px 20px; border-radius: 26px;
-  background: rgba(9,14,26,.95); border: 2px solid rgba(248,197,55,.55); box-shadow: 0 20px 60px rgba(0,0,0,.6); pointer-events: none; animation: chomp-callout 4.2s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  background: rgba(9,14,26,.95); border: 2px solid rgba(228,49,43,.6); box-shadow: 0 20px 60px rgba(0,0,0,.6); pointer-events: none; animation: chomp-callout 4.2s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .fx-chomp-callout img { width: 110px; }
 .fx-chomp-callout > div { display: flex; flex-direction: column; gap: 6px; }
 .fx-chomp-callout-top { color: var(--text-2); font-size: 24px; font-weight: 800; }
-.fx-chomp-callout-main { color: var(--yellow); font-size: 46px; white-space: nowrap; }
+.fx-chomp-callout-main { color: #ff4a3d; font-size: 46px; white-space: nowrap; }
 @keyframes chomp-callout { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.7); } 9% { opacity: 1; transform: translate(-50%, -50%) scale(1.03); } 14% { transform: translate(-50%, -50%) scale(1); } 86% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(.95); } }
 /* Auge der Wahrheit für die anderen: lila Schimmer ohne Inhalt */
 .fx-lens-veil { background: radial-gradient(circle at 50% 50%, rgba(150,90,255,.35), rgba(40,10,70,.6) 70%); animation: lens-shimmer 2.6s ease-in-out infinite alternate; }
