@@ -128,7 +128,8 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
   return (
     <StageScaler>
       <div
-        className={`stage-root phase-${state.phase}`}
+        className={`stage-root phase-${state.phase} ${state.phase === 'lobby' && state.lobbyMode === 'jeopardy' ? 'jlobby' : ''}`}
+        data-lobby={state.phase === 'lobby' ? state.lobbyMode : undefined}
         data-testid="stage"
         data-phase={state.phase}
         data-theme={stageTheme}
@@ -161,7 +162,7 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
           )}
           {!showSpot && (
             <>
-            {state.phase === 'lobby' && <LobbyMain state={state} />}
+            {state.phase === 'lobby' && (state.lobbyMode === 'jeopardy' ? <JeopardyLobbyMain /> : <LobbyMain state={state} />)}
             {state.phase === 'round' && round && (
               <FieldGrid
                 fields={round.fields}
@@ -212,6 +213,17 @@ function Sidebar({ state, clockOffset, hostStream, revealDelay, hideHost }: { st
 
   return (
     <div className="sidebar-inner">
+      {state.phase === 'lobby' && state.lobbyMode === 'jeopardy' ? (
+      <div className="sidebar-band jband" data-testid="lobby-band-jeopardy">
+        <div className="jlogo">
+          <span className="jlogo-word display">Jeopardy</span>
+          <span className="jlogo-board">Nintendo-Quiz</span>
+        </div>
+        <div className="game-progress">
+          <span className="game-progress-label">Lobby</span>
+        </div>
+      </div>
+      ) : (
       <div className="sidebar-band">
         <Logo size="sm" />
         <div className="game-progress" data-testid="game-progress">
@@ -225,6 +237,7 @@ function Sidebar({ state, clockOffset, hostStream, revealDelay, hideHost }: { st
           </div>
         </div>
       </div>
+      )}
       <div className={`sidebar-body fit-${fit}`} ref={bodyRef} data-fit={fit}>
       {!hideHost && (
       <div className="host-cam">
@@ -405,6 +418,28 @@ function LobbyMain({ state }: { state: PublicState }) {
         <li><b>Richtig?</b> Das Feld wird aufgedeckt und der Nächste ist dran.</li>
         <li><b>Falsch oder doppelt?</b> Das kostet ein Herz. Ohne Herzen ist man für die Runde raus.</li>
         <li><b>Wer am längsten durchhält,</b> gewinnt das Spiel. Nach {state.totalGames} {state.totalGames === 1 ? 'Spiel' : 'Spielen'} gibt es die Gesamtwertung.</li>
+      </ol>
+    </div>
+  );
+}
+
+function JeopardyLobbyMain() {
+  return (
+    <div className="lobby-main jlobby-main" data-testid="lobby-jeopardy">
+      <div className="lobby-head">
+        <span className="eyebrow">Jeopardy · Gleich geht's los</span>
+        <h1 className="lobby-title">Wer räumt das Brett ab?</h1>
+      </div>
+      <div className="jlobby-strip" aria-hidden="true">
+        {[100, 200, 300, 400, 500].map((v, i) => (
+          <span key={v} className="jlobby-tile display" style={{ animationDelay: `${i * 70}ms` }}>{v}</span>
+        ))}
+      </div>
+      <ol className="rules">
+        <li><b>Reihum wählen.</b> Wer am Zug ist, sucht sich ein Feld aus und antwortet sofort, ohne Buzzer.</li>
+        <li><b>Richtig?</b> Du bekommst die Punkte des Felds. <b>Falsch?</b> Sie werden dir abgezogen.</li>
+        <li><b>Klauen.</b> Nach einer falschen Antwort dürfen die anderen buzzern, für die halben Punkte.</li>
+        <li><b>Zwei Boards.</b> Im zweiten Board zählt alles doppelt. Wer am Ende vorn liegt, gewinnt.</li>
       </ol>
     </div>
   );

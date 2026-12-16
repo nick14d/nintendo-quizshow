@@ -141,6 +141,8 @@ export class Game {
   results: RoundResult[] = [];
   /** Laufendes Jeopardy (eigener Spielmodus in derselben Session) oder null. */
   jeopardy: JeopardyGame | null = null;
+  /** Welche Lobby gezeigt wird (Letztes Herz oder Jeopardy). Vom Host gewählt, wechselt beim Start mit. */
+  lobbyMode: 'herz' | 'jeopardy' = 'herz';
   gamesPlayed = 0;
   private eliminationCounter = 0;
   private seq = 0;
@@ -195,7 +197,7 @@ export class Game {
   setColor(playerId: string, color: unknown): string | null {
     const p = this.getPlayer(playerId);
     if (!p) return 'Unbekannter Spieler.';
-    if (this.phase === 'round') return 'Farbe kann nur vor oder zwischen den Runden geändert werden.';
+    if (this.phase !== 'lobby' || this.jeopardy) return 'Die Farbe kannst du nur in der Lobby ändern.';
     if (typeof color !== 'number' || !Number.isInteger(color) || color < 0 || color >= PLAYER_COLORS.length) return 'Ungültige Farbe.';
     if (this.players.some((o) => o.id !== p.id && o.color === color)) return 'Diese Farbe ist schon vergeben.';
     p.color = color;
@@ -335,6 +337,7 @@ export class Game {
     if (this.jeopardy) return 'Gerade läuft Jeopardy. Beende es zuerst im Jeopardy-Pult.';
     if (this.phase !== 'lobby') return 'Das Spiel läuft bereits.';
     if (this.players.length < 1) return 'Es ist noch kein Spieler beigetreten.';
+    this.lobbyMode = 'herz';
     this.gamesPlayed = 0;
     this.results = [];
     for (const p of this.players) {
@@ -1004,6 +1007,7 @@ export class Game {
       finalRows: this.phase === 'final' || (this.phase === 'roundResult' && this.gamesPlayed >= this.settings.totalGames) ? this.finalRows() : null,
       serverTime: this.now(),
       mode: this.jeopardy ? 'jeopardy' : 'herz',
+      lobbyMode: this.lobbyMode,
       jeopardy: this.jeopardy?.publicState() ?? null,
     };
   }

@@ -50,7 +50,7 @@ export function HomePage() {
     setBusy(true);
     setError(null);
     try {
-      const res = await api<CreateSessionResponse>('/api/sessions', { method: 'POST', body: JSON.stringify({ hostName: hostName.trim() || 'Host' }) });
+      const res = await api<CreateSessionResponse>('/api/sessions', { method: 'POST', body: JSON.stringify({ hostName: hostName.trim() || 'Host', mode }) });
       storage.setHost(res.code, { hostToken: res.hostToken, streamKey: res.streamKey });
       nav(mode === 'jeopardy' ? `/host/${res.code}/jeopardy` : `/host/${res.code}`);
     } catch (e) {

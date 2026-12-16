@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import type { HostState } from '../../shared/types';
 import type { JeopardyCommand } from '../../shared/jeopardy';
 import type { GameConnection } from '../lib/connection';
@@ -45,6 +45,12 @@ export function JeopardyArea({ hs, sub, conn, streamUrl, go }: Props) {
     [conn, toast],
   );
 
+  // Wer das Jeopardy-Pult öffnet, will Jeopardy spielen: Lobby für Spieler und Stream umstellen
+  const lobbyMode = hs.publicState.lobbyMode;
+  useEffect(() => {
+    if (lobbyMode !== 'jeopardy' && hs.publicState.phase === 'lobby') void conn.send({ type: 'setLobbyMode', mode: 'jeopardy' });
+  }, [lobbyMode, hs.publicState.phase, conn]);
+
   if (sub[1] === 'editor' && sub[2])
     return (
       <div className="jarea">
@@ -62,7 +68,10 @@ export function JeopardyArea({ hs, sub, conn, streamUrl, go }: Props) {
         adminKey={adminKey}
         setAdminKey={setAdminKey}
         onEdit={(id) => go(`/jeopardy/editor/${id}`)}
-        onBack={() => go('')}
+        onBack={() => {
+          void conn.send({ type: 'setLobbyMode', mode: 'herz' });
+          go('');
+        }}
         onOpenControl={() => go('/jeopardy')}
         onStart={async (id) => {
           const ok = await send({ type: 'jStart', boardId: id, adminKey });

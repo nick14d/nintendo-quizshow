@@ -234,6 +234,8 @@ export interface PublicState {
   serverTime: number;
   /** Aktiver Spielmodus der Bühne. 'herz' = Letztes Herz (Standard). */
   mode: 'herz' | 'jeopardy';
+  /** Welche Lobby gezeigt wird, solange nichts läuft. */
+  lobbyMode: 'herz' | 'jeopardy';
   /** Öffentlicher Jeopardy-Stand (ohne Lösungen), nur im Modus 'jeopardy'. */
   jeopardy: JPublicState | null;
 }
@@ -287,6 +289,7 @@ export type HostCommand =
   | { type: 'resetSession' }
   | { type: 'showFinal' }
   | { type: 'spotlight'; target: string | null }
+  | { type: 'setLobbyMode'; mode: 'herz' | 'jeopardy' }
   | JeopardyCommand;
 
 export interface CommandResult {

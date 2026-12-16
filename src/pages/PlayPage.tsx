@@ -56,14 +56,14 @@ export function PlayPage() {
         <Stage state={conn.state} clockOffset={conn.clockOffset} streams={media.streams} selfId={conn.playerId} localStream={media.localStream} />
       )}
       <ConnectionBanner status={conn.status} />
-      <DropMenu badge={conn.state.phase === 'lobby' && me && !me.ready ? <span className="self-menu-dot" title="Noch nicht bereit" /> : null}>
+      <DropMenu badge={conn.state.phase === 'lobby' && !conn.state.jeopardy && me && !me.ready ? <span className="self-menu-dot" title="Noch nicht bereit" /> : null}>
         <span className="self-name">{me?.name}</span>
         {media.localStream ? (
           <button className="btn btn-sm" onClick={media.stopCamera}>Kamera aus</button>
         ) : (
           <button className="btn btn-sm btn-success" onClick={() => void media.startCamera()} data-testid="camera-on">Kamera an</button>
         )}
-        {conn.state.phase === 'lobby' && me && (
+        {conn.state.phase === 'lobby' && !conn.state.jeopardy && me && (
           <button
             className={`btn btn-sm ${me.ready ? 'btn-success' : 'btn-primary'}`}
             onClick={() => conn.socket?.emit('player:ready', !me.ready)}
@@ -80,7 +80,7 @@ export function PlayPage() {
         <button className="btn btn-sm btn-ghost" onClick={() => setDiagOpen((v) => !v)} data-testid="diag-open">Verbindungstest</button>
         <SoundControls />
         <FullscreenButton />
-        {me && conn.state.phase !== 'round' && (
+        {me && conn.state.phase === 'lobby' && !conn.state.jeopardy && (
           <div className="color-pick" role="radiogroup" aria-label="Deine Farbe" data-testid="color-pick">
             <span className="small muted">Deine Farbe</span>
             <div className="color-rows">

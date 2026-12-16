@@ -170,6 +170,7 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
     const game = new Game(code);
     const hostName = sanitizeName(req.body?.hostName);
     if (hostName) game.hostName = hostName;
+    if (req.body?.mode === 'jeopardy') game.lobbyMode = 'jeopardy';
     const s: Session = { game, hostToken: newToken(), streamKey: newToken(12), bannedTokens: new Set(), lastActivity: Date.now(), countdownTimer: null };
     sessions.set(code, s);
     const body: CreateSessionResponse = { code, hostToken: s.hostToken, streamKey: s.streamKey };
@@ -511,6 +512,9 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
       const problems = boardProblems(b);
       if (problems.length) return `Das Board ist noch nicht vollständig. ${problems.length} ${problems.length === 1 ? 'Angabe fehlt' : 'Angaben fehlen'}.`;
       if (g.players.length < 1) return 'Es ist noch kein Spieler beigetreten.';
+      const notReady = g.players.filter((p) => p.connected && !p.ready);
+      if (notReady.length) return `Noch nicht alle bereit: ${notReady.map((p) => p.name).join(', ')}.`;
+      g.lobbyMode = 'jeopardy';
       g.spotlight = null;
       g.jeopardy = new JeopardyGame(b, players, (g.jeopardy?.gameSeq ?? 0) + 1);
       return null;
@@ -592,6 +596,10 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
       }
       case 'startGame':
         return g.startGame();
+      case 'setLobbyMode':
+        if (cmd.mode !== 'herz' && cmd.mode !== 'jeopardy') return 'Ungültiger Modus.';
+        g.lobbyMode = cmd.mode;
+        return null;
       case 'startNextGame':
         return g.startNextGame();
       case 'endRound':

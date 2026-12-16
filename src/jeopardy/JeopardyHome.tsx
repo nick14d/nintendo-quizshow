@@ -68,6 +68,7 @@ export function JeopardyHome({ hs, adminKey, setAdminKey, onEdit, onStart, onBac
   const running = hs.jeopardy && hs.publicState.jeopardy?.phase !== 'final';
   const lhRound = hs.publicState.phase === 'round';
   const players = hs.publicState.players.length;
+  const notReady = hs.publicState.players.filter((p) => p.connected && !p.ready);
   const sel = data?.boards.find((b) => b.id === selected) ?? null;
 
   return (
@@ -148,12 +149,17 @@ export function JeopardyHome({ hs, adminKey, setAdminKey, onEdit, onStart, onBac
             )}
             <ul className="jchecks">
               <li className={players > 0 ? 'ok' : 'bad'}>{players} {players === 1 ? 'Spieler' : 'Spieler'} in der Lobby{players === 0 ? '. Lade über den Einladungslink oben ein.' : ', niemand muss sich neu anmelden.'}</li>
+              {players > 0 && (notReady.length ? (
+                <li className="bad" data-testid="jeopardy-not-ready">Noch nicht bereit: {notReady.map((p) => p.name).join(', ')}. Alle müssen im Menü auf „Ich bin bereit“ klicken.</li>
+              ) : (
+                <li className="ok">Alle sind bereit.</li>
+              ))}
               {lhRound && <li className="bad">Bei Letztes Herz läuft gerade eine Runde. Beende sie zuerst.</li>}
               {running && <li className="bad">Es läuft schon ein Jeopardy-Spiel.</li>}
             </ul>
             <button
               className="btn btn-primary btn-lg"
-              disabled={!sel || !sel.complete || players === 0 || lhRound || !!running || !!busy}
+              disabled={!sel || !sel.complete || players === 0 || notReady.length > 0 || lhRound || !!running || !!busy}
               onClick={() => sel && act('start', () => onStart(sel.id))}
               data-testid="jeopardy-start"
             >

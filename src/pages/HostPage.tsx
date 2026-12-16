@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Logo } from '../components/Logo';
 import { Video } from '../components/Video';
@@ -46,6 +46,13 @@ export function HostPage() {
     [conn, toast],
   );
   const fire = (cmd: HostCommand) => void send(cmd);
+
+  // Die Lobby folgt der Seite, auf der der Host ist: Letztes-Herz-Pult = Letztes-Herz-Lobby
+  const pub = conn.hostState?.publicState;
+  const wantHerz = !inJeopardy && !!pub && pub.phase === 'lobby' && !pub.jeopardy && pub.lobbyMode === 'jeopardy';
+  useEffect(() => {
+    if (wantHerz) void conn.send({ type: 'setLobbyMode', mode: 'herz' });
+  }, [wantHerz, conn]);
 
   if (!creds || conn.status === 'denied')
     return <NotFoundPage title="Kein Host-Zugriff" text="Das Host-Panel lässt sich nur in dem Browser öffnen, in dem die Show erstellt wurde." />;
