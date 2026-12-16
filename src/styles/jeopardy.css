@@ -586,3 +586,9 @@
 .fx-chomp-callout-top { color: var(--text-2); font-size: 24px; font-weight: 800; }
 .fx-chomp-callout-main { color: var(--yellow); font-size: 46px; white-space: nowrap; }
 @keyframes chomp-callout { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.7); } 9% { opacity: 1; transform: translate(-50%, -50%) scale(1.03); } 14% { transform: translate(-50%, -50%) scale(1); } 86% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(.95); } }
+/* Auge der Wahrheit für die anderen: lila Schimmer ohne Inhalt */
+.fx-lens-veil { background: radial-gradient(circle at 50% 50%, rgba(150,90,255,.35), rgba(40,10,70,.6) 70%); animation: lens-shimmer 2.6s ease-in-out infinite alternate; }
+.fx-lens-card.is-veil { width: auto; padding: 26px 40px; }
+.fx-lens-card.is-veil .fx-lens-img { animation: lens-sway 2.2s ease-in-out infinite alternate; }
+@keyframes lens-shimmer { from { backdrop-filter: blur(1px) saturate(1.2); } to { backdrop-filter: blur(3px) saturate(1.6) hue-rotate(-12deg); } }
+@keyframes lens-sway { from { transform: rotate(-10deg) translateX(-8px); } to { transform: rotate(10deg) translateX(8px); } }

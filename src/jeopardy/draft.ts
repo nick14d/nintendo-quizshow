@@ -90,6 +90,7 @@ export function previewState(base: PublicState, b: JBoard, open: { ci: number; r
     paralyzed: [],
     luma: !!q?.lumaTip,
     lensBy: null,
+    lensShown: false,
     chompRun: null,
   };
   return { ...base, mode: 'jeopardy', jeopardy: j };

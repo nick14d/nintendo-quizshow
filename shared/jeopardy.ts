@@ -316,6 +316,8 @@ export interface JPublicState {
   luma: boolean;
   /** Jemand nutzt gerade das Auge der Wahrheit (welches Feld, sieht nur die Person und der Stream). */
   lensBy: string | null;
+  /** Das Auge zeigt gerade eine Frage (nur Person + Streamview sehen welche, alle anderen nur den lila Schimmer). */
+  lensShown: boolean;
   chompRun: JChompRun | null;
 }
 

@@ -300,3 +300,16 @@ export function ChompCallout({ run, clockOffset, category, value, who }: { run: 
     </div>
   );
 }
+
+/** Für alle anderen: lila Schimmer, solange jemand durchs Auge der Wahrheit schaut (ohne zu verraten, welche Frage). */
+export function LensVeil({ who }: { who: string }) {
+  return (
+    <div className="fx-lens fx-lens-veil" data-testid="lens-veil">
+      <div className="fx-lens-card is-veil">
+        <img src="/items/lens.webp" alt="" className="fx-lens-img" />
+        <span className="fx-lens-cat display">{who} schaut durchs Auge der Wahrheit</span>
+        <span className="fx-lens-label">Welche Frage, sehen nur {who} und die Zuschauer.</span>
+      </div>
+    </div>
+  );
+}

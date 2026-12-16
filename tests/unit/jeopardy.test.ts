@@ -569,9 +569,11 @@ describe('Jeopardy-Items einsetzen', () => {
     give(j, 'p1', 'lens');
     expect(j.useItem('p1')).toBeNull();
     expect(j.publicState().lensBy).toBe('p1');
+    expect(j.publicState().lensShown).toBe(false);
     expect(j.lensShow(1, 2)).toBeNull();
     expect(j.privateState('p1').lens).toMatchObject({ question: 'Frage 1/2', value: 300 });
     expect(j.privateState('p2').lens).toBeNull();
+    expect(j.publicState().lensShown).toBe(true);
     expect(j.streamState().lens).not.toBeNull();
     expect(JSON.stringify(j.publicState())).not.toContain('Frage 1/2');
     j.open(0, 0);

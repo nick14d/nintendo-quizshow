@@ -8,7 +8,7 @@ import { BoardView, designVars } from './BoardView';
 import { SmoothImg } from '../components/SmoothImg';
 import { ItemSlot, ItemIcon, ITEMBOX_IMG } from './ItemSlot';
 import type { JPrivateState, JStreamState, JChompRun } from '../../shared/jeopardy';
-import { BigTimer, BowserIntro, ChompCallout, ChompRun, CHOMP_MS, ItemUseBanner, LensCard, ModBadges } from './ItemEffects';
+import { BigTimer, BowserIntro, ChompCallout, ChompRun, CHOMP_MS, LensVeil, ItemUseBanner, LensCard, ModBadges } from './ItemEffects';
 import type { PublicItem } from '../../shared/items';
 import { sfx, soundEnabled, soundVolume, useSoundEnabled, useSoundVolume } from '../lib/sound';
 
@@ -143,6 +143,7 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
           )}
           {chomp.run && <ChompRun key={chomp.run.seq} run={chomp.run} mainRef={mainRef} clockOffset={clockOffset} silent={silent} onDone={chomp.done} />}
           {lens && j.phase !== 'final' && <LensCard lens={lens} state={state} silent={silent} />}
+          {!lens && j.lensShown && j.lensBy && j.phase === 'board' && <LensVeil who={state.players.find((p) => p.id === j.lensBy)?.name ?? 'Jemand'} />}
           <ItemUseBanner j={j} state={state} itemById={itemById} silent={silent} />
           <ItemFx j={j} state={state} itemById={itemById} />
           {lj && j.phase === 'question' && <div key={`jf${lj.seq}`} className={`main-flash ${lj.correct ? 'correct' : 'wrong'}`} data-testid={lj.correct ? 'correct-flash' : 'wrong-flash'} />}
