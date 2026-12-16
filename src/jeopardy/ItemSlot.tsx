@@ -24,13 +24,16 @@ interface Props {
   testId?: string;
   /** Zähler: bei Änderung kurz aufleuchten (neues Item). */
   pulseKey?: string | number;
+  /** Klick auf den Slot (eigenes Item einsetzen). */
+  onClick?: () => void;
 }
 
 /** Itemslot im Stil von Mario Kart: runder Rahmen, helles Innenfeld. */
-export function ItemSlot({ mode, item, size, greyed, tip, className, style, testId, pulseKey }: Props) {
+export function ItemSlot({ mode, item, size, greyed, tip, className, style, testId, pulseKey, onClick }: Props) {
   return (
     <div
-      className={`item-slot is-${mode} ${greyed ? 'is-greyed' : ''} ${tip ? 'has-tip' : ''} ${className ?? ''}`}
+      className={`item-slot is-${mode} ${greyed ? 'is-greyed' : ''} ${tip ? 'has-tip' : ''} ${onClick ? 'is-clickable' : ''} ${className ?? ''}`}
+      onClick={onClick}
       style={{ width: size, height: size, padding: Math.round(size * 0.11), ...style }}
       data-testid={testId}
       data-mode={mode}

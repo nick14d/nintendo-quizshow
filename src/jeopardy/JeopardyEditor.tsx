@@ -271,6 +271,11 @@ export function JeopardyEditor({ hs, boardId, adminKey, setAdminKey, onClose }: 
                           {items.find((x) => x.id === q.item)?.name ?? q.item}
                         </span>
                       )}
+                      {q.lumaTip && (
+                        <span className="jed-tile-luma" title={`Luma-Tipp: ${q.lumaTip}`} data-testid={`jed-tile-luma-${ci}-${ri}`}>
+                          <img src="/items/luma.webp" alt="Luma" />
+                        </span>
+                      )}
                     </span>
                   );
                 }}
@@ -454,6 +459,13 @@ function QuestionForm({ q, catTitle, pos, adminKey, items, usedItems, onChange, 
           })}
         </select>
         <span className="muted small">Pro Spiel gibt es höchstens {ITEMS_PER_GAME} Items, Board und Doppelte-Punkte-Board zusammen. Die Spieler sehen nur die Itembox, nicht welches Item es ist.</span>
+      </label>
+      <label className="field jitem-field">
+        <span>
+          <img src="/items/luma.webp" alt="" className="jitem-box" /> Luma-Tipp (macht das Feld zum Luma-Feld)
+        </span>
+        <input className="input" maxLength={J_LIMITS.maxExtra} value={q.lumaTip ?? ''} placeholder="Leer lassen: kein Luma-Feld" onChange={(e) => onChange((x) => void (x.lumaTip = e.target.value || null))} data-testid="jed-q-luma" />
+        <span className="muted small">Erst sichtbar, wenn jemand Luma einsetzt: dann leuchten alle Luma-Felder und der Tipp steht bei der Frage.</span>
       </label>
       <details className="jmore" open={!!(q.hint || q.explanation || q.source)}>
         <summary>Hinweis, Erklärung, Quelle</summary>

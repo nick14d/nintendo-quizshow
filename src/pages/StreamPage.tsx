@@ -45,7 +45,7 @@ export function StreamPage() {
   return (
     <>
       {conn.state.mode === 'jeopardy' && conn.state.jeopardy ? (
-        <JeopardyStage state={conn.state} clockOffset={conn.clockOffset} streams={media.streams} />
+        <JeopardyStage state={conn.state} clockOffset={conn.clockOffset} streams={media.streams} jStream={conn.jStream} />
       ) : (
         <Stage state={conn.state} clockOffset={conn.clockOffset} streams={media.streams} />
       )}

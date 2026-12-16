@@ -7,7 +7,8 @@ import { colorFor } from '../../shared/colors';
 import { BoardView, designVars } from './BoardView';
 import { SmoothImg } from '../components/SmoothImg';
 import { ItemSlot, ItemIcon, ITEMBOX_IMG } from './ItemSlot';
-import type { JPrivateState } from '../../shared/jeopardy';
+import type { JPrivateState, JStreamState, JChompRun } from '../../shared/jeopardy';
+import { BigTimer, BowserIntro, ChompRun, CHOMP_MS, ItemUseBanner, LensCard, ModBadges } from './ItemEffects';
 import type { PublicItem } from '../../shared/items';
 import { sfx, soundEnabled, soundVolume, useSoundEnabled, useSoundVolume } from '../lib/sound';
 
@@ -33,10 +34,14 @@ interface Props {
   contained?: boolean;
   /** Nur Teilnehmer: eigenes Item (alle anderen sehen nur ein ?). */
   jPrivate?: JPrivateState | null;
+  /** Nur Streamview: geheime Item-Infos (Minen, Auge der Wahrheit). */
+  jStream?: JStreamState | null;
+  /** Nur Teilnehmer: eigenes Item einsetzen (Ziel: Spieler-ID oder Feld). Liefert Fehlertext oder null. */
+  onUseItem?: (target?: unknown) => Promise<string | null>;
 }
 
 /** Öffentliche Jeopardy-Bühne (Streamview und Teilnehmer). Enthält nur, was der Server öffentlich schickt. */
-export function JeopardyStage({ state, clockOffset, streams, selfId, localStream, contained, jPrivate }: Props) {
+export function JeopardyStage({ state, clockOffset, streams, selfId, localStream, contained, jPrivate, jStream, onUseItem }: Props) {
   const j = state.jeopardy!;
   const n = state.players.length;
   const { width: tileW, gap: camGap } = camTileWidth(n);
@@ -44,7 +49,11 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
   const mainW = STAGE_W - PAD * 2 - SIDEBAR_W - GAP;
   const mainH = STAGE_H - PAD * 2 - GAP - camRowH;
   const q = j.question;
-  const showQuestion = j.phase === 'question' && q && !q.peek;
+  const mainRef = useRef<HTMLDivElement>(null);
+  const chomp = useChompPhase(j.chompRun, clockOffset);
+  const showQuestion = j.phase === 'question' && q && !q.peek && !chomp.hold;
+  const silent = !!contained;
+  const use = useItemUse(j, jPrivate ?? null, selfId ?? null, onUseItem);
   const winners = new Set(j.final?.filter((r) => r.rank === 1).map((r) => r.playerId) ?? []);
   const lj = j.lastJudgement;
 
@@ -56,24 +65,38 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
   const slotFor = (pid: string) => {
     const mine = pid === selfId && jPrivate?.held ? itemById(jPrivate.held) : null;
     if (mine)
-      return <ItemSlot mode="item" item={mine} size={slotSize} tip={{ title: mine.name, text: mine.description, usage: mine.usage }} testId={`item-slot-${pid}`} pulseKey={jPrivate?.gainSeq} />;
+      return (
+        <ItemSlot
+          mode="item"
+          item={mine}
+          size={slotSize}
+          tip={use.dialog || use.targeting ? null : { title: mine.name, text: mine.description, usage: `${mine.usage} Klicken zum Einsetzen.` }}
+          testId={`item-slot-${pid}`}
+          pulseKey={jPrivate?.gainSeq}
+          onClick={onUseItem && !use.targeting ? use.open : undefined}
+        />
+      );
     if (j.itemHolders.includes(pid)) return <ItemSlot mode="hidden" size={slotSize} testId={`item-slot-${pid}`} />;
     return <ItemSlot mode="empty" size={slotSize} testId={`item-slot-${pid}`} />;
   };
   const hasItems = j.items.length > 0;
+  const mines = jPrivate?.mines ?? jStream?.mines ?? [];
+  const lens = jPrivate?.lens ?? jStream?.lens ?? null;
+  const paralyzed = new Set(j.paralyzed);
+  const pickable = (pid: string) => use.targeting === 'player' && pid !== selfId && !paralyzed.has(pid);
 
   return (
     <StageScaler contained={contained}>
-      <div className={`stage-root jstage phase-${j.phase}`} data-testid="jeopardy-stage" data-phase={j.phase} style={{ ...designVars(j.design), ['--t-bg' as string]: j.design.background } as CSSProperties}>
+      <div className={`stage-root jstage phase-${j.phase} ${use.targeting ? `is-targeting target-${use.targeting}` : ''}`} data-testid="jeopardy-stage" data-phase={j.phase} style={{ ...designVars(j.design), ['--t-bg' as string]: j.design.background } as CSSProperties}>
         <aside className="stage-sidebar" style={{ left: PAD, top: PAD, width: SIDEBAR_W, height: mainH }}>
           <JSidebar state={state} j={j} hostStream={streams.get('host') ?? null} />
         </aside>
 
-        <main className="stage-main" style={{ left: PAD + SIDEBAR_W + GAP, top: PAD, width: mainW, height: mainH }}>
+        <main className="stage-main" ref={mainRef} style={{ left: PAD + SIDEBAR_W + GAP, top: PAD, width: mainW, height: mainH }}>
           {j.phase === 'final' && j.final ? (
             <FinalView j={j} state={state} />
           ) : showQuestion ? (
-            <QuestionCard key={`${q.categoryIndex}-${q.rowIndex}-${q.openedAt}`} q={q} j={j} state={state} width={mainW} height={mainH} clockOffset={clockOffset} silent={!!contained} />
+            <QuestionCard key={`${q.categoryIndex}-${q.rowIndex}-${q.openedAt}`} q={q} j={j} state={state} width={mainW} height={mainH} clockOffset={clockOffset} silent={silent} />
           ) : (
             <BoardView
               categories={j.categories}
@@ -81,14 +104,30 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
               design={j.design}
               width={mainW}
               height={mainH}
-              active={q ? { ci: q.categoryIndex, ri: q.rowIndex } : null}
+              active={q && !chomp.hold ? { ci: q.categoryIndex, ri: q.rowIndex } : null}
               animKey={j.gameSeq}
+              onTile={use.targeting === 'field' ? (ci, ri) => use.pick({ ci, ri }) : undefined}
               tileExtra={(ci, ri) => {
-                const d = j.categories[ci]?.tiles[ri]?.dropped;
-                return d ? <ItemSlot className="tile-item" mode="item" item={itemById(d)} size={Math.max(34, Math.min(58, Math.round(mainH / Math.max(1, j.rows) / 3.2)))} greyed testId={`tile-item-${ci}-${ri}`} /> : null;
+                const t = j.categories[ci]?.tiles[ri];
+                const d = t?.dropped;
+                const mined = mines.some((m) => m.ci === ci && m.ri === ri);
+                return (
+                  <>
+                    {d && <ItemSlot className="tile-item" mode="item" item={itemById(d)} size={Math.max(34, Math.min(58, Math.round(mainH / Math.max(1, j.rows) / 3.2)))} greyed testId={`tile-item-${ci}-${ri}`} />}
+                    {t?.luma && !t.played && (
+                      <span className="tile-luma" data-testid={`tile-luma-${ci}-${ri}`}>
+                        <img src="/items/luma.webp" alt="Luma" />
+                      </span>
+                    )}
+                    {mined && !t?.played && <img className="tile-mine" src="/items/ink.webp" alt="Tintenmine" data-testid={`tile-mine-${ci}-${ri}`} />}
+                  </>
+                );
               }}
             />
           )}
+          {chomp.run && <ChompRun key={chomp.run.seq} run={chomp.run} mainRef={mainRef} clockOffset={clockOffset} silent={silent} onDone={chomp.done} />}
+          {lens && j.phase !== 'final' && <LensCard lens={lens} state={state} silent={silent} />}
+          <ItemUseBanner j={j} state={state} itemById={itemById} silent={silent} />
           <ItemFx j={j} state={state} itemById={itemById} />
           {lj && j.phase === 'question' && <div key={`jf${lj.seq}`} className={`main-flash ${lj.correct ? 'correct' : 'wrong'}`} data-testid={lj.correct ? 'correct-flash' : 'wrong-flash'} />}
           {j.paused && j.phase !== 'final' && (
@@ -98,6 +137,16 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
           )}
         </main>
 
+        {use.targeting && (
+          <div className="jtarget-dim" data-testid="target-dim">
+            <div className="jtarget-hint">
+              <ItemIcon item={itemById(jPrivate?.held)} size={54} />
+              <span className="display">{use.targeting === 'player' ? 'Wähle einen Spieler' : 'Wähle ein Feld für die Tintenmine'}</span>
+              <button className="btn btn-sm" onClick={use.cancel} data-testid="target-cancel">Abbrechen</button>
+            </div>
+            {use.error && <div className="jtarget-error" data-testid="item-use-error">{use.error}</div>}
+          </div>
+        )}
         <footer className="stage-cams" style={{ left: PAD, right: PAD, bottom: PAD, height: camRowH, gap: camGap }}>
           {state.players.map((p) => {
             const locked = j.phase === 'question' && j.lockedOut.includes(p.id) && j.answeringId !== p.id;
@@ -121,11 +170,15 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
                 wrongSeq={lj && !lj.correct && lj.playerId === p.id ? lj.seq : null}
                 correctSeq={lj && lj.correct && lj.playerId === p.id ? lj.seq : null}
                 corner={hasItems ? slotFor(p.id) : undefined}
+                extraClass={[paralyzed.has(p.id) && 'is-paralyzed', use.targeting === 'player' && (pickable(p.id) ? 'is-pickable' : 'not-pickable')].filter(Boolean).join(' ')}
+                onClick={pickable(p.id) ? () => use.pick(p.id) : undefined}
               />
             );
           })}
           {n === 0 && <div className="cams-empty">Noch keine Spieler in der Lobby</div>}
         </footer>
+        {showQuestion && q.mods.half && !q.resolved && <BowserIntro key={`b${q.openedAt}`} q={q} clockOffset={clockOffset} delay={q.mods.chomp ? CHOMP_MS : 0} silent={silent} />}
+        {use.dialog && jPrivate?.held && <ItemUseDialog item={itemById(jPrivate.held)} busy={use.busy} error={use.error} onUse={use.confirm} onClose={use.cancel} />}
       </div>
     </StageScaler>
   );
@@ -238,9 +291,17 @@ function QuestionCard({ q, j, state, width, height, clockOffset, silent }: { q: 
   const ljPlayer = lj ? state.players.find((p) => p.id === lj.playerId) : null;
   const hasVisual = !!(q.image || q.video);
   const font = questionFont(q.question.length, hasVisual);
+  // Tintenmine: Geräusch, sobald das verminte Feld aufgeht (nur frisch, nicht beim Nachladen)
+  useEffect(() => {
+    if (!q.mods.mine || silent || !soundEnabled() || soundVolume() === 0) return;
+    if (Date.now() + clockOffset - q.openedAt > (q.mods.chomp ? CHOMP_MS : 0) + 3000) return;
+    sfx.item('ink');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     <div className="jq-card" style={{ width, height, ...(cat?.color ? { ['--jb-cat' as string]: cat.color } : {}) }} data-testid="jeopardy-question">
       {q.hasItem && <img className="jq-itembox" src={ITEMBOX_IMG} alt="Itembox" data-testid="jq-itembox" draggable={false} />}
+      {q.timer && !q.resolved && <BigTimer key={q.timer.endsAt} timer={q.timer} clockOffset={clockOffset} />}
       <div className="jq-head">
         <span className="jq-cat display">{q.categoryTitle}</span>
         {j.steal && !q.resolved ? (
@@ -263,6 +324,11 @@ function QuestionCard({ q, j, state, width, height, clockOffset, silent }: { q: 
           </div>
         )}
         {q.hint && !q.revealed && <p className="jq-hint">Hinweis: {q.hint}</p>}
+        {q.lumaTip && !q.revealed && (
+          <p className="jq-luma" data-testid="jq-luma">
+            <img src="/items/luma.webp" alt="" /> Luma-Tipp: {q.lumaTip}
+          </p>
+        )}
         {q.revealed && q.answer && (
           <div className="jq-answer" data-testid="jq-answer">
             <span className="jq-answer-label">Antwort</span>
@@ -272,6 +338,7 @@ function QuestionCard({ q, j, state, width, height, clockOffset, silent }: { q: 
           </div>
         )}
       </div>
+      <ModBadges q={q} state={state} />
       <div className="jq-foot">
         {lj && ljPlayer && (
           <span key={lj.seq} className={`jq-verdict ${lj.correct ? 'ok' : 'bad'}`} data-testid="jq-verdict">
@@ -409,4 +476,102 @@ function useJeopardySounds(j: JPublicState, enabled: boolean) {
     if (cur.judge !== null && cur.judge !== p.judge) return j.lastJudgement!.correct ? sfx.correct() : sfx.wrong();
     if (cur.answering && cur.answering !== p.answering && j.answeringBy === 'buzzer') sfx.tick();
   }, [j, enabled]);
+}
+
+/** Kettenhund: solange er läuft, bleibt das Spielbrett zu sehen (hold), danach geht die Frage auf. */
+function useChompPhase(run: JChompRun | null, clockOffset: number) {
+  const [, force] = useState(0);
+  const [doneSeq, setDoneSeq] = useState<number | null>(null);
+  const now = Date.now() + clockOffset;
+  const hold = !!run && now < run.at + CHOMP_MS;
+  const active = !!run && doneSeq !== run.seq && now < run.at + CHOMP_MS + 2500;
+  useEffect(() => {
+    if (!run) return;
+    const left = run.at + CHOMP_MS - (Date.now() + clockOffset);
+    if (left <= 0) return;
+    const t = setTimeout(() => force((x) => x + 1), left + 20);
+    return () => clearTimeout(t);
+  }, [run, clockOffset]);
+  return { hold, run: active ? run : null, done: () => run && setDoneSeq(run.seq) };
+}
+
+/** Eigenes Item einsetzen: Fenster, dann ggf. Spieler- oder Feldauswahl. */
+function useItemUse(j: JPublicState, priv: JPrivateState | null, selfId: string | null, onUse?: (target?: unknown) => Promise<string | null>) {
+  const [dialog, setDialog] = useState(false);
+  const [targeting, setTargeting] = useState<'player' | 'field' | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const held = priv?.held ?? null;
+  const item = held ? j.items.find((x) => x.id === held) ?? null : null;
+  // Item weg (eingesetzt, getauscht, Spiel vorbei): alles schließen
+  useEffect(() => {
+    if (!held) {
+      setDialog(false);
+      setTargeting(null);
+    }
+  }, [held]);
+  useEffect(() => {
+    if (!targeting) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setTargeting(null);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [targeting]);
+  const send = async (target?: unknown) => {
+    if (!onUse) return;
+    setBusy(true);
+    const err = await onUse(target);
+    setBusy(false);
+    setError(err);
+    if (!err) {
+      setDialog(false);
+      setTargeting(null);
+    }
+  };
+  return {
+    dialog,
+    targeting,
+    busy,
+    error,
+    open: () => {
+      setError(null);
+      setDialog(true);
+    },
+    cancel: () => {
+      setDialog(false);
+      setTargeting(null);
+      setError(null);
+    },
+    confirm: () => {
+      if (!item) return;
+      setError(null);
+      if (item.target) {
+        setDialog(false);
+        setTargeting(item.target);
+      } else void send();
+    },
+    pick: (target: unknown) => void send(target),
+    selfId,
+  };
+}
+
+function ItemUseDialog({ item, busy, error, onUse, onClose }: { item: PublicItem | null; busy: boolean; error: string | null; onUse: () => void; onClose: () => void }) {
+  if (!item) return null;
+  return (
+    <div className="item-modal-back in-stage" onClick={onClose} data-testid="item-use-dialog">
+      <div className="item-modal" onClick={(e) => e.stopPropagation()}>
+        <h2>Dein Item</h2>
+        <ItemIcon item={item} size={130} />
+        <span className="item-name">{item.name}</span>
+        <p>{item.description}</p>
+        {item.usage && <p className="item-usage">{item.usage}</p>}
+        {error && <p className="item-error" data-testid="item-use-error">{error}</p>}
+        <div className="item-modal-actions">
+          <button className="btn btn-lg" onClick={onClose}>Behalten</button>
+          <button className="btn btn-primary btn-lg" disabled={busy} onClick={onUse} data-testid="item-use-go">
+            {item.target === 'player' ? 'Spieler wählen' : item.target === 'field' ? 'Feld wählen' : 'Einsetzen'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }

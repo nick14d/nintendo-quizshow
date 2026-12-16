@@ -50,7 +50,14 @@ export function PlayPage() {
     <>
       {conn.state.mode === 'jeopardy' && conn.state.jeopardy ? (
         <>
-          <JeopardyStage state={conn.state} clockOffset={conn.clockOffset} streams={media.streams} selfId={conn.playerId} localStream={media.localStream} jPrivate={conn.jPrivate} />
+          <JeopardyStage state={conn.state} clockOffset={conn.clockOffset} streams={media.streams} selfId={conn.playerId} localStream={media.localStream} jPrivate={conn.jPrivate}
+            onUseItem={(target) =>
+              new Promise((res) => {
+                if (!conn.socket) return res('Keine Verbindung.');
+                conn.socket.timeout(5000).emit('jeopardy:use', target ?? null, (err: unknown, r?: { ok: boolean; error?: string }) => res(err ? 'Keine Antwort vom Server.' : r?.ok ? null : r?.error ?? 'Fehler.'));
+              })
+            }
+          />
           <Buzzer socket={conn.socket} j={conn.state.jeopardy} selfId={conn.playerId} />
           <ItemPrivatePanels j={conn.state.jeopardy} priv={conn.jPrivate} socket={conn.socket} />
         </>

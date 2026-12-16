@@ -6,6 +6,7 @@ import { BoardView } from './BoardView';
 import { SmoothImg } from '../components/SmoothImg';
 import { mediaUrl, mediaKind, jApi } from './api';
 import type { JBoardSummary } from '../../shared/jeopardy';
+import { TIMER_OPTIONS } from '../../shared/items';
 
 interface Props {
   hs: HostState;
@@ -37,6 +38,9 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
   const fire = (cmd: JeopardyCommand) => void send(cmd);
   const allPlayed = j.playedCount === j.totalCount;
   const itemName = (id: string) => j.items.find((x) => x.id === id)?.name ?? id;
+  const lensPending = !!j.lensBy && !jh.stream.lens;
+  const mineAt = (ci: number, ri: number) => jh.stream.mines.find((m) => m.ci === ci && m.ri === ri);
+  const PENDING_TEXT: Record<string, string> = { bowser: 'Bowser wartet', chomp: 'Kettenhund wartet', cherry: 'Doppelkirsche', star: 'Superstern' };
 
   useEffect(() => {
     const el = boardBox.current;
@@ -121,6 +125,10 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
                   {j.phase === 'board' && j.turnId === p.id && <span className="pm-tag turn" data-testid={`jturn-tag-${p.name}`}>am Zug</span>}
                   {locked && <span className="pm-tag">gesperrt</span>}
                   {jh.held[p.id] && <span className="pm-tag item" title="Item (nur du und die Person sehen es)" data-testid={`jheld-${p.name}`}>{itemName(jh.held[p.id])}</span>}
+                  {j.paralyzed.includes(p.id) && <span className="pm-tag paralyzed" title="Nächste falsche Antwort kostet doppelt, keine Items" data-testid={`jparalyzed-${p.name}`}>Blitz</span>}
+                  {(jh.stream.pending[p.id] ?? []).map((k) => (
+                    <span key={k} className="pm-tag fx" data-testid={`jpending-${p.name}-${k}`}>{PENDING_TEXT[k] ?? k}</span>
+                  ))}
                 </span>
                 <div className="jplayer-actions">
                   <ScoreEdit score={score} onSet={(v) => fire({ type: 'jSetScore', playerId: p.id, score: v })} testId={`jscore-${p.name}`} />
@@ -148,6 +156,22 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
               <h2>{j.boardTitle}</h2>
               <span className="muted">{j.playedCount} von {j.totalCount} gespielt</span>
             </div>
+            {j.lensBy && (
+              <div className="jc-lens" data-testid="jc-lens">
+                <img src="/items/lens.webp" alt="" />
+                {lensPending ? (
+                  <span><b>{nameOf(j.lensBy)}</b> nutzt das Auge der Wahrheit. Klick das Feld an, das {nameOf(j.lensBy)} sehen will. Nur {nameOf(j.lensBy)} und die Streamview sehen die Frage.</span>
+                ) : (
+                  <span><b>{nameOf(j.lensBy)}</b> sieht {jh.stream.lens!.categoryTitle} · {jh.stream.lens!.value}. Nimmt {nameOf(j.lensBy)} die Frage, klick das Feld nochmal an. Sonst ein anderes Feld.</span>
+                )}
+                <button className="btn btn-sm btn-ghost" onClick={() => fire({ type: 'jLensClose' })} data-testid="jc-lens-close">Auge schließen</button>
+              </div>
+            )}
+            {jh.stream.mines.length > 0 && (
+              <div className="jc-mines small muted" data-testid="jc-mines">
+                Tintenminen: {jh.stream.mines.map((m) => `${j.categories[m.ci]?.title} · ${jh.board.categories[m.ci]?.questions[m.ri]?.value} (von ${nameOf(m.by)})`).join(', ')}
+              </div>
+            )}
             <div className="jc-turnline" data-testid="jc-turnline">
               {j.turnId ? <><b>{nameOf(j.turnId)}</b> ist am Zug. Klick das Feld an, das {nameOf(j.turnId)} wählt.</> : 'Feld anklicken zum Öffnen.'}
             </div>
@@ -159,7 +183,7 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
                 design={j.design}
                 width={box.w}
                 height={box.h}
-                onTile={(ci, ri) => fire({ type: 'jOpen', categoryIndex: ci, rowIndex: ri })}
+                onTile={(ci, ri) => fire(lensPending ? { type: 'jLens', categoryIndex: ci, rowIndex: ri } : { type: 'jOpen', categoryIndex: ci, rowIndex: ri })}
                 compact
                 testId="jc-board"
                 still
@@ -167,7 +191,14 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
                   const t = j.categories[ci].tiles[ri];
                   const fq = jh.board.categories[ci]?.questions[ri];
                   if (t?.played) return <span className="jc-tile-played">{t.wonBy ? nameOf(t.wonBy) : 'gespielt'}{t.dropped ? ` · ${itemName(t.dropped)} raus` : ''}</span>;
-                  return fq ? <span className="jc-tile-q">{fq.item && <span className="jc-tile-item">Item {itemName(fq.item)} · </span>}{fq.answer}</span> : null;
+                  return fq ? (
+                    <span className="jc-tile-q">
+                      {fq.item && <span className="jc-tile-item">Item {itemName(fq.item)} · </span>}
+                      {mineAt(ci, ri) && <span className="jc-tile-item">Mine · </span>}
+                      {fq.lumaTip && <span className="jc-tile-item">Luma · </span>}
+                      {fq.answer}
+                    </span>
+                  ) : null;
                 }}
               />
             </div>
@@ -182,7 +213,26 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
               {j.steal && !q.resolved && <span className="pm-tag turn" data-testid="jc-steal">Klauen · halbe Punkte: {j.stealValue}</span>}
               {q.peek && <span className="pm-tag turn">Streamview zeigt gerade das Brett</span>}
               {fullQ.item && <span className="pm-tag item" data-testid="jc-q-item">Item: {itemName(fullQ.item)}</span>}
+              {q.mods.half && <span className="pm-tag fx">Bowser: halbe Punkte</span>}
+              {q.mods.cherry && <span className="pm-tag fx">Doppelkirsche: richtig doppelt</span>}
+              {q.mods.star && <span className="pm-tag fx">Superstern: kein Abzug</span>}
+              {q.mods.oneUp && <span className="pm-tag fx">{q.mods.oneUpSpent ? '1-UP verbraucht: zweiter Versuch' : '1-UP: erster Fehler kostet nichts'}</span>}
+              {q.mods.booFrom && <span className="pm-tag fx">Boo-Hoo von {nameOf(q.mods.booFrom)}</span>}
+              {q.mods.mine && <span className="pm-tag fx">Tintenmine</span>}
             </div>
+            {q.lumaTip && <p className="small muted">Luma-Tipp (für alle sichtbar): {q.lumaTip}</p>}
+            {!q.resolved && (
+              <div className="jc-timer" data-testid="jc-timer">
+                <span className="small muted">Antwort-Timer</span>
+                <div className="segmented small">
+                  {TIMER_OPTIONS.map((sec) => (
+                    <button key={sec} className={q.timer && !q.timer.ink && q.timer.durationMs === sec * 1000 ? 'on' : ''} onClick={() => fire({ type: 'jTimer', seconds: sec })} data-testid={`jc-timer-${sec}`}>{sec} s</button>
+                  ))}
+                  {q.timer && <button onClick={() => fire({ type: 'jTimer', seconds: null })} data-testid="jc-timer-off">Aus</button>}
+                </div>
+                {q.timer?.ink && <span className="small muted">Tintenmine: {q.timer.durationMs / 1000} s laufen</span>}
+              </div>
+            )}
             <p className="jc-q-text">{fullQ.question}</p>
             {(fullQ.image || fullQ.audio || fullQ.video) && (
               <div className="jc-q-media">

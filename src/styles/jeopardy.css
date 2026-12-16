@@ -463,3 +463,98 @@
 .jitem-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: var(--text-2); }
 .jitem-text b { color: #fff; font-size: 16px; }
 .jitem-form { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 12px; background: rgba(255,255,255,.05); border: 1px solid rgba(248,197,55,.35); }
+
+/* ---------- Items einsetzen und Effekte ---------- */
+.item-slot.is-clickable { cursor: pointer; pointer-events: auto; transition: transform .15s var(--ease); }
+.item-slot.is-clickable:hover { transform: scale(1.08); }
+.item-modal-back.in-stage { position: absolute; z-index: 60; }
+.item-error { color: #ff8f86 !important; font-weight: 750; }
+
+/* Spieler auswählen: alles außer den Kameras abdunkeln, Kameras heben sich und wackeln beim Drüberfahren */
+.jtarget-dim { position: absolute; inset: 0; z-index: 30; background: rgba(3,6,14,.72); animation: fade-in .2s ease both; }
+.jtarget-hint { position: absolute; left: 50%; top: 40px; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; padding: 12px 20px; border-radius: 18px;
+  background: #121b2e; border: 2px solid rgba(255,255,255,.14); box-shadow: 0 14px 40px rgba(0,0,0,.5); font-size: 30px; color: #fff; }
+.jtarget-error { position: absolute; left: 50%; top: 140px; transform: translateX(-50%); padding: 10px 18px; border-radius: 12px; background: #4a1414; color: #ffd6d2; font-size: 20px; font-weight: 750; }
+.stage-root.target-player .stage-cams { z-index: 31; }
+.stage-root.target-field .stage-main { z-index: 31; }
+.stage-root.target-field .jb-tile.is-clickable:hover { outline: 4px solid var(--yellow); outline-offset: -4px; }
+.cam-tile.is-pickable { cursor: pointer; transition: transform .2s var(--ease), box-shadow .2s; }
+.cam-tile.is-pickable:hover { transform: translateY(-14px); animation: cam-wobble .5s ease-in-out infinite; box-shadow: 0 0 0 4px var(--yellow), 0 18px 34px rgba(0,0,0,.5); }
+.cam-tile.not-pickable { opacity: .35; filter: grayscale(.6); }
+@keyframes cam-wobble { 0%, 100% { transform: translateY(-14px) rotate(-1.6deg); } 50% { transform: translateY(-14px) rotate(1.6deg); } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* Blitz: noch nicht getroffene (= gelähmte) Kameras zittern leicht mit gelbem Schatten */
+.cam-tile.is-paralyzed { box-shadow: 0 0 22px 6px rgba(255,214,0,.55), 0 0 0 3px rgba(255,214,0,.7); animation: cam-shake .38s linear infinite; }
+@keyframes cam-shake { 0%, 100% { translate: 0 0; } 25% { translate: -1.5px 1px; } 50% { translate: 1.5px -1px; } 75% { translate: -1px -1px; } }
+.fx-lightning { position: absolute; inset: 0; z-index: 25; pointer-events: none; display: grid; place-items: center; animation: lightning-flash 1.3s ease-out both; }
+.fx-lightning img { width: 340px; filter: drop-shadow(0 0 40px #ffe600); animation: item-pop .5s var(--ease); }
+@keyframes lightning-flash { 0% { background: rgba(255,250,200,.9); } 10% { background: rgba(255,250,200,0); } 18% { background: rgba(255,250,200,.7); } 40% { background: rgba(255,250,200,0); opacity: 1; } 100% { background: rgba(255,250,200,0); opacity: 0; } }
+.fx-luma { position: absolute; inset: 0; z-index: 25; pointer-events: none; background: radial-gradient(circle at 50% 40%, rgba(255,240,170,.5), transparent 65%); animation: luma-glow 1.8s ease-out both; }
+@keyframes luma-glow { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Einblendung "X setzt Y ein" */
+.item-use { position: absolute; left: 50%; bottom: 26px; z-index: 26; display: flex; align-items: center; gap: 16px; padding: 12px 26px 12px 14px; border-radius: 999px;
+  background: rgba(9,14,26,.94); border: 2px solid rgba(248,197,55,.5); box-shadow: 0 16px 40px rgba(0,0,0,.55); pointer-events: none; animation: item-use-in 3s var(--ease) both; }
+.item-use-text { font-size: 32px; color: #fff; white-space: nowrap; }
+@keyframes item-use-in { 0% { opacity: 0; transform: translate(-50%, 40px) scale(.8); } 10% { opacity: 1; transform: translate(-50%, 0) scale(1.03); } 15% { transform: translate(-50%, 0); } 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, 20px); } }
+
+/* Bowser-Feld: schwarzer Bildschirm, Bowser, rote Schrift */
+.fx-bowser { position: absolute; inset: 0; z-index: 70; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; pointer-events: none;
+  animation: bowser-black 4.6s ease both; }
+.fx-bowser-img { width: 420px; height: 420px; animation: bowser-in 4.6s var(--ease) both; }
+.fx-bowser-text { font-size: 120px; color: #e4312b; letter-spacing: .04em; text-transform: uppercase; text-shadow: 0 0 30px rgba(228,49,43,.55); animation: bowser-text 4.6s ease both; }
+@keyframes bowser-black { 0% { opacity: 0; } 8% { opacity: 1; } 84% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes bowser-in { 0% { transform: scale(.2) rotate(-20deg); opacity: 0; } 14% { transform: scale(1.1) rotate(4deg); opacity: 1; } 20% { transform: scale(1) rotate(0); } 30%, 34%, 38% { transform: scale(1.04) rotate(-2deg); } 32%, 36% { transform: scale(1) rotate(2deg); } 80% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.3); opacity: 0; } }
+@keyframes bowser-text { 0%, 30% { opacity: 0; transform: scale(1.6); } 40% { opacity: 1; transform: scale(1); } 84% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Kettenhund */
+.fx-chomp { position: absolute; left: 0; top: 0; z-index: 24; pointer-events: none; height: auto; filter: drop-shadow(0 10px 14px rgba(0,0,0,.5)); will-change: transform; }
+
+/* Timer an der Frage */
+.jtimer { position: absolute; right: 26px; bottom: 96px; width: 150px; height: 150px; z-index: 4; display: grid; place-items: center; }
+.jtimer svg { position: absolute; inset: 0; }
+.jtimer-track { fill: rgba(9,14,26,.85); stroke: rgba(255,255,255,.14); stroke-width: 8; }
+.jtimer-bar { fill: none; stroke: var(--yellow); stroke-width: 8; stroke-linecap: round; transition: stroke .3s; }
+.jtimer.urgent .jtimer-bar { stroke: #e4312b; }
+.jtimer.urgent .jtimer-num { color: #ff8f86; animation: timer-pulse 1s ease-in-out infinite; }
+.jtimer-num { position: relative; font-size: 62px; color: #fff; line-height: 1; }
+.jtimer.expired .jtimer-num { font-size: 40px; color: #e4312b; }
+.jtimer-ink { position: absolute; top: -18px; left: -18px; width: 58px; }
+.jtimer.is-ink .jtimer-bar { stroke: #9b6bff; }
+@keyframes timer-pulse { 50% { transform: scale(1.12); } }
+
+/* Auge der Wahrheit: lila Linse */
+.fx-lens { position: absolute; inset: 0; z-index: 22; display: grid; place-items: center; background: rgba(40,10,70,.55); }
+.fx-lens-card { width: 70%; padding: 34px 40px; border-radius: 26px; background: radial-gradient(circle at 50% 0%, #6a3bb3, #2b1252 70%); border: 3px solid #b48cff;
+  box-shadow: 0 0 60px rgba(180,140,255,.55), inset 0 0 40px rgba(0,0,0,.35); display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; animation: item-pop .5s var(--ease); }
+.fx-lens-img { width: 110px; }
+.fx-lens-label { color: #e5d6ff; font-weight: 800; font-size: 20px; }
+.fx-lens-cat { color: #fff; font-size: 34px; }
+.fx-lens-q { margin: 0; color: #fff; font-size: 40px; line-height: 1.25; font-weight: 700; }
+
+/* Item-Wirkungen an der Frage */
+.jq-mods { position: absolute; left: 26px; top: 112px; z-index: 3; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.jq-mod { display: inline-flex; align-items: center; gap: 8px; padding: 5px 14px 5px 6px; border-radius: 999px; background: rgba(9,14,26,.85); border: 1px solid rgba(248,197,55,.45); color: #fff; font-weight: 800; font-size: 19px; animation: item-pop .45s var(--ease) both; }
+.jq-mod img { width: 32px; height: 32px; object-fit: contain; }
+.jq-mod[data-mod="half"] { border-color: #e4312b; }
+.jq-luma { display: flex; align-items: center; gap: 10px; color: #fff3b0; font-weight: 750; font-size: 24px; margin: 0; }
+.jq-luma img { width: 34px; }
+
+/* Luma-Felder und Tintenminen auf dem Brett */
+.jb-tile .tile-luma { position: absolute; inset: 0; border: 4px solid #fff1a6; border-radius: inherit; box-shadow: inset 0 0 22px rgba(255,241,166,.45); pointer-events: none; animation: fade-in .6s ease both; }
+.jb-tile .tile-luma img { position: absolute; top: 6px; left: 6px; width: 40px; }
+.jb-tile .tile-mine { position: absolute; bottom: 6px; left: 6px; width: 40px; pointer-events: none; }
+.jed-tile-luma { position: absolute; top: 4px; right: 6px; }
+.jed-tile-luma img { width: 22px; height: 22px; }
+
+/* Host-Pult */
+.pm-tag.paralyzed { background: rgba(255,214,0,.18); color: #ffe25a; }
+.pm-tag.fx { background: rgba(180,140,255,.16); color: #d6c2ff; }
+.jc-lens { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 8px; border-radius: 12px; background: rgba(140,90,230,.16); border: 1px solid rgba(180,140,255,.45); }
+.jc-lens img { width: 34px; }
+.jc-lens span { flex: 1; }
+.jc-mines { margin-bottom: 6px; }
+.jc-timer { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
+.stage-root.target-field .jtarget-hint { top: auto; bottom: 150px; }
+.stage-root.target-field .jtarget-error { top: auto; bottom: 90px; }
