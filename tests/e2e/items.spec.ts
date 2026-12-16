@@ -107,7 +107,8 @@ test('Items: zuordnen, bekommen, geheim halten, tauschen, rausfliegen', async ({
   await shot(stream, 'item-bekommen-stream');
   // Kein Client außer Rosti erfährt, welches Item Rosti hat
   expect(await nick.content()).not.toContain('data-item="bowser"');
-  await rosti.waitForTimeout(5000);
+  await rosti.getByTestId('item-reveal-close').click();
+  await expect(rosti.getByTestId('item-reveal')).toHaveCount(0);
   await shot(rosti, 'itemslot-eigen');
   await shot(nick, 'itemslot-andere');
 
@@ -170,8 +171,15 @@ test('Items einsetzen: Bowser per Facecam, Host-Timer, Tintenmine per Feld', asy
   await expect(slot(rosti, 'Rosti')).toHaveAttribute('data-item', 'bowser');
   await host.getByTestId('jc-close').click();
   await expect(host.getByTestId('jturn-tag-Nick')).toBeVisible();
-  await rosti.waitForTimeout(4800);
+  await rosti.getByTestId('item-reveal-close').click();
 
+  // Infofenster beim Drüberfahren: über der Kamera, komplett sichtbar
+  await slot(rosti, 'Rosti').hover();
+  await expect(rosti.getByTestId('item-tip')).toBeVisible();
+  const tip = (await rosti.getByTestId('item-tip').boundingBox())!;
+  const cam = (await rosti.getByTestId('cam-Rosti').boundingBox())!;
+  expect(tip.y + tip.height).toBeLessThanOrEqual(cam.y);
+  await shot(rosti, 'item-info-ueber-cam');
   // Rosti setzt Bowser auf Nick ein: Slot anklicken, Spieler wählen, Nicks Kamera anklicken
   await slot(rosti, 'Rosti').click();
   await expect(rosti.getByTestId('item-use-dialog')).toBeVisible();
@@ -203,7 +211,7 @@ test('Items einsetzen: Bowser per Facecam, Host-Timer, Tintenmine per Feld', asy
   await expect(host.getByTestId('jscore-Nick')).toContainText('50');
   await host.getByTestId('jc-close').click();
   await expect(slot(nick, 'Nick')).toHaveAttribute('data-item', 'ink');
-  await nick.waitForTimeout(4800);
+  await nick.getByTestId('item-reveal-close').click();
 
   // Nick legt eine Tintenmine auf Mario 200 (Rosti ist am Zug)
   await slot(nick, 'Nick').click();
@@ -227,7 +235,7 @@ test('Items einsetzen: Bowser per Facecam, Host-Timer, Tintenmine per Feld', asy
   await host.getByTestId('jc-correct').click();
   await host.getByTestId('jc-close').click();
   await expect(slot(nick, 'Nick')).toHaveAttribute('data-item', 'chomp');
-  await nick.waitForTimeout(4800);
+  await nick.getByTestId('item-reveal-close').click();
   await slot(nick, 'Nick').click();
   await nick.getByTestId('item-use-go').click();
   await nick.getByTestId('cam-Rosti').click({ force: true });
