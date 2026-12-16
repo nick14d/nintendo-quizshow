@@ -4,6 +4,9 @@ import type { JPrivateState, JPublicState } from '../../shared/jeopardy';
 import type { PublicItem } from '../../shared/items';
 import { ItemIcon } from './ItemSlot';
 
+/** So lange bleibt das Fenster "Neues Item!" offen (Nick: länger, mit X zum Schließen). Muss zu .item-modal.reveal passen. */
+const REVEAL_MS = 12000;
+
 /**
  * Nur für die eigene Person: Vorstellung eines neuen Items (kurz, dann fliegt es in den Slot)
  * und das Fenster "Behalten oder Tauschen", wenn man schon ein Item hat.
@@ -24,7 +27,7 @@ export function ItemPrivatePanels({ j, priv, socket }: { j: JPublicState; priv: 
     const it = byId(priv?.held);
     if (!it) return;
     setReveal(it);
-    const t = setTimeout(() => setReveal(null), 4700);
+    const t = setTimeout(() => setReveal(null), REVEAL_MS);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gainSeq]);
@@ -60,7 +63,8 @@ export function ItemPrivatePanels({ j, priv, socket }: { j: JPublicState; priv: 
   if (!reveal) return null;
   return (
     <div className="item-modal-back" onClick={() => setReveal(null)} data-testid="item-reveal">
-      <div className="item-modal reveal">
+      <div className="item-modal reveal" onClick={(e) => e.stopPropagation()}>
+        <button className="item-modal-x" onClick={() => setReveal(null)} aria-label="Schließen" data-testid="item-reveal-close">×</button>
         <h2>Neues Item!</h2>
         <ItemIcon item={reveal} size={120} />
         <span className="item-name">{reveal.name}</span>

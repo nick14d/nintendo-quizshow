@@ -164,6 +164,8 @@ export interface JPublicTile {
   wonBy?: string | null;
   /** Item, das an diesem (gespielten) Feld aus dem Spiel geflogen ist (ausgegraut angezeigt). */
   dropped?: string | null;
+  /** Gespieltes Feld, auf dem ein Item lag (ausgegraute Itembox, ohne zu verraten welches). */
+  hadItem?: boolean;
   /** Luma-Feld (nur sichtbar, wenn Luma eingesetzt wurde). */
   luma?: boolean;
 }

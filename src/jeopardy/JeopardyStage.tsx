@@ -110,10 +110,14 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
               tileExtra={(ci, ri) => {
                 const t = j.categories[ci]?.tiles[ri];
                 const d = t?.dropped;
+                const slotPx = Math.max(34, Math.min(58, Math.round(mainH / Math.max(1, j.rows) / 3.2)));
                 const mined = mines.some((m) => m.ci === ci && m.ri === ri);
                 return (
                   <>
-                    {d && <ItemSlot className="tile-item" mode="item" item={itemById(d)} size={Math.max(34, Math.min(58, Math.round(mainH / Math.max(1, j.rows) / 3.2)))} greyed testId={`tile-item-${ci}-${ri}`} />}
+                    {d && <ItemSlot className="tile-item" mode="item" item={itemById(d)} size={slotPx} greyed testId={`tile-item-${ci}-${ri}`} />}
+                    {t?.hadItem && (
+                      <img className="tile-itembox" src={ITEMBOX_IMG} alt="Hier lag ein Item" style={{ width: slotPx, top: d ? 12 + slotPx : 6 }} draggable={false} data-testid={`tile-itembox-${ci}-${ri}`} />
+                    )}
                     {t?.luma && !t.played && (
                       <span className="tile-luma" data-testid={`tile-luma-${ci}-${ri}`}>
                         <img src="/items/luma.webp" alt="Luma" />
