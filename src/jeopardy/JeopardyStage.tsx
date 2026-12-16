@@ -151,7 +151,7 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
           {lens && j.phase !== 'final' && <LensCard lens={lens} state={state} silent={silent} />}
           {!lens && j.lensShown && j.lensBy && j.phase === 'board' && <LensVeil who={state.players.find((p) => p.id === j.lensBy)?.name ?? 'Jemand'} />}
           <ItemUseBanner j={j} state={state} itemById={itemById} silent={silent} />
-          <ItemFx j={j} state={state} itemById={itemById} />
+          <ItemFx j={j} state={state} itemById={itemById} silent={silent} />
           {lj && j.phase === 'question' && <div key={`jf${lj.seq}`} className={`main-flash ${lj.correct ? 'correct' : 'wrong'}`} data-testid={lj.correct ? 'correct-flash' : 'wrong-flash'} />}
           {j.paused && j.phase !== 'final' && (
             <div className="pause-overlay">
@@ -510,13 +510,15 @@ function FinalView({ j, state, streamFor, selfId, localStream, mainW, mainH }: {
  * Kurze Einblendung bei Item-Ereignissen: Jemand bekommt ein Item (alle sehen nur die Itembox),
  * oder ein Item fliegt aus dem Spiel (das sehen alle).
  */
-function ItemFx({ j, state, itemById }: { j: JPublicState; state: PublicState; itemById: (id: string | null | undefined) => PublicItem | null }) {
+function ItemFx({ j, state, itemById, silent }: { j: JPublicState; state: PublicState; itemById: (id: string | null | undefined) => PublicItem | null; silent: boolean }) {
   const ev = j.itemEvent;
   const first = useRef(ev?.seq ?? null);
   const [shown, setShown] = useState<number | null>(null);
   useEffect(() => {
     if (!ev || ev.seq === first.current) return;
     setShown(ev.seq);
+    // Nick: Zelda-"Item erhalten"-Sound, sobald jemand ein Item bekommt
+    if (ev.kind === 'gain' && !silent && soundEnabled() && soundVolume() > 0) sfx.item('get');
     const t = setTimeout(() => setShown(null), 2900);
     return () => clearTimeout(t);
   }, [ev?.seq]);

@@ -114,13 +114,13 @@ if (typeof window !== 'undefined') {
   });
 }
 
-export const ITEM_SOUNDS = ['bowser', 'oneup', 'cherry', 'chomp', 'lens', 'boo', 'luma', 'ink'] as const;
+export const ITEM_SOUNDS = ['bowser', 'oneup', 'cherry', 'chomp', 'lens', 'boo', 'luma', 'ink', 'get'] as const;
 export type ItemSound = (typeof ITEM_SOUNDS)[number];
 type SfxName = 'correct' | 'wrong' | 'final' | 'eliminated' | 'tick' | 'roundStart' | 'roundEnd' | `item-${ItemSound}`;
 const buffers = new Map<SfxName, AudioBuffer>();
 let loading: Promise<void> | null = null;
 /** Bei jedem Austausch der Sounddateien hochzählen. */
-const SOUND_VERSION = 'oot-3';
+const SOUND_VERSION = 'oot-4';
 
 /** Lädt die Sounddateien (CC0, siehe docs/SOUNDS.md) einmalig. */
 function preload(a: AudioContext) {

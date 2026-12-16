@@ -25,5 +25,5 @@ Neue Songs: mit `ffmpeg -i in.mp3 -map 0:a:0 -map_metadata -1 -af loudnorm=I=-20
 ## Jeopardy-Items (seit 16.12.2026)
 
 Von Nick ausgewählt, mit `ffmpeg -af "silenceremove=start_periods=1:start_threshold=-50dB,loudnorm=I=-18:TP=-3:LRA=11" -ac 1 -b:a 96k` angeglichen, in `public/sounds/item-<name>.mp3`:
-bowser (Bowser-Lache beim Bowser-Feld), oneup (1-UP), cherry (Doppelkirsche), chomp (Kettenhund, bei jedem Schritt), lens (Auge der Wahrheit, wenn die Frage gezeigt wird), boo (Boo-Hoo), luma (Luma), ink (Tintenmine, wenn das Feld geöffnet wird). Blitz und Superstern haben keinen Sound.
+bowser (Bowser-Lache beim Bowser-Feld), oneup (1-UP), cherry (Doppelkirsche), chomp (Kettenhund, bei jedem Schritt), lens (Auge der Wahrheit, wenn die Frage gezeigt wird), boo (Boo-Hoo), luma (Luma), ink (Tintenmine, wenn das Feld geöffnet wird). Blitz und Superstern haben keinen Sound. get (Zelda BotW "Item erhalten", auf 2,1 s gekürzt) spielt, sobald jemand ein Item bekommt (Nick 16.12.).
 Bilder der Items liegen in `public/items/` (WebP).
