@@ -430,8 +430,11 @@ describe('Jeopardy-Items einsetzen', () => {
     j.setTurn('p2');
     j.open(0, 2);
     expect(j.publicState().question!.mods.half).toBe(true);
-    j.judge(true);
-    expect(score(j, 'p2')).toBe(150);
+    j.judge(false); // Abzug bleibt normal: 300er -> -150
+    expect(score(j, 'p2')).toBe(-150);
+    j.grant('p2');
+    j.judge(true); // Gewinn halbiert (beim Klauen-Wert 150 -> 75)
+    expect(score(j, 'p2')).toBe(-150 + 150);
     expect(j.streamState().pending.p2).toBeUndefined();
   });
 

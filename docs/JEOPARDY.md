@@ -76,7 +76,7 @@ gesperrt), `revealed`, `lastJudgement`, Verlauf, Undo-Stapel (Snapshots wie bei 
 - Pro Spiel (Board + Doppelte-Punkte-Board) höchstens 5 der 10 Items, je Feld eins (Editor). Name, Beschreibung, Bild sind auf der Board-Seite änderbar, die Wirkung steht in `server/jeopardy.ts` (`useItem`, `judge`, `open`).
 - Richtig auf Item-Feld: Item in den Slot (nur die Person sieht welches, andere und Streamview "?"). Schon eins: Behalten/Tauschen, das andere fliegt ausgegraut ans Feld. Niemand richtig: Item fliegt raus. Jedes Item nur einmal.
 - Einsetzen: eigenen Slot anklicken. Ziel Spieler: alles außer Kameras dunkel, Kamera anklicken. Ziel Feld (Tintenmine): Feld anklicken.
-- Bowser: Ziel geheim; nächste vom Ziel gewählte Frage halbe Punkte (Gewinn und Abzug), schwarzer Bildschirm "Halbe Punkte".
+- Bowser: Ziel geheim; nächste vom Ziel gewählte Frage nur halber Gewinn, Abzug bleibt normal (Nick 16.12.), schwarzer Bildschirm "Halbe Punkte".
 - 1-UP: eigene offene Frage, vor der Antwort; erster Fehler kostet nichts, Klauen erst nach dem zweiten.
 - Doppelkirsche / Superstern: am Zug vor Feldwahl, persönlich (bei Boo-Hoo bleiben sie beim Abgebenden). Kirsche: richtig doppelt, falsch normal. Stern: kein Abzug.
 - Kettenhund: Ziel geheim; beginnt dessen Zug, läuft er über 2 offene Felder zu einem zufälligen, beißt zu, Frage öffnet automatisch.

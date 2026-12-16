@@ -34,7 +34,7 @@ export const ITEM_DEFS: ItemDefFull[] = [
   {
     id: 'bowser',
     name: 'Bowser-Feld',
-    description: 'Die nächste Frage, die der gewählte Spieler aussucht, bringt nur halbe Punkte, auch beim Abzug.',
+    description: 'Die nächste Frage, die der gewählte Spieler aussucht, bringt nur halbe Punkte. Der Abzug bei Falsch bleibt normal.',
     usage: 'Jederzeit einsetzbar. Wähle danach einen anderen Spieler aus.',
     image: '/items/bowser.webp',
     target: 'player',
