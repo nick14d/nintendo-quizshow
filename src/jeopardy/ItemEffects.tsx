@@ -61,8 +61,8 @@ export function ItemUseBanner({ j, state, itemById, silent }: { j: JPublicState;
   );
 }
 
-/** Bowser-Feld: Bildschirm wird schwarz, Bowser lacht, rot "HALBE PUNKTE", dann wieder hell. */
-export const BOWSER_MS = 4600;
+/** Bowser-Feld: Bowsers Gesicht zoomt als Fenster zu, Bowser lacht, schwarz, rot "HALBE PUNKTE", dann wieder hell. */
+export const BOWSER_MS = 5200;
 export function BowserIntro({ q, clockOffset, delay, silent }: { q: JPublicQuestion; clockOffset: number; delay: number; silent: boolean }) {
   const startAt = q.openedAt + delay;
   const [phase, setPhase] = useState<'wait' | 'run' | 'done'>(() => (Date.now() + clockOffset > startAt + BOWSER_MS ? 'done' : 'wait'));
@@ -83,8 +83,11 @@ export function BowserIntro({ q, clockOffset, delay, silent }: { q: JPublicQuest
   if (phase !== 'run') return null;
   return (
     <div className="fx-bowser" data-testid="fx-bowser">
-      <img src="/items/bowser.webp" alt="" className="fx-bowser-img" />
-      <span className="fx-bowser-text display">Halbe Punkte</span>
+      {/* Bowsers Gesicht als Fenster: zoomt zu, bis alles schwarz ist (wie das Iris-Ende in Mario 64) */}
+      <img src="/items/bowser-iris.webp" alt="" className="fx-bowser-iris" draggable={false} />
+      <div className="fx-bowser-black">
+        <span className="fx-bowser-text display">Halbe Punkte</span>
+      </div>
     </div>
   );
 }
@@ -97,16 +100,16 @@ export const CHOMP_MS = 6200;
  * und läuft aus dem Bild, sobald die Frage offen ist. Blickt nach links, wenn er nach links läuft.
  */
 export function ChompRun({ run, mainRef, clockOffset, silent, onDone }: { run: JChompRun; mainRef: RefObject<HTMLDivElement>; clockOffset: number; silent: boolean; onDone: () => void }) {
-  const img = useRef<HTMLImageElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const main = mainRef.current;
-    const el = img.current;
+    const el = box.current;
     if (!main || !el) return;
     const elapsed = Date.now() + clockOffset - run.at;
     if (elapsed > CHOMP_MS + 1500) return onDone();
     const mr = main.getBoundingClientRect();
     const scale = mr.width / main.offsetWidth || 1;
-    const W = 220;
+    const W = 230;
     const center = (ci: number, ri: number) => {
       const t = main.querySelector(`[data-testid="jb-tile-${ci}-${ri}"]`);
       if (!t) return { x: main.offsetWidth / 2, y: main.offsetHeight / 2 };
@@ -114,45 +117,76 @@ export function ChompRun({ run, mainRef, clockOffset, silent, onDone }: { run: J
       return { x: (r.left - mr.left + r.width / 2) / scale, y: (r.top - mr.top + r.height / 2) / scale };
     };
     const pts = [{ x: -W, y: main.offsetHeight * 0.55 }, ...run.path.map(([a, b]) => center(a, b)), center(run.ci, run.ri)];
-    const frames: Keyframe[] = [];
     const total = CHOMP_MS + 1400;
+    const frames: Keyframe[] = [];
+    // Immer dieselbe Transform-Liste, damit der Browser jeden Wert sauber interpoliert
+    const key = (ms: number, p: { x: number; y: number }, face: number, rot: number, sx = 1, sy = 1, easing = EASE.inOut) =>
+      frames.push({ offset: Math.min(1, Math.max(0, ms / total)), easing, transform: `translate(${p.x - W / 2}px, ${p.y - W * 0.3}px) rotate(${rot}deg) scale(${face * sx}, ${sy})` });
+    const lerp = (a: { x: number; y: number }, b: { x: number; y: number }, t: number) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+
+    // Drei Etappen à 1300 ms: kurz ausholen, weich beschleunigen, mit leichtem Überschwingen abbremsen und landen
     let face = 1;
-    const at = (ms: number) => ms / total;
-    const pos = (p: { x: number; y: number }, f: number, extra = '') => `translate(${p.x - W / 2}px, ${p.y - W * 0.25}px) scaleX(${f})${extra}`;
-    frames.push({ transform: pos(pts[0], 1), offset: 0 });
-    // drei Etappen à 1300 ms, dazwischen kurzes Schnappen
-    const legs = [0, 1300, 2600, 3900];
+    key(0, pts[0], 1, 0);
     for (let i = 1; i < pts.length; i++) {
-      face = pts[i].x < pts[i - 1].x ? -1 : 1;
-      frames.push({ transform: pos(pts[i - 1], face), offset: at(legs[i - 1] + 1) });
-      frames.push({ transform: pos(pts[i], face, ' rotate(0deg)'), offset: at(legs[i] - 150) });
-      frames.push({ transform: pos(pts[i], face, ` rotate(${face * -12}deg)`), offset: at(legs[i] - 50) });
+      const t0 = (i - 1) * 1300;
+      const from = pts[i - 1];
+      const to = pts[i];
+      const nf = to.x < from.x ? -1 : 1;
+      const tilt = nf * -6;
+      if (nf !== face) {
+        // Umdrehen: kurzes Zusammenstauchen statt hartem Spiegeln
+        key(t0, from, face, 0, 1, 1, EASE.inOut);
+        key(t0 + 90, from, face * 0.05, 0, 1, 1.04, EASE.inOut);
+        face = nf;
+        key(t0 + 180, from, face, 0, 1, 1, EASE.out);
+      } else key(t0, from, face, 0, 1, 1, EASE.out);
+      // Ausholen (Gewicht nach hinten), dann losschnellen
+      key(t0 + 260, lerp(from, to, -0.04), face, -tilt * 0.6, 0.94, 1.06, EASE.inOut);
+      key(t0 + 1000, lerp(from, to, 1.06), face, tilt, 1.06, 0.95, EASE.out);
+      key(t0 + 1200, to, face, 0, 1, 1, EASE.inOut);
     }
-    // zubeißen: vor und zurück
+    // Zubeißen: zurückziehen (abbremsen), vorschnellen (beschleunigen), wieder entspannen
     const target = pts[pts.length - 1];
+    let t = (pts.length - 1) * 1300;
     for (let k = 0; k < 4; k++) {
-      const t0 = 3950 + k * 520;
-      frames.push({ transform: pos({ x: target.x - face * 40, y: target.y }, face, ' rotate(0deg)'), offset: at(t0 + 200) });
-      frames.push({ transform: pos({ x: target.x + face * 10, y: target.y }, face, ` rotate(${face * -16}deg)`), offset: at(t0 + 420) });
+      key(t + 120, { x: target.x - face * 46, y: target.y + 6 }, face, face * 8, 0.94, 1.05, EASE.inOut);
+      key(t + 330, { x: target.x + face * 16, y: target.y - 4 }, face, face * -16, 1.08, 0.94, EASE.snap);
+      key(t + 500, target, face, 0, 1, 1, EASE.inOut);
+      t += 520;
     }
-    // Frage erscheint, Kettenhund läuft nach rechts raus
-    frames.push({ transform: pos(target, 1), offset: at(CHOMP_MS) });
-    frames.push({ transform: pos({ x: main.offsetWidth + W, y: target.y }, 1), offset: 1 });
-    const anim = el.animate(frames, { duration: total, easing: 'linear', fill: 'both' });
+    // Frage geht auf: kurz ducken, dann mit Schwung nach rechts aus dem Bild
+    key(CHOMP_MS - 80, target, face, 0, 1, 1, EASE.inOut);
+    key(CHOMP_MS + 120, { x: target.x - 20, y: target.y + 8 }, 1, 6, 0.92, 1.06, EASE.in);
+    key(total, { x: main.offsetWidth + W, y: target.y - 30 }, 1, -8, 1.05, 0.96, EASE.in);
+    frames.sort((a, b) => (a.offset as number) - (b.offset as number));
+
+    const anim = el.animate(frames, { duration: total, fill: 'both' });
     anim.currentTime = Math.max(0, elapsed);
     anim.onfinish = onDone;
-    // Kettenhund-Geräusch bei jedem Schritt und Biss
+    // Kettenhund-Geräusch bei jedem Sprung und Biss
     const timers: number[] = [];
     if (!silent && canPlay())
-      for (const t of [200, 1500, 2800, 4100, 4620, 5140, 5660]) if (t > elapsed) timers.push(window.setTimeout(() => sfx.item('chomp'), t - elapsed));
+      for (const ms of [260, 1560, 2860, 4230, 4750, 5270, 5790]) if (ms > elapsed) timers.push(window.setTimeout(() => sfx.item('chomp'), ms - elapsed));
     return () => {
       anim.cancel();
       timers.forEach(clearTimeout);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run.seq]);
-  return <img ref={img} className="fx-chomp" src="/items/chomp-run.webp" alt="" style={{ width: 220 }} data-testid="fx-chomp" />;
+  return (
+    <div ref={box} className="fx-chomp" style={{ width: 230 }} data-testid="fx-chomp">
+      <img src="/items/chomp-run.webp" alt="" className="fx-chomp-img" />
+    </div>
+  );
 }
+
+/** Easing-Kurven (Easy Ease wie im Motion Design). */
+const EASE = {
+  inOut: 'cubic-bezier(0.65, 0, 0.35, 1)',
+  out: 'cubic-bezier(0.22, 1, 0.36, 1)',
+  in: 'cubic-bezier(0.55, 0, 0.9, 0.45)',
+  snap: 'cubic-bezier(0.5, 0, 0.2, 1.4)',
+};
 
 /** Großer Countdown neben der Frage (Host-Timer oder Tintenmine). */
 export function BigTimer({ timer, clockOffset }: { timer: JTimer; clockOffset: number }) {

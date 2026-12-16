@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import type { PublicItem } from '../../shared/items';
 
@@ -33,6 +33,9 @@ interface Props {
 export function ItemSlot({ mode, item, size, greyed, tip, className, style, testId, pulseKey, onClick }: Props) {
   // Tooltip außerhalb der Kamerakarte (die schneidet ab): fest über der Kamera, mittig
   const [tipAt, setTipAt] = useState<{ x: number; y: number } | null>(null);
+  // Nur solange die Maus wirklich drauf ist: bei neuem Item, Fenster oder Wechsel immer zurücksetzen
+  const tipKey = tip ? `${item?.id}-${pulseKey}` : null;
+  useEffect(() => setTipAt(null), [tipKey]);
   const showTip = (el: HTMLElement) => {
     const r = (el.closest('.cam-tile') ?? el).getBoundingClientRect();
     setTipAt({ x: r.left + r.width / 2, y: r.top });
@@ -40,7 +43,7 @@ export function ItemSlot({ mode, item, size, greyed, tip, className, style, test
   return (
     <div
       onMouseEnter={tip ? (e) => showTip(e.currentTarget) : undefined}
-      onMouseLeave={tip ? () => setTipAt(null) : undefined}
+      onMouseLeave={() => setTipAt(null)}
       className={`item-slot is-${mode} ${greyed ? 'is-greyed' : ''} ${tip ? 'has-tip' : ''} ${onClick ? 'is-clickable' : ''} ${className ?? ''}`}
       onClick={onClick}
       style={{ width: size, height: size, padding: Math.round(size * 0.11), ...style }}
