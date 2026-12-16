@@ -120,7 +120,7 @@ type SfxName = 'correct' | 'wrong' | 'final' | 'eliminated' | 'tick' | 'roundSta
 const buffers = new Map<SfxName, AudioBuffer>();
 let loading: Promise<void> | null = null;
 /** Bei jedem Austausch der Sounddateien hochzählen. */
-const SOUND_VERSION = 'oot-2';
+const SOUND_VERSION = 'oot-3';
 
 /** Lädt die Sounddateien (CC0, siehe docs/SOUNDS.md) einmalig. */
 function preload(a: AudioContext) {
