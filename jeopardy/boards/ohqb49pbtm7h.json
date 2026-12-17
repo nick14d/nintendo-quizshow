@@ -1,0 +1,337 @@
+{
+  "id": "ohqb49pbtm7h",
+  "title": "Neues Board (Test) (Kopie)",
+  "design": {
+    "preset": "buehne",
+    "background": "#0b1222",
+    "category": "#e4312b",
+    "tile": "#1e3360",
+    "text": "#ffffff",
+    "value": "#f8c537",
+    "border": "#2c4a83",
+    "accent": "#f8c537"
+  },
+  "categories": [
+    {
+      "id": "f8n8wxg1js",
+      "title": "Mario",
+      "color": null,
+      "image": null,
+      "questions": [
+        {
+          "id": "4d5qyyn4np",
+          "value": 100,
+          "question": "nfgdnhgdn",
+          "answer": "hnhfg",
+          "alt": [],
+          "image": null,
+          "video": null,
+          "audio": null,
+          "item": null
+        },
+        {
+          "id": "mclylxiigf",
+          "value": 200,
+          "question": "asdfas",
+          "answer": "asdfa",
+          "alt": [],
+          "image": null,
+          "video": null,
+          "audio": null,
+          "item": null
+        },
+        {
+          "id": "bzsfkpzvwj",
+          "value": 300,
+          "question": "ghnfghnhg",
+          "answer": "hgmnhgf",
+          "alt": [],
+          "image": null,
+          "video": null,
+          "audio": null,
+          "item": "boo"
+        },
+        {
+          "id": "1ofrzv3tr4",
+          "value": 400,
+          "question": "nhgfnhfgbdfgbd",
+          "answer": "fgbdfgbd",
+          "alt": [],
+          "image": null,
+          "video": null,
+          "audio": null,
+          "item": null
+        },
+        {
+          "id": "8jqob4wjdj",
+          "value": 500,
+          "question": "nhfmjhfm",
+          "answer": "nhfmjhfm",
+          "alt": [],
+          "image": null,
+          "video": null,
+          "audio": null,
+          "item": null,
+          "lumaTip": "tipp"
+        }
+      ]
+    },
+    {
+      "id": "ze0u5z01l4",
+      "title": "Pokemon",
+      "color": "#c9930f",
+      "image": null,
+      "questions": [
+        {
+          "id": "0o0voanc8g",
+          "value": 100,
+          "question": "mjhfmjhfmhfj",
+          "answer": "nhfgdnhg",
+          "alt": [],
+          "image": null,
+          "video": null,
+          "audio": null,
+          "item": "oneup"
+        },
+        {
+          "id": "lelptoazwq",
+          "value": 200,
+          "question": "asdfas",
+          "answer": "asdf",
+          "alt": [],
+          "image": null,
+          "video": null,
+          "audio": null,
+          "item": null
+        },
+        {
+          "id": "primaw1rlw",
+          "value": 300,
+          "question": "fnfgnfgmjhm",
+          "answer": "qbfgbnfg",
+          "alt": [],
+          "image": null,
+          "video": null,
+          "audio": null,
+          "item": null
+        },
+        {
+          "id": "8a4gv6kjlj",
+          "value": 400,
+          "question": "sdafgbdfgbd",
+          "answer": "fgbdfgbd",
+          "alt": [],
+          "image": null,
+          "video": null,
+          "audio": null,
+          "item": null,
+          "lumaTip": "tipp"
+        },
+        {
+          "id": "sg16x7gx04",
+          "value": 500,
+          "question": "nhfmjhfm",
+          "answer": "nhfmjhfm",
+          "alt": [],
+          "image": null,
+          "video": null,
+          "audio": null,
+          "item": null
+        }
+      ]
+    },
+    {
+      "id": "gu7ngtotxg",
+      "title": "sdfg",
+      "color": null,
+      "image": null,
+      "questions": [
+        {
+          "id": "jt2wl133mw",
+          "value": 100,
+          "question": "gfdsg",
+          "answer": "sadf",
+          "alt": [],
+          "image": null,
+          "video": null,
+          "audio": null,
+          "item": null,
+          "lumaTip": "tipp"
+        },
+        {
+          "id": "y894spojks",
+          "value": 200,
+          "question": "dfsgdsg",
+          "answer": "sdgsdg",
+          "alt": [],
+          "image": null,
+          "video": null,
+          "audio": null,
+          "item": null
+        },
+        {
+          "id": "ge7cxtog0w",
+          "value": 300,
+          "question": "fgbdfgbdjmjh",
+          "answer": "fgbdfgbd",
+          "alt": [],
+          "image": null,
+          "video": null,
+          "audio": null,
+          "item": null
+        },
+        {
+          "id": "xgm33yzz4t",
+          "value": 400,
+          "question": "sdfdsfgbdfgbd",
+          "answer": "fgbdfgbd",
+          "alt": [],
+          "image": null,
+          "video": null,
+          "audio": null,
+          "item": null
+        },
+        {
+          "id": "4ees416b1g",
+          "value": 500,
+          "question": "nhfmjhfm",
+          "answer": "nhfmjhfm",
+          "alt": [],
+          "image": null,
+          "video": null,
+          "audio": null,
+          "item": "ink"
+        }
+      ]
+    },
+    {
+      "id": "681l8uwizw",
+      "title": "sfg",
+      "color": null,
+      "image": null,
+      "questions": [
+        {
+          "id": "ydakezoedt",
+          "value": 100,
+          "question": "sdfgsd",
+          "answer": "asdf",
+          "alt": [],
+          "image": null,
+          "video": null,
+          "audio": null,
+          "item": null
+        },
+        {
+          "id": "tt4rr4by6r",
+          "value": 200,
+          "question": "ghdfh",
+          "answer": "fdfgh",
+          "alt": [],
+          "image": null,
+          "video": null,
+          "audio": null,
+          "item": "lightning"
+        },
+        {
+          "id": "hrvx5low8y",
+          "value": 300,
+          "question": "fgbdfgbdnhjm",
+          "answer": "fgbdfgbd",
+          "alt": [],
+          "image": null,
+          "video": null,
+          "audio": null,
+          "item": null
+        },
+        {
+          "id": "v2gnwhe0ch",
+          "value": 400,
+          "question": "fgbdfgbdbgfn",
+          "answer": "fgbdfgbd",
+          "alt": [],
+          "image": null,
+          "video": null,
+          "audio": null,
+          "item": null
+        },
+        {
+          "id": "l7loo1xsqq",
+          "value": 500,
+          "question": "nhfmjhfm",
+          "answer": "nhfmjhfm",
+          "alt": [],
+          "image": null,
+          "video": null,
+          "audio": null,
+          "item": null
+        }
+      ]
+    },
+    {
+      "id": "oymvewgqq3",
+      "title": "sfg",
+      "color": null,
+      "image": null,
+      "questions": [
+        {
+          "id": "qqu80c3gl5",
+          "value": 100,
+          "question": "sdfgsdg",
+          "answer": "asdf",
+          "alt": [],
+          "image": null,
+          "video": null,
+          "audio": null,
+          "item": "cherry"
+        },
+        {
+          "id": "9fav44zikg",
+          "value": 200,
+          "question": "hjfgj",
+          "answer": "fghjfg",
+          "alt": [],
+          "image": null,
+          "video": null,
+          "audio": null,
+          "item": null
+        },
+        {
+          "id": "14frrkcl9c",
+          "value": 300,
+          "question": "fgbdfgndgfgbd",
+          "answer": "fgbdfgbd",
+          "alt": [],
+          "image": null,
+          "video": null,
+          "audio": null,
+          "item": null
+        },
+        {
+          "id": "o5njy0j4wu",
+          "value": 400,
+          "question": "hghmfgbdfgbd",
+          "answer": "fgbdfgbd",
+          "alt": [],
+          "image": null,
+          "video": null,
+          "audio": null,
+          "item": null,
+          "lumaTip": "tipp"
+        },
+        {
+          "id": "jq5dl19sow",
+          "value": 500,
+          "question": "nhfmjhfm",
+          "answer": "nhfmjhfm",
+          "alt": [],
+          "image": null,
+          "video": null,
+          "audio": null,
+          "item": null
+        }
+      ]
+    }
+  ],
+  "createdAt": 1797469256892,
+  "updatedAt": 1797469256892
+}
