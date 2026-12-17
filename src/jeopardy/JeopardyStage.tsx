@@ -265,15 +265,9 @@ function JSidebar({ state, j, hostStream, chompHold }: { state: PublicState; j: 
   const q = j.question;
   return (
     <div className="sidebar-inner">
-      <div className="sidebar-band jband">
-        <div className="jlogo">
-          <span className="jlogo-word display">Jeopardy</span>
-          <span className="jlogo-board">{j.boardTitle}</span>
-        </div>
-        <div className="game-progress" data-testid="jeopardy-progress">
-          <span className="game-progress-label">{j.playedCount} / {j.totalCount}</span>
-          <span className="jprogress-sub">gespielt</span>
-        </div>
+      {/* Nur der Schriftzug, ohne Boardname und Fortschritt (Nick 17.12.) */}
+      <div className="sidebar-band jband jband-solo">
+        <span className="jlogo-word jlogo-big display">Jeopardy</span>
       </div>
       <div className={`sidebar-body jfit-${fit}`}>
         <div className="host-cam">
