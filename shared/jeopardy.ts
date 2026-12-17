@@ -26,6 +26,19 @@ export const DEFAULT_VALUES = [100, 200, 300, 400, 500];
 
 export type MediaKind = 'image' | 'audio' | 'video';
 
+/**
+ * Wiedergabe von Ton/Video, vom Host gesteuert. Position zum Zeitpunkt at (Serverzeit) ist pos Sekunden;
+ * läuft playing, ist die aktuelle Stelle pos + (jetzt − at). volume 0–1 gilt zusätzlich zum eigenen Regler.
+ */
+export interface JMediaState {
+  playing: boolean;
+  seq: number;
+  at: number;
+  pos: number;
+  volume: number;
+}
+export type JMediaAction = 'play' | 'pause' | 'restart' | { seek: number } | { volume: number };
+
 export interface JMedia {
   id: string;
   kind: MediaKind;
@@ -202,8 +215,8 @@ export interface JPublicQuestion {
   /** Frage ist abgeschlossen (richtig beantwortet oder aufgedeckt). */
   resolved: boolean;
   openedAt: number;
-  /** Ton/Video: Host startet/stoppt für alle. restart = neue seq mit playing. */
-  media: { playing: boolean; seq: number; at: number; restart: boolean };
+  /** Ton/Video: Host steuert für alle. */
+  media: JMediaState;
   /** Host zeigt gerade das Brett statt der Frage. */
   peek: boolean;
   /** Auf diesem Feld liegt ein Item (welches, bleibt geheim). */
@@ -407,7 +420,7 @@ export type JeopardyCommand =
   | { type: 'jReveal' }
   | { type: 'jClose' }
   | { type: 'jSkip' }
-  | { type: 'jMedia'; action: 'play' | 'pause' | 'restart' }
+  | { type: 'jMedia'; action: JMediaAction }
   | { type: 'jPeek'; board: boolean }
   | { type: 'jAdjust'; playerId: string; delta: number }
   | { type: 'jSetScore'; playerId: string; score: number }
