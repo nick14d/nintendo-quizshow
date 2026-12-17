@@ -19,7 +19,7 @@ export const J_LIMITS = {
   /** Byte-Grenzen für hochgeladene Medien. */
   maxImageBytes: 4_000_000,
   maxAudioBytes: 6_000_000,
-  maxVideoBytes: 15_000_000,
+  maxVideoBytes: 50_000_000,
 };
 
 export const DEFAULT_VALUES = [100, 200, 300, 400, 500];

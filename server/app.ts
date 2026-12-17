@@ -54,7 +54,7 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
   // Die Admin-Seite schickt Bilder mit, Jeopardy-Boards sind etwas größer, Medien kommen als Rohdaten; alles andere bleibt klein
   const adminJson = express.json({ limit: '40mb' });
   const boardJson = express.json({ limit: '1mb' });
-  const mediaRaw = express.raw({ type: () => true, limit: '16mb' });
+  const mediaRaw = express.raw({ type: () => true, limit: '52mb' });
   app.use((req, res, next) => {
     if (req.path.startsWith('/api/admin/')) return adminJson(req, res, next);
     if (req.path === '/api/jeopardy/media') return mediaRaw(req, res, next);
