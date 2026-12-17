@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { compressVideo } from './compressVideo';
 import type { HostState } from '../../shared/types';
 import { J_LIMITS, J_PRESETS, boardProblems, questionMissing, type JBoard, type JDesign, type JQuestion } from '../../shared/jeopardy';
 import { ApiError, jApi, mediaKind, mediaUrl, type AdminItem } from './api';
@@ -496,21 +497,31 @@ const MAX: Record<'image' | 'audio' | 'video', number> = { image: J_LIMITS.maxIm
 
 export function MediaField({ label, kind, value, adminKey, onChange }: { label: string; kind: 'image' | 'audio' | 'video'; value: string | null; adminKey: string; onChange: (id: string | null) => void }) {
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<number | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const upload = async (f: File | undefined) => {
     if (!f) return;
     setErr(null);
-    if (f.size > MAX[kind]) return setErr(`Zu groß. Erlaubt sind höchstens ${Math.round(MAX[kind] / 1_000_000)} MB.`);
+    const tooBig = f.size > MAX[kind];
+    if (tooBig && kind !== 'video') return setErr(`Zu groß. Erlaubt sind höchstens ${Math.round(MAX[kind] / 1_000_000)} MB.`);
     setBusy(true);
     try {
-      const m = await jApi.upload(adminKey, f);
+      let file: Blob = f;
+      // Zu große Videos werden vorher im Browser verkleinert
+      if (tooBig) {
+        setProgress(0);
+        file = await compressVideo(f, MAX.video, (p) => setProgress(p));
+        setProgress(null);
+      }
+      const m = await jApi.upload(adminKey, file);
       if (m.kind !== kind) setErr(`Das ist kein ${kind === 'image' ? 'Bild' : kind === 'audio' ? 'Ton' : 'Video'}.`);
       else onChange(m.id);
     } catch (e) {
       setErr((e as Error).message);
     } finally {
       setBusy(false);
+      setProgress(null);
       if (input.current) input.current.value = '';
     }
   };
@@ -522,10 +533,11 @@ export function MediaField({ label, kind, value, adminKey, onChange }: { label: 
       {value && url && mediaKind(value) === 'audio' && <audio className="jmedia-audio" src={url} controls preload="none" />}
       {value && url && mediaKind(value) === 'video' && <video className="jmedia-preview" src={url} controls preload="metadata" />}
       <div className="jmedia-actions">
-        <button className="btn btn-sm" onClick={() => input.current?.click()} disabled={busy}>{busy ? 'Lädt hoch …' : value ? 'Ersetzen' : 'Hochladen'}</button>
+        <button className="btn btn-sm" onClick={() => input.current?.click()} disabled={busy}>{progress !== null ? `Verkleinert … ${Math.round(progress * 100)} %` : busy ? 'Lädt hoch …' : value ? 'Ersetzen' : 'Hochladen'}</button>
         {value && <button className="btn btn-sm btn-ghost" onClick={() => onChange(null)}>Entfernen</button>}
       </div>
       <input ref={input} type="file" accept={ACCEPT[kind]} hidden onChange={(e) => void upload(e.target.files?.[0])} data-testid={`jed-file-${kind}`} />
+      {progress !== null && <span className="muted small" data-testid="jed-compress">Das Video ist größer als {Math.round(MAX.video / 1_000_000)} MB und wird auf deinem PC verkleinert. Bitte das Fenster offen lassen.</span>}
       {err && <span className="error-text small">{err}</span>}
     </div>
   );
