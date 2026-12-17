@@ -496,10 +496,11 @@
 @keyframes luma-glow { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
 
 /* Einblendung "X setzt Y ein" */
-.item-use { position: absolute; left: 50%; bottom: 26px; z-index: 26; display: flex; align-items: center; gap: 16px; padding: 12px 26px 12px 14px; border-radius: 999px;
-  background: rgba(9,14,26,.94); border: 2px solid rgba(248,197,55,.5); box-shadow: 0 16px 40px rgba(0,0,0,.55); pointer-events: none; animation: item-use-in 3s var(--ease) both; }
+.item-use-stack { position: absolute; left: 0; right: 0; bottom: 26px; z-index: 26; display: flex; flex-direction: column-reverse; align-items: center; gap: 12px; pointer-events: none; }
+.item-use { display: flex; align-items: center; gap: 16px; padding: 12px 26px 12px 14px; border-radius: 999px;
+  background: rgba(9,14,26,.94); border: 2px solid rgba(248,197,55,.5); box-shadow: 0 16px 40px rgba(0,0,0,.55); animation: item-use-in 3s var(--ease) both; }
 .item-use-text { font-size: 32px; color: #fff; white-space: nowrap; }
-@keyframes item-use-in { 0% { opacity: 0; transform: translate(-50%, 40px) scale(.8); } 10% { opacity: 1; transform: translate(-50%, 0) scale(1.03); } 15% { transform: translate(-50%, 0); } 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, 20px); } }
+@keyframes item-use-in { 0% { opacity: 0; transform: translateY(40px) scale(.8); } 10% { opacity: 1; transform: translateY(0) scale(1.03); } 15% { transform: none; } 85% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(20px); } }
 
 /* Bowser-Feld: Gesicht als Fenster zoomt zu, dann schwarz mit roter Schrift */
 .fx-bowser { position: absolute; inset: 0; z-index: 70; overflow: hidden; pointer-events: none; animation: bowser-out 5.2s linear both; }
