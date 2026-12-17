@@ -3,7 +3,7 @@
  * Der Server hält pro Session höchstens eine Instanz. Das Board ist eine eingefrorene Kopie der Vorlage.
  * Alle Methoden liefern bei ungültigen Aktionen einen Fehlertext statt zu werfen.
  */
-import type { JBoard, JChompRun, JFinalRow, JHistoryEntry, JHostState, JItemEvent, JItemUse, JJudgement, JLensView, JPhase, JPrivateState, JPublicState, JQuestionMods, JStreamState, JTimer } from '../shared/jeopardy';
+import type { JBoard, JChompRun, JFinalRow, JHistoryEntry, JHostState, JItemEvent, JItemUse, JJudgement, JLensView, JMediaState, JPhase, JPrivateState, JPublicState, JQuestionMods, JStreamState, JTimer } from '../shared/jeopardy';
 import { INK_SECONDS, TIMER_OPTIONS, boardItems, itemDef, resolveItem, type PublicItem } from '../shared/items';
 import { mediaRef } from './jeopardyBoards';
 
@@ -28,7 +28,7 @@ interface Current {
   judged: boolean;
   openedAt: number;
   /** Abspielstand von Ton/Video (vom Host gesteuert, alle Ansichten folgen). */
-  media: { playing: boolean; seq: number; at: number; restart: boolean };
+  media: JMediaState;
   /** Host zeigt vorübergehend das Brett statt der Frage. */
   peek: boolean;
   /** Wer die Frage beantwortet (Wählender oder per Boo-Hoo Beschenkter). */
@@ -305,7 +305,7 @@ export class JeopardyGame {
       resolved: false,
       judged: false,
       openedAt: now,
-      media: { playing: false, seq: 0, at: 0, restart: false },
+      media: { playing: false, seq: 0, at: 0, pos: 0, volume: 1 },
       peek: false,
       owner: chooser,
       mods: { half: take(fx.bowser), cherry: take(fx.cherry), star: take(fx.star), oneUp: false, oneUpSpent: false, mine, chomp: viaChomp, booFrom: null },
@@ -796,15 +796,21 @@ export class JeopardyGame {
     this.s.steal = false;
   }
 
-  /** Ton/Video der offenen Frage für alle starten, anhalten oder von vorn abspielen. */
+  /** Ton/Video der offenen Frage für alle starten, anhalten, von vorn abspielen, an eine Stelle springen oder leiser/lauter stellen. */
   media(action: unknown): string | null {
     const cur = this.requireQuestion();
     if (typeof cur === 'string') return cur;
     const q = this.q(cur.ci, cur.ri)!;
     if (!q.audio && !q.video) return 'Diese Frage hat keinen Ton und kein Video.';
-    if (action === 'play') cur.media = { playing: true, seq: cur.media.seq + 1, at: this.now(), restart: cur.media.seq === 0 };
-    else if (action === 'restart') cur.media = { playing: true, seq: cur.media.seq + 1, at: this.now(), restart: true };
-    else if (action === 'pause') cur.media = { playing: false, seq: cur.media.seq + 1, at: this.now(), restart: false };
+    const m = cur.media;
+    const now = this.now();
+    const here = m.playing ? m.pos + (now - m.at) / 1000 : m.pos;
+    const a = action as { seek?: unknown; volume?: unknown } | string | null;
+    if (a === 'play') cur.media = { ...m, playing: true, seq: m.seq + 1, at: now, pos: m.pos };
+    else if (a === 'restart') cur.media = { ...m, playing: true, seq: m.seq + 1, at: now, pos: 0 };
+    else if (a === 'pause') cur.media = { ...m, playing: false, seq: m.seq + 1, at: now, pos: Math.max(0, here) };
+    else if (a && typeof a === 'object' && typeof a.seek === 'number' && isFinite(a.seek)) cur.media = { ...m, seq: m.seq + 1, at: now, pos: Math.max(0, Math.min(36_000, a.seek)) };
+    else if (a && typeof a === 'object' && typeof a.volume === 'number' && isFinite(a.volume)) cur.media = { ...m, seq: m.seq + 1, at: now, pos: Math.max(0, here), volume: Math.max(0, Math.min(1, a.volume)) };
     else return 'Ungültige Aktion.';
     return null;
   }

@@ -56,7 +56,7 @@ export function previewState(base: PublicState, b: JBoard, open: { ci: number; r
             revealed: showAnswer,
             resolved: showAnswer,
             openedAt: 0,
-            media: { playing: false, seq: 0, at: 0, restart: false },
+            media: { playing: false, seq: 0, at: 0, pos: 0, volume: 1 },
             peek: false,
             hasItem: !!q.item,
             ownerId: null,

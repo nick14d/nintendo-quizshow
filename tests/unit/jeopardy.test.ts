@@ -593,3 +593,33 @@ describe('Jeopardy-Items einsetzen', () => {
     expect(j.publicState().question!.timer).toBeNull();
   });
 });
+
+describe('Ton/Video-Steuerung durch den Host', () => {
+  it('Abspielen, Pause, Springen, Lautstärke und von vorn', () => {
+    const b = board(1, 1);
+    b.categories[0].questions[0].video = 'abcdefghabcdefgh.webm';
+    const g = new JeopardyGame(b, () => players);
+    let t = 1000;
+    g.now = () => t;
+    g.open(0, 0);
+    const m = () => g.publicState().question!.media;
+    expect(g.media('play')).toBeNull();
+    expect(m()).toMatchObject({ playing: true, pos: 0, at: 1000, volume: 1 });
+    t = 6000; // 5 s gelaufen
+    g.media('pause');
+    expect(m()).toMatchObject({ playing: false, pos: 5 });
+    g.media({ seek: 42.5 });
+    expect(m()).toMatchObject({ playing: false, pos: 42.5 });
+    g.media('play');
+    t = 8000;
+    g.media({ volume: 0.4 });
+    expect(m()).toMatchObject({ playing: true, pos: 44.5, volume: 0.4 });
+    g.media({ volume: 7 });
+    expect(m().volume).toBe(1);
+    g.media('restart');
+    expect(m()).toMatchObject({ playing: true, pos: 0, volume: 1 });
+    expect(g.media({ seek: 'x' })).toMatch(/Ungültig/);
+    expect(g.media({ seek: -3 })).toBeNull();
+    expect(m().pos).toBe(0);
+  });
+});

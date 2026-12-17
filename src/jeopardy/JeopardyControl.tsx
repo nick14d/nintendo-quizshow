@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { HostState } from '../../shared/types';
-import type { JeopardyCommand } from '../../shared/jeopardy';
+import type { JeopardyCommand, JMediaState } from '../../shared/jeopardy';
+import { mediaPosition } from './JeopardyStage';
 import { colorFor } from '../../shared/colors';
 import { BoardView } from './BoardView';
 import { SmoothImg } from '../components/SmoothImg';
-import { mediaUrl, mediaKind, jApi } from './api';
+import { mediaUrl, jApi } from './api';
 import type { JBoardSummary } from '../../shared/jeopardy';
 import { TIMER_OPTIONS } from '../../shared/items';
 
@@ -15,6 +16,7 @@ interface Props {
   onExit: () => void;
   streamUrl: string;
   adminKey: string;
+  clockOffset: number;
 }
 
 type StepMode = 'q' | 'half' | 10 | 20 | 50;
@@ -24,7 +26,7 @@ const STEP_MODES: StepMode[] = ['q', 'half', 10, 20, 50];
 type Confirm = 'reset' | 'end' | 'exit' | 'restart' | null;
 
 /** Host-Pult während eines Jeopardy-Spiels. Zeigt Lösungen – nur im Host-Panel. */
-export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKey }: Props) {
+export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKey, clockOffset }: Props) {
   const st = hs.publicState;
   const j = st.jeopardy!;
   const jh = hs.jeopardy!;
@@ -198,6 +200,9 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
                       {fq.item && <span className="jc-tile-item">Item {itemName(fq.item)} · </span>}
                       {mineAt(ci, ri) && <span className="jc-tile-item">Mine · </span>}
                       {fq.lumaTip && <span className="jc-tile-item">Luma · </span>}
+                      {[fq.image && 'Bild', fq.audio && 'Ton', fq.video && 'Video'].filter(Boolean).map((m) => (
+                        <span key={m as string} className="jc-tile-media" data-testid={`jc-tile-media-${ci}-${ri}`}>{m} · </span>
+                      ))}
                       {fq.answer}
                     </span>
                   ) : null;
@@ -240,12 +245,7 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
               <div className="jc-q-media">
                 {fullQ.image && <SmoothImg src={mediaUrl(fullQ.image)!} alt="" />}
                 {(fullQ.audio || fullQ.video) && (
-                  <div className="jc-media-ctrl">
-                    <span className="small muted">{fullQ.video ? 'Video' : 'Ton'} für alle {q.media.playing ? 'läuft' : 'gestoppt'}</span>
-                    <button className="btn btn-sm" onClick={() => fire({ type: 'jMedia', action: q.media.playing ? 'pause' : 'play' })} data-testid="jc-media-toggle">{q.media.playing ? 'Pause' : 'Abspielen'}</button>
-                    <button className="btn btn-sm btn-ghost" onClick={() => fire({ type: 'jMedia', action: 'restart' })}>Von vorn</button>
-                    {mediaKind(fullQ.video) === 'video' && <span className="muted small">Ton in der Streamview nach Lautstärkeregler</span>}
-                  </div>
+                  <MediaControls url={mediaUrl(fullQ.video ?? fullQ.audio)!} kind={fullQ.video ? 'video' : 'audio'} media={q.media} clockOffset={clockOffset} fire={fire} />
                 )}
               </div>
             )}
@@ -444,5 +444,93 @@ function ScoreEdit({ score, onSet, testId }: { score: number; onSet: (v: number)
     <button className="pm-points jscore" onClick={() => setEdit(String(score))} title="Klicken zum Ändern" data-testid={testId}>
       {score < 0 ? `−${Math.abs(score)}` : score}
     </button>
+  );
+}
+
+const fmtTime = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+
+/**
+ * Host-Steuerung für Ton/Video (Nick 17.12.): Abspielen/Pause, von vorn, an eine Stelle springen, Lautstärke für alle.
+ * Die Länge holt sich das Pult aus den Metadaten der Datei, die Stelle rechnet es aus dem Serverstand hoch.
+ */
+function MediaControls({ url, kind, media, clockOffset, fire }: { url: string; kind: 'audio' | 'video'; media: JMediaState; clockOffset: number; fire: (cmd: JeopardyCommand) => void }) {
+  const [duration, setDuration] = useState(0);
+  const [pos, setPos] = useState(() => mediaPosition(media, clockOffset));
+  const [drag, setDrag] = useState<number | null>(null);
+  const [vol, setVol] = useState<number | null>(null);
+  useEffect(() => {
+    const el = document.createElement(kind);
+    el.preload = 'metadata';
+    el.src = url;
+    const on = () => setDuration(isFinite(el.duration) ? el.duration : 0);
+    el.addEventListener('loadedmetadata', on);
+    return () => {
+      el.removeEventListener('loadedmetadata', on);
+      el.removeAttribute('src');
+      el.load();
+    };
+  }, [url, kind]);
+  useEffect(() => {
+    const tick = () => setPos(Math.min(duration || Infinity, mediaPosition(media, clockOffset)));
+    tick();
+    if (!media.playing) return;
+    const t = window.setInterval(tick, 250);
+    return () => clearInterval(t);
+  }, [media, clockOffset, duration]);
+  const ended = duration > 0 && pos >= duration - 0.05;
+  const shown = drag ?? pos;
+  const volume = vol ?? Math.round(media.volume * 100);
+  return (
+    <div className="jc-media-ctrl" data-testid="jc-media">
+      <div className="jc-media-row">
+        <button className="btn btn-sm" onClick={() => fire({ type: 'jMedia', action: media.playing && !ended ? 'pause' : ended ? 'restart' : 'play' })} data-testid="jc-media-toggle">
+          {media.playing && !ended ? 'Pause' : ended ? 'Nochmal' : media.seq === 0 ? 'Abspielen' : 'Weiter'}
+        </button>
+        <button className="btn btn-sm btn-ghost" onClick={() => fire({ type: 'jMedia', action: 'restart' })} data-testid="jc-media-restart">Von vorn</button>
+        <span className="jc-media-time small" data-testid="jc-media-time">{fmtTime(shown)} / {duration ? fmtTime(duration) : '–:––'}</span>
+      </div>
+      <input
+        type="range"
+        className="jc-media-seek"
+        min={0}
+        max={duration || 1}
+        step={0.1}
+        value={Math.min(shown, duration || 1)}
+        disabled={!duration}
+        onChange={(e) => setDrag(Number(e.target.value))}
+        onPointerUp={() => {
+          if (drag !== null) fire({ type: 'jMedia', action: { seek: drag } });
+          setDrag(null);
+        }}
+        onKeyUp={() => {
+          if (drag !== null) fire({ type: 'jMedia', action: { seek: drag } });
+          setDrag(null);
+        }}
+        aria-label="Stelle im Video"
+        data-testid="jc-media-seek"
+      />
+      <label className="jc-media-vol small">
+        <span>Lautstärke für alle</span>
+        <input
+          type="range"
+          min={0}
+          max={100}
+          step={5}
+          value={volume}
+          onChange={(e) => setVol(Number(e.target.value))}
+          onPointerUp={() => {
+            if (vol !== null) fire({ type: 'jMedia', action: { volume: vol / 100 } });
+            setVol(null);
+          }}
+          onKeyUp={() => {
+            if (vol !== null) fire({ type: 'jMedia', action: { volume: vol / 100 } });
+            setVol(null);
+          }}
+          data-testid="jc-media-volume"
+        />
+        <span>{volume} %</span>
+      </label>
+      <span className="muted small">{kind === 'video' ? 'Video' : 'Ton'} für alle {media.playing && !ended ? 'läuft' : 'gestoppt'}. Die Lautstärke gilt zusätzlich zum Regler jedes Zuschauers.</span>
+    </div>
   );
 }

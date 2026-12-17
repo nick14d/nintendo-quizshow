@@ -341,7 +341,8 @@ function QuestionCard({ q, j, state, width, height, clockOffset, silent }: { q: 
   const lj = j.lastJudgement;
   const ljPlayer = lj ? state.players.find((p) => p.id === lj.playerId) : null;
   const hasVisual = !!(q.image || q.video);
-  const font = questionFont(q.question.length, hasVisual);
+  // Video füllt fast das ganze Feld, die Frage steht klein darunter (Nick 17.12.)
+  const font = Math.round(questionFont(q.question.length, hasVisual) * (q.video ? 0.72 : 1));
   // Tintenmine: Geräusch, sobald das verminte Feld aufgeht (nur frisch, nicht beim Nachladen)
   useEffect(() => {
     if (!q.mods.mine || silent || !soundEnabled() || soundVolume() === 0) return;
@@ -363,7 +364,7 @@ function QuestionCard({ q, j, state, width, height, clockOffset, silent }: { q: 
           <span className="jq-value display">{q.value}</span>
         )}
       </div>
-      <div className={`jq-body ${hasVisual ? 'has-visual' : ''} ${q.revealed ? 'is-revealed' : ''}`}>
+      <div className={`jq-body ${hasVisual ? 'has-visual' : ''} ${q.video ? 'has-video' : ''} ${q.revealed ? 'is-revealed' : ''}`}>
         {q.image && <SmoothImg className="jq-image" src={q.image.url} alt="" data-testid="jq-image" />}
         {q.video && <SyncedMedia kind="video" url={q.video.url} media={q.media} clockOffset={clockOffset} silent={silent} />}
         <p className="jq-text" style={{ fontSize: font }} data-testid="jq-text">{q.question}</p>
@@ -410,7 +411,12 @@ function QuestionCard({ q, j, state, width, height, clockOffset, silent }: { q: 
   );
 }
 
-/** Spielt Ton/Video synchron zum Host: Start, Pause, Neustart kommen vom Server. */
+/** Aktuelle Stelle von Ton/Video in Sekunden laut Host. */
+export function mediaPosition(m: JPublicQuestion['media'], clockOffset: number): number {
+  return Math.max(0, m.playing ? m.pos + (Date.now() + clockOffset - m.at) / 1000 : m.pos);
+}
+
+/** Spielt Ton/Video synchron zum Host: Start, Pause, Springen und Lautstärke kommen vom Server. */
 function SyncedMedia({ kind, url, media, clockOffset, silent }: { kind: 'audio' | 'video'; url: string; media: JPublicQuestion['media']; clockOffset: number; silent: boolean }) {
   const ref = useRef<HTMLMediaElement | null>(null);
   const seen = useRef<number | null>(null);
@@ -419,29 +425,31 @@ function SyncedMedia({ kind, url, media, clockOffset, silent }: { kind: 'audio' 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    el.volume = silent || !enabled ? 0 : Math.min(1, (volume / 100) ** 1.5);
+    // Eigener Regler mal Host-Lautstärke
+    el.volume = silent || !enabled ? 0 : Math.min(1, (volume / 100) ** 1.5 * media.volume);
     el.muted = silent || !enabled;
-  }, [enabled, volume, silent]);
+  }, [enabled, volume, silent, media.volume]);
   useEffect(() => {
     const el = ref.current;
     if (!el || seen.current === media.seq) return;
-    const first = seen.current === null;
     seen.current = media.seq;
-    if (!media.playing) {
-      el.pause();
-      return;
-    }
-    if (media.restart || first) {
-      // Wer später dazukommt, springt an die aktuelle Stelle
-      const elapsed = Math.max(0, (Date.now() + clockOffset - media.at) / 1000);
-      try {
-        el.currentTime = media.restart && elapsed < 0.6 ? 0 : elapsed;
-      } catch {
-        /* Metadaten noch nicht geladen */
+    // Alle springen an die Stelle, die der Host vorgibt (auch wer später dazukommt)
+    const sync = () => {
+      const target = mediaPosition(media, clockOffset);
+      if (Math.abs(el.currentTime - target) > 0.35) {
+        try {
+          el.currentTime = target;
+        } catch {
+          /* Metadaten noch nicht geladen */
+        }
       }
-    }
-    void el.play().catch(() => {});
-  }, [media.seq, media.playing, media.restart, media.at, clockOffset]);
+      if (media.playing) void el.play().catch(() => {});
+      else el.pause();
+    };
+    if (el.readyState >= 1) sync();
+    else el.addEventListener('loadedmetadata', sync, { once: true });
+    if (!media.playing) el.pause();
+  }, [media, clockOffset]);
   if (kind === 'video')
     return <video ref={(e) => void (ref.current = e)} className="jq-video" src={url} playsInline preload="auto" data-testid="jq-video" />;
   return <audio ref={(e) => void (ref.current = e)} src={url} preload="auto" />;
