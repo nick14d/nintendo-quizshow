@@ -1,0 +1,23 @@
+{
+  "boardId": "n6chucltf12j",
+  "boardTitle": "Neues Board (Test)",
+  "endedAt": 1797468761924,
+  "rows": [
+    {
+      "name": "Armendo im Bendo",
+      "score": 250,
+      "rank": 1
+    },
+    {
+      "name": "Nick",
+      "score": 250,
+      "rank": 1
+    },
+    {
+      "name": "Armend",
+      "score": -250,
+      "rank": 3
+    }
+  ],
+  "id": "5ekl8dgf8vxj"
+}
