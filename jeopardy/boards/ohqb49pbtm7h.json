@@ -79,7 +79,7 @@
     {
       "id": "ze0u5z01l4",
       "title": "Pokemon",
-      "color": "#c9930f",
+      "color": null,
       "image": null,
       "questions": [
         {
@@ -333,5 +333,5 @@
     }
   ],
   "createdAt": 1797469256892,
-  "updatedAt": 1797469281447
+  "updatedAt": 1797469289620
 }
