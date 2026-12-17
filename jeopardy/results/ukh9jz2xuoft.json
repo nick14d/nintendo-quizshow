@@ -1,0 +1,23 @@
+{
+  "boardId": "n6chucltf12j",
+  "boardTitle": "Neues Board (Test)",
+  "endedAt": 1797467919421,
+  "rows": [
+    {
+      "name": "asda",
+      "score": 1400,
+      "rank": 1
+    },
+    {
+      "name": "Nick",
+      "score": 1400,
+      "rank": 1
+    },
+    {
+      "name": "Rosti",
+      "score": 300,
+      "rank": 3
+    }
+  ],
+  "id": "ukh9jz2xuoft"
+}
