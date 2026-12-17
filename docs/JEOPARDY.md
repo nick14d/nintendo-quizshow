@@ -84,6 +84,6 @@ gesperrt), `revealed`, `lastJudgement`, Verlauf, Undo-Stapel (Snapshots wie bei 
 - Blitz: trifft jeden (auch den Einsetzenden). Falsch kostet doppelt, auch beim Klauen. Getroffene können keine Items nutzen und sind kein Ziel. Gelöst erst, wenn die Person ihre eigene Frage beantwortet.
 - Boo-Hoo: eigene offene Frage an anderen Spieler; der bekommt Punkte/Abzug; Abgebender darf nicht klauen; Zug geht danach normal weiter. Nicht auf Tintenminen. Bowser-Halbierung bleibt an der Frage.
 - Luma: Host gibt Feldern einen Luma-Tipp (beide Boards). Nach Einsatz leuchten Luma-Felder und zeigen den Tipp an der Frage, für den Rest des Spiels.
-- Tintenmine: nur Leger und Streamview sehen sie; wer das Feld wählt, hat 15 s (großer Timer), dann "Zeit!", der Host bewertet.
+- Tintenmine: nur Leger und Streamview sehen sie; wer das Feld wählt, hat 10 s (Nick 17.12., vorher 15 s) (großer Timer), dann "Zeit!", der Host bewertet.
 - Host-Timer: 5/10/15/20 s an jeder offenen Frage.
 - Abzug bei Falsch: immer die Hälfte des Feldwerts (auch beim Klauen, wo auch der Gewinn halb ist).

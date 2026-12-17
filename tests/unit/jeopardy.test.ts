@@ -539,7 +539,7 @@ describe('Jeopardy-Items einsetzen', () => {
     expect(j.useItem('p4', { ci: 1, ri: 1 })).toMatch(/Frage offen/);
   });
 
-  it('Tintenmine: nur Leger und Streamview sehen sie, Feld bekommt 15 Sekunden', () => {
+  it('Tintenmine: nur Leger und Streamview sehen sie, Feld bekommt 10 Sekunden', () => {
     const j = game();
     give(j, 'p2', 'ink');
     expect(j.useItem('p2', { ci: 1, ri: 1 })).toBeNull();
@@ -550,7 +550,7 @@ describe('Jeopardy-Items einsetzen', () => {
     j.open(1, 1);
     const q = j.publicState().question!;
     expect(q.mods.mine).toBe(true);
-    expect(q.timer).toMatchObject({ durationMs: 15000, ink: true });
+    expect(q.timer).toMatchObject({ durationMs: 10000, ink: true });
   });
 
   it('Kettenhund: beginnt der Zug des Ziels, geht automatisch ein Feld auf', () => {

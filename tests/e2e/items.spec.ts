@@ -141,6 +141,16 @@ test('Items: zuordnen, bekommen, geheim halten, tauschen, rausfliegen', async ({
   for (const t of ['0-0', '0-1', '1-0']) await expect(stream.getByTestId(`tile-itembox-${t}`)).toBeVisible();
   await expect(stream.getByTestId('tile-itembox-1-1')).toHaveCount(0);
   await shot(stream, 'felder-mit-itembox-grau');
+
+  // Bug 17.12.: Nach "Spiel beenden" und neuem Spiel sah man das eigene neue Item nicht mehr
+  await host.getByTestId('jc-end').click();
+  await host.getByTestId('jc-end-confirm').click();
+  await host.getByTestId('jc-restart').click();
+  await host.getByTestId('jc-restart-confirm').click();
+  await host.getByTestId('jb-tile-0-0').click();
+  await host.getByTestId('jc-correct').click();
+  await expect(rosti.getByTestId('item-reveal')).toContainText('Pilz');
+  await expect(nick.getByTestId('item-reveal')).toHaveCount(0);
 });
 
 test('Items einsetzen: Bowser per Facecam, Host-Timer, Tintenmine per Feld', async ({ browser, request }) => {

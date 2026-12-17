@@ -18,7 +18,8 @@ export function ItemPrivatePanels({ j, priv, socket }: { j: JPublicState; priv: 
   const [busy, setBusy] = useState(false);
   const gainSeq = priv?.gainSeq ?? 0;
   useEffect(() => {
-    if (seen.current === null) {
+    // Neues Spiel: Der Server zählt wieder ab 0. Dann neu anfangen, sonst bleiben neue Items unsichtbar.
+    if (seen.current === null || gainSeq < seen.current) {
       seen.current = gainSeq;
       return;
     }
