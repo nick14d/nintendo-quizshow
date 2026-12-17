@@ -1,6 +1,6 @@
 {
   "id": "ohqb49pbtm7h",
-  "title": "Neues Board (Test) (Kopie)",
+  "title": "Mario",
   "design": {
     "preset": "buehne",
     "background": "#0b1222",
@@ -333,5 +333,5 @@
     }
   ],
   "createdAt": 1797469256892,
-  "updatedAt": 1797469256892
+  "updatedAt": 1797469265894
 }
