@@ -115,7 +115,7 @@ export const ITEM_DEFS: ItemDefFull[] = [
   {
     id: 'ink',
     name: 'Tintenmine',
-    description: 'Leg eine Mine auf ein Feld: Wer es wählt, hat nur 15 Sekunden für die Antwort.',
+    description: 'Leg eine Mine auf ein Feld: Wer es wählt, hat nur 10 Sekunden für die Antwort.',
     usage: 'Wenn keine Frage offen ist. Klick danach das Feld an.',
     image: '/items/ink.webp',
     target: 'field',
@@ -124,7 +124,7 @@ export const ITEM_DEFS: ItemDefFull[] = [
 ];
 
 /** Sekunden bei der Tintenmine. */
-export const INK_SECONDS = 15;
+export const INK_SECONDS = 10;
 /** Timer-Stufen für den Host. */
 export const TIMER_OPTIONS = [5, 10, 15, 20];
 

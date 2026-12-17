@@ -1,7 +1,7 @@
 import { useEffect, type CSSProperties } from 'react';
 import { RADIO_TRACKS, next, prev, startRadio, stopRadio, toggleRadio, useRadio } from '../lib/radio';
 
-/** Nintendo-Radio im V-Menü der Teilnehmer: drehende Platte, Titel, Zurück / Pause / Weiter. */
+/** Nintendo-Radio im V-Menü (Teilnehmer und Host): drehende Platte, Titel, Zurück / Pause / Weiter. */
 export function Radio() {
   const r = useRadio();
   const t = RADIO_TRACKS[r.index];

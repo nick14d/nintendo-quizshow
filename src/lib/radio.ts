@@ -1,5 +1,5 @@
 /**
- * Nintendo-Radio für Teilnehmer: Hintergrundmusik nur auf dem eigenen Gerät (geht nicht in den Stream).
+ * Nintendo-Radio für Teilnehmer und Host: Hintergrundmusik nur auf dem eigenen Gerät (geht nicht in den Stream).
  * Startet bei jedem Laden mit Luigi's Casino, danach zufällig. Wer pausiert, hört nichts,
  * bis er selbst fortsetzt (auch nach dem Neuladen). Lautstärke folgt dem Regler im V-Menü, Stumm schaltet auch das Radio stumm.
  * Die Dateien sind auf etwa −20 LUFS angeglichen (ffmpeg loudnorm), damit kein Song lauter ist als der andere.

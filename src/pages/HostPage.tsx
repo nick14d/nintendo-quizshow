@@ -18,6 +18,7 @@ import { NotFoundPage } from './NotFoundPage';
 import { DiagPanel } from '../components/DiagPanel';
 import { DropMenu } from '../components/DropMenu';
 import { SoundControls } from '../components/SoundControls';
+import { Radio } from '../components/Radio';
 import { JeopardyArea, JeopardyLauncher } from '../jeopardy/JeopardyArea';
 
 /** Privates Host-Control-Panel. Nur mit Host-Token (aus dem Browser, der die Session erstellt hat) nutzbar. */
@@ -114,6 +115,7 @@ export function HostPage() {
             <button className="btn btn-sm btn-ghost" onClick={() => setDiagOpen((v) => !v)} data-testid="host-diag">Verbindungstest</button>
             <SoundControls />
             <span className="small muted sound-note">Sounds hörst du über die Streamview. Der Regler gilt für alle Tabs in diesem Browser.</span>
+            <Radio />
           </DropMenu>
         </div>
       </header>
