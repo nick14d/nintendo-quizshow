@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { PublicState } from '../../shared/types';
-import type { JChompRun, JLensView, JPublicQuestion, JPublicState, JTimer } from '../../shared/jeopardy';
+import type { JChompRun, JItemUse, JLensView, JPublicQuestion, JPublicState, JTimer } from '../../shared/jeopardy';
 import type { PublicItem } from '../../shared/items';
 import { ItemIcon } from './ItemSlot';
 import { sfx, soundEnabled, soundVolume, type ItemSound } from '../lib/sound';
@@ -8,17 +8,6 @@ import { sfx, soundEnabled, soundVolume, type ItemSound } from '../lib/sound';
 const canPlay = () => soundEnabled() && soundVolume() > 0;
 
 /** Ereignis nur zeigen, wenn es frisch ist (wer später lädt, bekommt keine alten Animationen). */
-function useFresh(seq: number | null | undefined, ms: number): boolean {
-  const first = useRef(seq ?? null);
-  const [shown, setShown] = useState<number | null>(null);
-  useEffect(() => {
-    if (seq == null || seq === first.current) return;
-    setShown(seq);
-    const t = setTimeout(() => setShown(null), ms);
-    return () => clearTimeout(t);
-  }, [seq, ms]);
-  return seq != null && shown === seq;
-}
 
 const USE_TEXT: Record<string, (who: string, target: string | null) => string> = {
   bowser: (w) => `${w} schickt Bowser los`,
@@ -34,28 +23,48 @@ const USE_TEXT: Record<string, (who: string, target: string | null) => string> =
 };
 
 /** Kurze Einblendung, wenn jemand ein Item einsetzt (alle sehen es), plus Sound und Blitz. */
+/** Wie lange eine Einsatz-Meldung stehen bleibt (muss zu item-use-in in jeopardy.css passen). */
+const USE_MS = 3000;
+
+/**
+ * Einsatz-Meldungen unten am Brett. Setzen zwei Leute fast gleichzeitig ein Item ein,
+ * bleibt die erste unten stehen und die neue erscheint darüber (Nick 17.12.).
+ */
 export function ItemUseBanner({ j, state, itemById, silent }: { j: JPublicState; state: PublicState; itemById: (id: string | null | undefined) => PublicItem | null; silent: boolean }) {
   const u = j.itemUse;
-  const fresh = useFresh(u?.seq, 3000);
-  const played = useRef<number | null>(null);
+  const first = useRef(u?.seq ?? null);
+  const [list, setList] = useState<JItemUse[]>([]);
+  const timers = useRef<number[]>([]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
   useEffect(() => {
-    if (!fresh || !u || played.current === u.seq || silent || !canPlay()) return;
-    played.current = u.seq;
-    const map: Record<string, ItemSound | undefined> = { oneup: 'oneup', cherry: 'cherry', boo: 'boo', luma: 'luma' };
-    const snd = map[u.itemId];
-    if (snd) sfx.item(snd);
-  }, [fresh, u, silent]);
-  if (!fresh || !u) return null;
+    if (!u || u.seq === first.current) return;
+    first.current = u.seq;
+    setList((l) => (l.some((x) => x.seq === u.seq) ? l : [...l, u]));
+    timers.current.push(window.setTimeout(() => setList((l) => l.filter((x) => x.seq !== u.seq)), USE_MS));
+    if (!silent && canPlay()) {
+      const map: Record<string, ItemSound | undefined> = { oneup: 'oneup', cherry: 'cherry', boo: 'boo', luma: 'luma' };
+      const snd = map[u.itemId];
+      if (snd) sfx.item(snd);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [u?.seq]);
+  if (list.length === 0) return null;
   const name = (id: string | null) => state.players.find((p) => p.id === id)?.name ?? null;
-  const item = itemById(u.itemId);
-  const text = (USE_TEXT[u.itemId] ?? ((w: string) => `${w} setzt ${item?.name ?? 'ein Item'} ein`))(name(u.playerId) ?? 'Jemand', name(u.targetId));
   return (
     <>
-      {u.itemId === 'lightning' && <div className="fx-lightning" key={`l${u.seq}`} data-testid="fx-lightning"><img src="/items/lightning.webp" alt="" /></div>}
-      {u.itemId === 'luma' && <div className="fx-luma" key={`lu${u.seq}`} />}
-      <div className="item-use" key={u.seq} data-testid="item-use">
-        <ItemIcon item={item} size={86} />
-        <span className="item-use-text display">{text}</span>
+      {list.map((x) => x.itemId === 'lightning' && <div className="fx-lightning" key={`l${x.seq}`} data-testid="fx-lightning"><img src="/items/lightning.webp" alt="" /></div>)}
+      {list.map((x) => x.itemId === 'luma' && <div className="fx-luma" key={`lu${x.seq}`} />)}
+      <div className="item-use-stack">
+        {list.map((x) => {
+          const item = itemById(x.itemId);
+          const text = (USE_TEXT[x.itemId] ?? ((w: string) => `${w} setzt ${item?.name ?? 'ein Item'} ein`))(name(x.playerId) ?? 'Jemand', name(x.targetId));
+          return (
+            <div className="item-use" key={x.seq} data-testid="item-use">
+              <ItemIcon item={item} size={86} />
+              <span className="item-use-text display">{text}</span>
+            </div>
+          );
+        })}
       </div>
     </>
   );

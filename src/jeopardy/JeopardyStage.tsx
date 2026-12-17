@@ -151,7 +151,7 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
           {lens && j.phase !== 'final' && <LensCard lens={lens} state={state} silent={silent} />}
           {!lens && j.lensShown && j.lensBy && j.phase === 'board' && <LensVeil who={state.players.find((p) => p.id === j.lensBy)?.name ?? 'Jemand'} />}
           <ItemUseBanner j={j} state={state} itemById={itemById} silent={silent} />
-          <ItemFx j={j} state={state} itemById={itemById} silent={silent} />
+          <ItemFx j={j} state={state} itemById={itemById} silent={silent} selfId={selfId ?? null} />
           {lj && j.phase === 'question' && <div key={`jf${lj.seq}`} className={`main-flash ${lj.correct ? 'correct' : 'wrong'}`} data-testid={lj.correct ? 'correct-flash' : 'wrong-flash'} />}
           {j.paused && j.phase !== 'final' && (
             <div className="pause-overlay">
@@ -510,7 +510,7 @@ function FinalView({ j, state, streamFor, selfId, localStream, mainW, mainH }: {
  * Kurze Einblendung bei Item-Ereignissen: Jemand bekommt ein Item (alle sehen nur die Itembox),
  * oder ein Item fliegt aus dem Spiel (das sehen alle).
  */
-function ItemFx({ j, state, itemById, silent }: { j: JPublicState; state: PublicState; itemById: (id: string | null | undefined) => PublicItem | null; silent: boolean }) {
+function ItemFx({ j, state, itemById, silent, selfId }: { j: JPublicState; state: PublicState; itemById: (id: string | null | undefined) => PublicItem | null; silent: boolean; selfId: string | null }) {
   const ev = j.itemEvent;
   const first = useRef(ev?.seq ?? null);
   const [shown, setShown] = useState<number | null>(null);
@@ -523,6 +523,8 @@ function ItemFx({ j, state, itemById, silent }: { j: JPublicState; state: Public
     return () => clearTimeout(t);
   }, [ev?.seq]);
   if (!ev || shown !== ev.seq) return null;
+  // Wer das Item selbst bekommt, sieht stattdessen das Fenster "Neues Item!" (Nick 17.12.)
+  if (ev.kind === 'gain' && selfId && ev.playerId === selfId) return null;
   const who = state.players.find((p) => p.id === ev.playerId)?.name;
   const item = itemById(ev.itemId);
   return (
