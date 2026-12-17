@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createCustomCategories } from '../../server/customCategories';
+import { createStore } from '../../server/storage';
 import { categorySummaries, getCategory, imageUrl, isSelectableCategory } from '../../shared/categories/index';
 
 // 1×1-PNG
@@ -125,7 +126,8 @@ function fakeGitHub() {
         return send(200, { truncated: false, tree: Object.entries(files).map(([path, sha]) => ({ path, type: 'blob', sha })) });
       }
       if (req.method === 'GET' && (m = /^\/git\/blobs\/(\w+)$/.exec(p))) return send(200, { content: objs.get(m[1]).content, encoding: 'base64' });
-      if (req.method === 'POST' && p === '/git/blobs') return send(201, { sha: put({ content: b.content }) });
+      // Wie GitHub: zu große Blobs werden abgelehnt
+      if (req.method === 'POST' && p === '/git/blobs') return b.content.length > 14_000_000 ? send(422, { message: 'Sorry, your input was too large to process.' }) : send(201, { sha: put({ content: b.content }) });
       if (req.method === 'POST' && p === '/git/trees') {
         const files: Record<string, string> = b.base_tree ? { ...objs.get(b.base_tree).files } : {};
         for (const e of b.tree) {
@@ -173,4 +175,29 @@ describe('eigene Kategorien im GitHub-Branch', () => {
       gh.server.close();
     }
   });
+});
+
+describe('große Dateien im GitHub-Branch', () => {
+  it('speichert große Dateien in Stücken, setzt sie beim Laden zusammen und löscht alle Stücke', async () => {
+    const gh = fakeGitHub();
+    await new Promise<void>((r) => gh.server.listen(0, r));
+    const port = (gh.server.address() as any).port;
+    Object.assign(process.env, { GITHUB_TOKEN: 'tok', GITHUB_REPO: 'o/r', CUSTOM_BRANCH: 'eigene-kategorien', GITHUB_API_URL: `http://127.0.0.1:${port}` });
+    try {
+      const big = crypto.randomBytes(30_000_000);
+      const small = Buffer.from('klein');
+      const store = createStore();
+      await store.commit([{ path: 'jeopardy/media/a.mp4', content: big }, { path: 'jeopardy/media/b.png', content: small }], 'test');
+      const files = await createStore().loadAll('jeopardy/');
+      expect([...files.keys()].sort()).toEqual(['jeopardy/media/a.mp4', 'jeopardy/media/b.png']);
+      expect(files.get('jeopardy/media/a.mp4')!.equals(big)).toBe(true);
+      expect(files.get('jeopardy/media/b.png')!.equals(small)).toBe(true);
+      await store.commit([{ path: 'jeopardy/media/a.mp4', content: null }], 'weg');
+      const after = await createStore().loadAll('jeopardy/');
+      expect([...after.keys()]).toEqual(['jeopardy/media/b.png']);
+    } finally {
+      for (const k of ['GITHUB_TOKEN', 'GITHUB_REPO', 'CUSTOM_BRANCH', 'GITHUB_API_URL']) delete process.env[k];
+      gh.server.close();
+    }
+  }, 60_000);
 });

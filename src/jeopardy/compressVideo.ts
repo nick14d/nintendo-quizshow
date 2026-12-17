@@ -24,8 +24,9 @@ export async function compressVideo(file: File, maxBytes: number, onProgress: (p
   let share = TARGET_SHARE;
   for (let attempt = 0; attempt < 3; attempt++) {
     const videoBps = Math.max(250_000, Math.min(8_000_000, Math.floor((maxBytes * share * 8) / duration - AUDIO_BPS)));
-    // Bei wenig Bitrate lieber kleiner skalieren, sonst wird es matschig
-    const maxW = videoBps < 900_000 ? 854 : videoBps < 2_500_000 ? 1280 : 1920;
+    // Bei wenig Bitrate auf 720p runter, sonst wird es matschig; kleiner als 720p nie (Nick 17.12.)
+    const landscape = track.displayWidth >= track.displayHeight;
+    const maxW = landscape ? (videoBps < 2_500_000 ? 1280 : 1920) : videoBps < 2_500_000 ? 720 : 1080;
     const width = Math.min(track.displayWidth, maxW);
     const output = new mb.Output({
       format: mp4 ? new mb.Mp4OutputFormat({ fastStart: 'in-memory' }) : new mb.WebMOutputFormat(),

@@ -22,6 +22,10 @@ export interface Store {
 
 // ---------- Speicher: GitHub ----------
 
+/** Größere Dateien werden in Stücke dieser Größe geteilt (GitHub lehnt große Blobs per API ab, 15 MB gingen noch). */
+const CHUNK_BYTES = 8_000_000;
+const PART_RE = /^(.+)\.part-(\d{3})$/;
+
 class GitHubStore {
   kind = 'github' as const;
   constructor(private token: string, private repo: string, private branch: string, private apiBase = 'https://api.github.com') {}
@@ -58,15 +62,24 @@ class GitHubStore {
     if (!head) return files;
     const tree = await this.api<{ tree: { path: string; type: string; sha: string }[]; truncated: boolean }>(`/git/trees/${head.tree}?recursive=1`);
     const blobs = tree.data.tree.filter((t) => t.type === 'blob' && t.path.startsWith(prefix));
+    const raw = new Map<string, Buffer>();
     // In kleinen Gruppen laden, um GitHub nicht zu fluten
     for (let i = 0; i < blobs.length; i += 8) {
       await Promise.all(
         blobs.slice(i, i + 8).map(async (b) => {
           const blob = await this.api<{ content: string; encoding: string }>(`/git/blobs/${b.sha}`);
-          files.set(b.path, Buffer.from(blob.data.content, blob.data.encoding === 'base64' ? 'base64' : 'utf8'));
+          raw.set(b.path, Buffer.from(blob.data.content, blob.data.encoding === 'base64' ? 'base64' : 'utf8'));
         }),
       );
     }
+    // Große Dateien liegen in Stücken (datei.part-000, .part-001, …) und werden hier wieder zusammengesetzt
+    const parts = new Map<string, [number, Buffer][]>();
+    for (const [p, buf] of raw) {
+      const m = PART_RE.exec(p);
+      if (!m) files.set(p, buf);
+      else parts.set(m[1], [...(parts.get(m[1]) ?? []), [Number(m[2]), buf]]);
+    }
+    for (const [p, list] of parts) files.set(p, Buffer.concat(list.sort((a, b) => a[0] - b[0]).map((x) => x[1])));
     return files;
   }
 
@@ -75,12 +88,38 @@ class GitHubStore {
     const entries = [];
     // Erster Commit: eine Erklärung im Branch, damit der Baum auch nach dem Löschen aller Inhalte nie leer ist
     if (!head) changes = [{ path: 'README.md', content: Buffer.from(BRANCH_README) }, ...changes];
+    // Vorhandene Stücke der betroffenen Dateien (beim Löschen oder Ersetzen mit entfernen)
+    let existing: string[] = [];
+    if (head) {
+      const t = await this.api<{ tree: { path: string; type: string }[] }>(`/git/trees/${head.tree}?recursive=1`);
+      existing = t.data.tree.filter((x) => x.type === 'blob').map((x) => x.path);
+    }
+    const have = new Set(existing);
+    const partsOf = (p: string) => existing.filter((x) => PART_RE.exec(x)?.[1] === p);
+    const del = (p: string) => {
+      if (have.has(p)) entries.push({ path: p, mode: '100644', type: 'blob', sha: null });
+    };
     for (const c of changes) {
+      const oldParts = partsOf(c.path);
       if (c.content) {
-        const blob = await this.api<{ sha: string }>('/git/blobs', { method: 'POST', body: { content: c.content.toString('base64'), encoding: 'base64' } });
-        entries.push({ path: c.path, mode: '100644', type: 'blob', sha: blob.data.sha });
+        // GitHub nimmt über die API keine großen Blobs an ("input too large"), also in Stücken speichern
+        const pieces = c.content.length > CHUNK_BYTES ? Array.from({ length: Math.ceil(c.content.length / CHUNK_BYTES) }, (_, i) => c.content!.subarray(i * CHUNK_BYTES, (i + 1) * CHUNK_BYTES)) : null;
+        if (!pieces) {
+          const blob = await this.api<{ sha: string }>('/git/blobs', { method: 'POST', body: { content: c.content.toString('base64'), encoding: 'base64' } });
+          entries.push({ path: c.path, mode: '100644', type: 'blob', sha: blob.data.sha });
+          oldParts.forEach(del);
+        } else {
+          const names = pieces.map((_, i) => `${c.path}.part-${String(i).padStart(3, '0')}`);
+          for (let i = 0; i < pieces.length; i++) {
+            const blob = await this.api<{ sha: string }>('/git/blobs', { method: 'POST', body: { content: pieces[i].toString('base64'), encoding: 'base64' } });
+            entries.push({ path: names[i], mode: '100644', type: 'blob', sha: blob.data.sha });
+          }
+          del(c.path);
+          oldParts.filter((x) => !names.includes(x)).forEach(del);
+        }
       } else if (head) {
-        entries.push({ path: c.path, mode: '100644', type: 'blob', sha: null });
+        if (have.has(c.path) || oldParts.length === 0) entries.push({ path: c.path, mode: '100644', type: 'blob', sha: null });
+        oldParts.forEach(del);
       }
     }
     const tree = await this.api<{ sha: string }>('/git/trees', { method: 'POST', body: { ...(head ? { base_tree: head.tree } : {}), tree: entries } });
