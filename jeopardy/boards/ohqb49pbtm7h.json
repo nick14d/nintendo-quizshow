@@ -2,14 +2,14 @@
   "id": "ohqb49pbtm7h",
   "title": "Mario",
   "design": {
-    "preset": "buehne",
-    "background": "#0b1222",
-    "category": "#e4312b",
-    "tile": "#1e3360",
-    "text": "#ffffff",
-    "value": "#f8c537",
-    "border": "#2c4a83",
-    "accent": "#f8c537"
+    "preset": "hyrule",
+    "background": "#0b1a12",
+    "category": "#2f7d46",
+    "tile": "#1d4a30",
+    "text": "#f3e4b0",
+    "value": "#e8c96a",
+    "border": "#2f6b45",
+    "accent": "#e8c96a"
   },
   "categories": [
     {
@@ -333,5 +333,5 @@
     }
   ],
   "createdAt": 1797469256892,
-  "updatedAt": 1797469265894
+  "updatedAt": 1797469281447
 }
