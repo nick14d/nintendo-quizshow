@@ -52,6 +52,8 @@
 /* ---------- Bühne ---------- */
 .jstage { --t-surface: color-mix(in srgb, var(--jb-bg) 82%, #fff 6%); --t-line: color-mix(in srgb, var(--jb-bg) 70%, #fff 14%); --t-band: var(--jb-cat); --t-band-deep: color-mix(in srgb, var(--jb-cat) 62%, #000); --t-band-ink: #fff; }
 .jband { min-height: 74px; }
+.jband-solo { justify-content: center; }
+.jlogo-big { font-size: 48px; line-height: 1; }
 .jlogo { display: flex; flex-direction: column; min-width: 0; line-height: 1; }
 .jlogo-word { font-size: 34px; color: #fff; text-transform: uppercase; letter-spacing: .02em; text-shadow: 0 2px 0 rgba(0,0,0,.22); }
 .jlogo-board { font-size: 14px; font-weight: 850; color: rgba(255,255,255,.82); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }

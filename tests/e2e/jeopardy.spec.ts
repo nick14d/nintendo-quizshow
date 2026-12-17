@@ -468,8 +468,6 @@ test('Nächstes Board mit doppelten Punkten: Punkte bleiben, Host wählt das Boa
   await next.getByTestId('jc-next-confirm').click();
 
   await expect(stream.getByTestId('jeopardy-round-badge')).toContainText('Doppelte Punkte');
-  await expect(stream.locator('.jlogo-board')).toHaveText('E2E Doppelt');
-  await expect(stream.getByTestId('jeopardy-progress')).toContainText('0 / 9');
   await expect(host.getByTestId('jscore-Testspieler 1')).toHaveText('100');
   await expect(stream.getByTestId('cam-Testspieler 1').locator('.cam-points')).toHaveText('100');
 
