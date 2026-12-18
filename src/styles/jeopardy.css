@@ -660,3 +660,10 @@
 }
 .jfinal-rest-cam { animation: jfinal-rest-in .75s cubic-bezier(.2,1.25,.4,1) both; }
 @keyframes jfinal-rest-in { from { transform: translateY(130%); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Teams */
+.jrank-row.is-team { box-shadow: inset 5px 0 0 var(--pc); }
+.jpod-team-cams { display: flex; gap: 8px; justify-content: center; align-items: flex-end; }
+.jpod-team { font-size: 24px; line-height: 1.1; padding: 4px 14px 6px; border-radius: 10px; margin: 6px 0 4px; max-width: 92%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jc-teams { display: flex; gap: 6px; flex-wrap: wrap; }
+.jc-team { padding: 4px 10px; border-radius: 8px; background: var(--pc); color: var(--pc-ink); font-weight: 850; font-size: 14px; }

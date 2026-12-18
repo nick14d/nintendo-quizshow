@@ -1,6 +1,5 @@
 import { useCallback, useEffect } from 'react';
-import type { HostState } from '../../shared/types';
-import type { JeopardyCommand } from '../../shared/jeopardy';
+import type { HostCommand, HostState } from '../../shared/types';
 import type { GameConnection } from '../lib/connection';
 import { useToast } from '../components/Toasts';
 import { useAdminKey } from './api';
@@ -37,7 +36,7 @@ export function JeopardyArea({ hs, sub, conn, streamUrl, go }: Props) {
   const [adminKey, setAdminKey] = useAdminKey();
   const toast = useToast();
   const send = useCallback(
-    async (cmd: JeopardyCommand) => {
+    async (cmd: HostCommand) => {
       const r = await conn.send(cmd);
       if (!r.ok) toast(r.error ?? 'Aktion fehlgeschlagen.');
       return r.ok;
@@ -74,6 +73,7 @@ export function JeopardyArea({ hs, sub, conn, streamUrl, go }: Props) {
           go('');
         }}
         onOpenControl={() => go('/jeopardy')}
+        sendHost={(cmd: HostCommand) => void send(cmd)}
         onStart={async (id, doubleBoardId) => {
           const ok = await send({ type: 'jStart', boardId: id, adminKey, doubleBoardId });
           if (ok) go('/jeopardy');

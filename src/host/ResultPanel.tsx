@@ -1,5 +1,6 @@
 import type { HostCommand, HostState } from '../../shared/types';
 import { Hearts } from '../components/Heart';
+import { teamById, teamHex } from '../lib/teams';
 
 interface Props {
   hs: HostState;
@@ -11,6 +12,24 @@ export function ResultPanel({ hs, send, nextCategoryTitle }: Props) {
   const st = hs.publicState;
   const last = hs.results[hs.results.length - 1];
   const allDone = st.gamesPlayed >= st.totalGames;
+  const teamTable = st.herzTeams.length > 0 && (
+    <table className="host-table" data-testid="host-team-table">
+      <thead><tr><th>#</th><th>Team</th><th>Spielsiege</th><th>Wertung</th></tr></thead>
+      <tbody>
+        {st.herzTeams.map((r) => {
+          const t = teamById(st, r.teamId);
+          return (
+            <tr key={r.teamId} className={r.rank === 1 ? 'winner' : ''}>
+              <td>{r.rank}</td>
+              <td><span className="pm-dot" style={{ background: teamHex(t).hex }} />{t?.name}</td>
+              <td>{r.wins}</td>
+              <td><b>{r.score}</b></td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
   return (
     <div className="panel result-panel" data-testid="host-results">
       {st.phase === 'roundResult' && last && (
@@ -33,6 +52,7 @@ export function ResultPanel({ hs, send, nextCategoryTitle }: Props) {
               ))}
             </tbody>
           </table>
+          {teamTable}
           <div className="host-start">
             {allDone ? (
               <>
@@ -51,6 +71,7 @@ export function ResultPanel({ hs, send, nextCategoryTitle }: Props) {
       {st.phase === 'final' && st.finalRows && (
         <>
           <div className="col-head"><h2>Gesamtwertung</h2></div>
+          {teamTable}
           <table className="host-table">
             <thead><tr><th>#</th><th>Name</th><th>Spielsiege</th><th>Herzen übrig</th><th>Punkte</th><th>Wertung</th></tr></thead>
             <tbody>

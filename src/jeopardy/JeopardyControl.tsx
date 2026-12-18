@@ -3,6 +3,7 @@ import type { HostState } from '../../shared/types';
 import type { JeopardyCommand, JMediaState } from '../../shared/jeopardy';
 import { mediaPosition } from './JeopardyStage';
 import { colorFor } from '../../shared/colors';
+import { jTeamRows, teamHex } from '../lib/teams';
 import { BoardView } from './BoardView';
 import { SmoothImg } from '../components/SmoothImg';
 import { mediaUrl, jApi } from './api';
@@ -112,6 +113,15 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
               <button className="btn btn-sm" onClick={() => fire({ type: 'jItemChoice', swap: false })} data-testid="jc-item-keep">Behalten</button>
               <button className="btn btn-sm" onClick={() => fire({ type: 'jItemChoice', swap: true })} data-testid="jc-item-swap">Tauschen</button>
             </div>
+          </div>
+        )}
+        {jTeamRows(st, j.scores).length > 0 && (
+          <div className="jc-teams" data-testid="jc-teams">
+            {jTeamRows(st, j.scores).map((r) => (
+              <span key={r.team.id} className="jc-team" style={{ ['--pc' as string]: teamHex(r.team).hex, ['--pc-ink' as string]: teamHex(r.team).ink }}>
+                {r.rank}. {r.team.name} <b>{r.score}</b>
+              </span>
+            ))}
           </div>
         )}
         <div className="jplayers">
@@ -274,7 +284,7 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
               ) : (
                 <>
                   <span className="jc-turn-text">
-                    {j.buzzer === 'open' ? (j.steal ? `Falsch: ${j.lockedOut.map(nameOf).join(', ')}. Buzzer ist frei. Die anderen können ${j.stealValue} Punkte klauen.` : 'Buzzer ist frei. Warte auf den ersten Buzzer …') : j.lockedOut.length ? `Falsch: ${j.lockedOut.map(nameOf).join(', ')}. Buzzer erneut freigeben oder Antwort aufdecken.` : 'Lies die Frage vor und gib dann den Buzzer frei.'}
+                    {j.buzzer === 'open' ? (j.steal ? `Gesperrt: ${j.lockedOut.map(nameOf).join(', ')}. Buzzer ist frei. Die anderen können ${j.stealValue} Punkte klauen.` : 'Buzzer ist frei. Warte auf den ersten Buzzer …') : j.lockedOut.length ? `Gesperrt: ${j.lockedOut.map(nameOf).join(', ')}. Buzzer erneut freigeben oder Antwort aufdecken.` : 'Lies die Frage vor und gib dann den Buzzer frei.'}
                   </span>
                   <button className={`btn btn-lg ${j.buzzer === 'open' ? '' : 'btn-success'}`} onClick={() => fire({ type: 'jBuzzer', open: j.buzzer !== 'open' })} disabled={j.paused} data-testid="jc-buzzer">
                     {j.buzzer === 'open' ? 'Buzzer sperren' : j.lockedOut.length ? 'Buzzer wieder freigeben' : 'Buzzer freigeben'} <kbd>B</kbd>

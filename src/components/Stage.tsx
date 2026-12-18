@@ -13,6 +13,7 @@ import { RoundIntro } from './RoundIntro';
 import { introPlan, type IntroPlan } from './roundIntroPlan';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { themeVars } from '../../shared/themes';
+import { activeTeams, teamById, teamHex, teamOfPlayer, winningTeam } from '../lib/teams';
 
 /** Liefert den Intro-Zustand der aktuellen Runde: Plan + vergangene Zeit beim Einblenden, solange das Intro läuft. */
 function useIntro(state: PublicState, clockOffset: number): { plan: IntroPlan; at: number } | null {
@@ -162,7 +163,7 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
           )}
           {!showSpot && (
             <>
-            {state.phase === 'lobby' && (state.lobbyMode === 'jeopardy' ? <JeopardyLobbyMain /> : <LobbyMain state={state} />)}
+            {state.phase === 'lobby' && (state.lobbyMode === 'jeopardy' ? <JeopardyLobbyMain state={state} /> : <LobbyMain state={state} />)}
             {state.phase === 'round' && round && (
               <FieldGrid
                 fields={round.fields}
@@ -174,7 +175,7 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
               />
             )}
             {state.phase === 'roundResult' && state.lastResult && <ResultMain result={state.lastResult} state={state} />}
-            {state.phase === 'final' && state.finalRows && <FinalMain rows={state.finalRows} showPoints={state.showPoints} />}
+            {state.phase === 'final' && state.finalRows && <FinalMain rows={state.finalRows} showPoints={state.showPoints} state={state} />}
             </>
           )}
           {ev && (ev.type === 'wrong' || ev.type === 'timeout') && state.phase === 'round' && (
@@ -205,6 +206,7 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
 function Sidebar({ state, clockOffset, hostStream, revealDelay, hideHost }: { state: PublicState; clockOffset: number; hostStream: MediaStream | null; revealDelay: number | null; hideHost?: boolean }) {
   const round = state.round;
   const turnPlayer = state.players.find((p) => p.id === round?.turnPlayerId);
+  const turnTeam = teamOfPlayer(state, turnPlayer?.id);
   const ev = round?.lastEvent ?? null;
   const gameNo = state.phase === 'lobby' ? 1 : state.phase === 'final' ? state.totalGames : (round?.gameIndex ?? state.gamesPlayed) + 1;
   const { ref: bodyRef, fit } = useSidebarFit([
@@ -276,7 +278,12 @@ function Sidebar({ state, clockOffset, hostStream, revealDelay, hideHost }: { st
               </div>
             ) : (
             <div className="turn-card" key={round.turnPlayerId ?? 'none'} data-testid="turn-card">
-              <span className="turn-card-label">{state.paused ? 'Pausiert' : 'Am Zug'}</span>
+              <span className="turn-card-label">
+                {state.paused ? 'Pausiert' : 'Am Zug'}
+                {turnTeam && (
+                  <span className="turn-card-team" style={{ background: teamHex(turnTeam).hex, color: teamHex(turnTeam).ink }} data-testid="turn-team">{turnTeam.name}</span>
+                )}
+              </span>
               <span className="turn-card-name display">{turnPlayer?.name ?? '—'}</span>
             </div>
             )}
@@ -332,6 +339,22 @@ function useSidebarFit(deps: unknown[]) {
 
 /** Zwischenstand zwischen den Spielen: Spielsiege (und Punkte, falls eingeblendet). */
 function Standings({ state }: { state: PublicState }) {
+  if (state.herzTeams.length)
+    return (
+      <div className="standings" data-testid="team-standings">
+        <span className="status-label">Zwischenstand Teams</span>
+        {state.herzTeams.map((r) => {
+          const t = teamById(state, r.teamId);
+          return (
+            <div key={r.teamId} className="standing-row is-team" style={{ ['--pc' as string]: teamHex(t).hex }}>
+              <span className="standing-name">{t?.name}</span>
+              <span className="standing-wins">{r.wins} {r.wins === 1 ? 'Sieg' : 'Siege'}</span>
+              <span className="standing-points">{r.score} P</span>
+            </div>
+          );
+        })}
+      </div>
+    );
   const rows = [...state.players].sort((a, b) => b.roundWins - a.roundWins || b.points - a.points);
   return (
     <div className="standings">
@@ -413,6 +436,7 @@ function LobbyMain({ state }: { state: PublicState }) {
         <span className="eyebrow">Gleich geht's los</span>
         <h1 className="lobby-title">Wer nennt den letzten Begriff?</h1>
       </div>
+      <TeamLineup state={state} />
       <ol className="rules">
         <li><b>Reihum nennen.</b> Jede Runde hat eine Kategorie. Wer am Zug ist, nennt einen passenden Begriff, der noch nicht gefallen ist.</li>
         <li><b>Richtig?</b> Das Feld wird aufgedeckt und der Nächste ist dran.</li>
@@ -423,13 +447,14 @@ function LobbyMain({ state }: { state: PublicState }) {
   );
 }
 
-function JeopardyLobbyMain() {
+function JeopardyLobbyMain({ state }: { state: PublicState }) {
   return (
     <div className="lobby-main jlobby-main" data-testid="lobby-jeopardy">
       <div className="lobby-head">
         <span className="eyebrow">Jeopardy · Gleich geht's los</span>
         <h1 className="lobby-title">Wer räumt das Brett ab?</h1>
       </div>
+      <TeamLineup state={state} />
       <div className="jlobby-strip" aria-hidden="true">
         {[100, 200, 300, 400, 500].map((v, i) => (
           <span key={v} className="jlobby-tile display" style={{ animationDelay: `${i * 70}ms` }}>{v}</span>
@@ -438,7 +463,7 @@ function JeopardyLobbyMain() {
       <ol className="rules">
         <li><b>Reihum wählen.</b> Wer am Zug ist, sucht sich ein Feld aus und antwortet sofort, ohne Buzzer.</li>
         <li><b>Richtig?</b> Du bekommst die Punkte des Felds. <b>Falsch?</b> Sie werden dir abgezogen.</li>
-        <li><b>Klauen.</b> Nach einer falschen Antwort dürfen die anderen buzzern, für die halben Punkte.</li>
+        <li><b>Klauen.</b> Nach einer falschen Antwort dürfen die {activeTeams(state).length ? 'anderen Teams' : 'anderen'} buzzern, für die halben Punkte.</li>
         <li><b>Zwei Boards.</b> Im zweiten Board zählt alles doppelt. Wer am Ende vorn liegt, gewinnt.</li>
       </ol>
     </div>
@@ -453,12 +478,15 @@ function ResultMain({ result, state }: { result: RoundResult; state: PublicState
     allUsed: 'Alle Felder wurden genannt.',
     host: 'Der Host hat die Runde beendet.',
   }[result.reason];
+  const wTeam = winningTeam(state, result.winnerIds);
   return (
     <div className="result-main round-enter" data-testid="round-result">
       <div className="result-head">
         <span className="eyebrow">Spiel {result.gameIndex + 1} · {result.categoryTitle}</span>
         <h1 className="result-title">
-          {winners.length === 1
+          {wTeam
+            ? `${wTeam.name} gewinnt!`
+            : winners.length === 1
             ? `${winners[0].name} gewinnt!`
             : winners.length === 2
               ? `Unentschieden zwischen ${winners[0].name} und ${winners[1].name}`
@@ -472,7 +500,7 @@ function ResultMain({ result, state }: { result: RoundResult; state: PublicState
         {result.rows.map((r) => (
           <div key={r.playerId} className={`result-row ${result.winnerIds.includes(r.playerId) ? 'winner' : ''} ${r.eliminated ? 'out' : ''}`}>
             <span className="rank display">{r.rank}.</span>
-            <span className="rname">{r.name}</span>
+            <span className="rname"><TeamDot state={state} playerId={r.playerId} />{r.name}</span>
             <Hearts hearts={r.hearts} max={r.maxHearts} size={24} />
             <span className="rstat">{r.correct} richtig</span>
             {r.eliminated ? <span className="rtag out">Ausgeschieden</span> : <span className="rtag">Im Spiel</span>}
@@ -484,14 +512,36 @@ function ResultMain({ result, state }: { result: RoundResult; state: PublicState
   );
 }
 
-function FinalMain({ rows, showPoints }: { rows: FinalRow[]; showPoints: boolean }) {
+function FinalMain({ rows, showPoints, state }: { rows: FinalRow[]; showPoints: boolean; state: PublicState }) {
   const top = rows.filter((r) => r.rank === 1);
+  const teams = state.herzTeams;
+  const topTeams = teams.filter((r) => r.rank === 1);
+  const title = teams.length
+    ? topTeams.length === 1 ? `${teamById(state, topTeams[0].teamId)?.name} gewinnt die Show!` : 'Gleichstand an der Spitze'
+    : top.length === 1 ? `${top[0].name} gewinnt die Show!` : `Gleichstand an der Spitze`;
   return (
     <div className="result-main final round-enter" data-testid="final-result">
       <div className="result-head">
         <span className="eyebrow">Gesamtwertung</span>
-        <h1 className="result-title">{top.length === 1 ? `${top[0].name} gewinnt die Show!` : `Gleichstand an der Spitze`}</h1>
+        <h1 className="result-title">{title}</h1>
       </div>
+      {teams.length > 0 && (
+        <div className="team-result" data-testid="final-teams">
+          {teams.map((r) => {
+            const t = teamById(state, r.teamId);
+            const c = teamHex(t);
+            return (
+              <div key={r.teamId} className={`team-result-card ${r.rank === 1 ? 'winner' : ''}`} style={{ ['--pc' as string]: c.hex, ['--pc-ink' as string]: c.ink }}>
+                <span className="team-result-rank display">{r.rank}.</span>
+                <span className="team-result-name display">{t?.name}</span>
+                <span className="team-result-members">{state.players.filter((p) => p.teamId === r.teamId).map((p) => p.name).join(' · ')}</span>
+                <span className="team-result-score display">{r.score}</span>
+                <span className="team-result-sub">{r.wins} {r.wins === 1 ? 'Spielsieg' : 'Spielsiege'}</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
       <div className="result-table">
         <div className="result-row header">
           <span className="rank" />
@@ -504,7 +554,7 @@ function FinalMain({ rows, showPoints }: { rows: FinalRow[]; showPoints: boolean
         {rows.map((r) => (
           <div key={r.playerId} className={`result-row ${r.rank === 1 ? 'winner' : ''}`}>
             <span className="rank display">{r.rank}.</span>
-            <span className="rname">{r.name}</span>
+            <span className="rname"><TeamDot state={state} playerId={r.playerId} />{r.name}</span>
             <span className="rstat">{r.roundWins}</span>
             <span className="rstat">{r.heartsTotal}</span>
             {showPoints && <span className="rstat">{r.points}</span>}
@@ -516,3 +566,34 @@ function FinalMain({ rows, showPoints }: { rows: FinalRow[]; showPoints: boolean
   );
 }
 
+
+/** Farbiger Punkt vor einem Namen, wenn Teams gespielt werden. */
+function TeamDot({ state, playerId }: { state: PublicState; playerId: string }) {
+  const t = teamOfPlayer(state, playerId);
+  if (!t) return null;
+  return <span className="team-dot" style={{ background: teamHex(t).hex }} title={t.name} />;
+}
+
+/** Lobby: Teamaufstellung, z. B. "Team Rot: Anna · Ben  gegen  Team Blau: Cem · Dana". */
+export function TeamLineup({ state }: { state: PublicState }) {
+  const teams = activeTeams(state);
+  if (!teams.length) return null;
+  const solo = state.players.filter((p) => !p.teamId);
+  return (
+    <div className="team-lineup" data-testid="team-lineup">
+      {teams.map((t, i) => {
+        const c = teamHex(t);
+        return (
+          <div key={t.id} className="team-lineup-item">
+            {i > 0 && <span className="team-vs display">vs</span>}
+            <div className="team-lineup-card" style={{ ['--pc' as string]: c.hex, ['--pc-ink' as string]: c.ink }}>
+              <span className="team-lineup-name display">{t.name}</span>
+              <span className="team-lineup-members">{state.players.filter((p) => p.teamId === t.id).map((p) => p.name).join(' · ')}</span>
+            </div>
+          </div>
+        );
+      })}
+      {solo.length > 0 && <span className="team-lineup-solo">Ohne Team: {solo.map((p) => p.name).join(', ')}</span>}
+    </div>
+  );
+}

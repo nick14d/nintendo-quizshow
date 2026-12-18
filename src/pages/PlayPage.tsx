@@ -10,7 +10,7 @@ import { storage } from '../lib/storage';
 import { NotFoundPage } from './NotFoundPage';
 import { ConnectionBanner } from '../components/ConnectionBanner';
 import { DiagPanel } from '../components/DiagPanel';
-import { COLORS_PER_ROW, PLAYER_COLORS } from '../../shared/colors';
+import { colorFor, COLORS_PER_ROW, PLAYER_COLORS } from '../../shared/colors';
 import { Radio } from '../components/Radio';
 import { DropMenu } from '../components/DropMenu';
 import { SoundControls } from '../components/SoundControls';
@@ -89,15 +89,20 @@ export function PlayPage() {
         <button className="btn btn-sm btn-ghost" onClick={() => setDiagOpen((v) => !v)} data-testid="diag-open">Verbindungstest</button>
         <SoundControls />
         <FullscreenButton />
-        {me && conn.state.phase === 'lobby' && !conn.state.jeopardy && (
+        {me && me.teamId && (
+          <div className="small team-note" data-testid="my-team">
+            Du spielst in <b style={{ color: colorFor(me.color).hex }}>{conn.state.teams.find((t) => t.id === me.teamId)?.name}</b>. Deine Kamera trägt die Teamfarbe.
+          </div>
+        )}
+        {me && !me.teamId && conn.state.phase === 'lobby' && !conn.state.jeopardy && (
           <div className="color-pick" role="radiogroup" aria-label="Deine Farbe" data-testid="color-pick">
             <span className="small muted">Deine Farbe</span>
             <div className="color-rows">
               {[0, 1].map((row) => (
                 <div className="color-row" key={row}>
                   {PLAYER_COLORS.slice(row * COLORS_PER_ROW, (row + 1) * COLORS_PER_ROW).map((c) => {
-                    const takenBy = conn.state!.players.find((o) => o.id !== me.id && o.color === c.id);
-                    const mine = me.color === c.id;
+                    const takenBy = conn.state!.players.find((o) => o.id !== me.id && o.ownColor === c.id);
+                    const mine = me.ownColor === c.id;
                     return (
                       <button
                         key={c.id}

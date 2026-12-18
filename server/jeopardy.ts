@@ -17,6 +17,8 @@ export interface JGameOptions {
 export interface JPlayerRef {
   id: string;
   name: string;
+  /** Team (Teamspiel): Teamkollegen klauen nicht nach einer Falschantwort des eigenen Teams. */
+  teamId?: string | null;
 }
 
 interface Current {
@@ -196,6 +198,17 @@ export class JeopardyGame {
     return this.players().find((p) => p.id === id)?.name ?? 'Unbekannt';
   }
 
+  private teamOf(id: string | null) {
+    return this.players().find((p) => p.id === id)?.teamId ?? null;
+  }
+
+  /** Gesperrt für diese Frage: schon falsch geantwortet, oder ein Teamkollege hat es (Team antwortet nur einmal). */
+  private isLockedOut(id: string) {
+    if (this.s.lockedOut.includes(id)) return true;
+    const t = this.teamOf(id);
+    return !!t && this.s.lockedOut.some((o) => this.teamOf(o) === t);
+  }
+
   private log(kind: JHistoryEntry['kind'], text: string) {
     this.history.push({ seq: ++this.seq, at: this.now(), kind, text });
     if (this.history.length > 200) this.history = this.history.slice(-200);
@@ -360,6 +373,7 @@ export class JeopardyGame {
     if (this.paused) return { ok: false, error: 'Pause.' };
     if (!this.players().some((p) => p.id === playerId)) return { ok: false, error: 'Unbekannter Spieler.' };
     if (this.s.lockedOut.includes(playerId)) return { ok: false, error: 'Du hast bei dieser Frage schon geantwortet.' };
+    if (this.isLockedOut(playerId)) return { ok: false, error: 'Dein Team hat bei dieser Frage schon geantwortet.' };
     if (this.s.buzzer !== 'open') return { ok: false, error: this.s.answeringId ? 'Zu spät.' : 'Buzzer ist gesperrt.' };
     if (this.s.buzzOrder.includes(playerId)) return { ok: false, error: 'Schon gebuzzert.' };
     this.s.buzzOrder.push(playerId);
@@ -457,7 +471,7 @@ export class JeopardyGame {
       this.log('wrong', `${this.name(pid)} falsch: −${loss}${extra}`);
       // Jetzt dürfen die anderen für die halben Punkte klauen: Buzzer geht sofort auf.
       this.s.steal = true;
-      const left = this.players().filter((p) => !this.s.lockedOut.includes(p.id));
+      const left = this.players().filter((p) => !this.isLockedOut(p.id));
       if (left.length && !this.paused) {
         this.s.buzzer = 'open';
         this.s.buzzerRound++;
@@ -634,6 +648,7 @@ export class JeopardyGame {
     if (def.target === 'player') {
       if (typeof target !== 'string' || !this.players().some((p) => p.id === target)) return 'Wähle einen Spieler aus.';
       if (target === pid) return 'Du kannst das Item nicht auf dich selbst anwenden.';
+      if (this.teamOf(pid) && this.teamOf(pid) === this.teamOf(target)) return 'Du kannst das Item nicht auf dein eigenes Team anwenden.';
       if (fx.paralyzed.includes(target)) return 'Dieser Spieler ist vom Blitz getroffen. Auf ihn kannst du gerade kein Item anwenden.';
       targetId = target;
     }
@@ -966,7 +981,7 @@ export class JeopardyGame {
       buzzer: this.s.buzzer,
       answeringId: this.s.answeringId,
       answeringBy: this.s.answeringBy,
-      lockedOut: this.s.lockedOut,
+      lockedOut: [...this.s.lockedOut, ...this.players().filter((p) => !this.s.lockedOut.includes(p.id) && this.isLockedOut(p.id)).map((p) => p.id)],
       turnId: this.s.phase === 'final' ? null : this.turnPlayer(),
       chooserId: this.s.chooserId,
       steal: this.s.steal,

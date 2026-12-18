@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { HostState } from '../../shared/types';
+import type { HostCommand, HostState } from '../../shared/types';
+import { TeamPanel } from '../host/TeamPanel';
 import type { JBoardSummary } from '../../shared/jeopardy';
 import { ApiError, jApi, type BoardList } from './api';
 import { KeyGate } from './KeyGate';
@@ -16,12 +17,13 @@ interface Props {
   onStart: (id: string, doubleBoardId: string | null) => Promise<boolean>;
   onBack: () => void;
   onOpenControl: () => void;
+  sendHost: (cmd: HostCommand) => void;
 }
 
 const fmt = (t: number) => new Date(t).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 /** Jeopardy-Startbereich: Boards auswählen, anlegen, bearbeiten, duplizieren, umbenennen, löschen und starten. */
-export function JeopardyHome({ hs, adminKey, setAdminKey, onEdit, onStart, onBack, onOpenControl }: Props) {
+export function JeopardyHome({ hs, adminKey, setAdminKey, onEdit, onStart, onBack, onOpenControl, sendHost }: Props) {
   const [data, setData] = useState<BoardList | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -165,6 +167,7 @@ export function JeopardyHome({ hs, adminKey, setAdminKey, onEdit, onStart, onBac
             ) : (
               <p className="muted">Wähle links ein Board aus.</p>
             )}
+            <TeamPanel hs={hs} send={sendHost} />
             <ul className="jchecks">
               <li className={players > 0 ? 'ok' : 'bad'}>{players} {players === 1 ? 'Spieler' : 'Spieler'} in der Lobby{players === 0 ? '. Lade über den Einladungslink oben ein.' : ', niemand muss sich neu anmelden.'}</li>
               {players > 0 && (notReady.length ? (
