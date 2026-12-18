@@ -2,6 +2,7 @@
 import type { PublicState, RoundResult, FinalRow } from '../../shared/types';
 import { StageScaler, STAGE_H, STAGE_W } from './StageScaler';
 import { CameraTile } from './CameraTile';
+import { CamRow } from './CamRow';
 import { FieldGrid } from './FieldGrid';
 import { SmoothImg } from './SmoothImg';
 import { Logo } from './Logo';
@@ -13,7 +14,7 @@ import { RoundIntro } from './RoundIntro';
 import { introPlan, type IntroPlan } from './roundIntroPlan';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { themeVars } from '../../shared/themes';
-import { activeTeams, teamById, teamHex, teamOfPlayer, winningTeam } from '../lib/teams';
+import { activeTeams, camGroups, TEAM_BOX_PAD, teamById, teamHex, teamOfPlayer, winningTeam } from '../lib/teams';
 
 /** Liefert den Intro-Zustand der aktuellen Runde: Plan + vergangene Zeit beim Einblenden, solange das Intro läuft. */
 function useIntro(state: PublicState, clockOffset: number): { plan: IntroPlan; at: number } | null {
@@ -59,8 +60,8 @@ interface Props {
   localStream?: MediaStream | null;
 }
 
-function camTileWidth(n: number) {
-  const avail = STAGE_W - PAD * 2;
+function camTileWidth(n: number, boxes = 0) {
+  const avail = STAGE_W - PAD * 2 - boxes * TEAM_BOX_PAD * 2;
   const gap = n > 8 ? 12 : 16;
   return { width: Math.floor(Math.min(CAM_MAX_W, (avail - gap * Math.max(0, n - 1)) / Math.max(1, n))), gap };
 }
@@ -73,7 +74,8 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
   const showSpot = spot === 'host' || !!spotPlayer;
   const rowPlayers = spotPlayer ? state.players.filter((p) => p.id !== spotPlayer.id) : state.players;
   const n = rowPlayers.length;
-  const { width: tileW, gap: camGap } = camTileWidth(n);
+  const camBoxes = camGroups(state, rowPlayers).filter((g) => g.team).length;
+  const { width: tileW, gap: camGap } = camTileWidth(n, camBoxes);
   // Ist niemand mehr unten (nur eine Person, die oben steht), bekommt das Hauptfeld die ganze Höhe
   const camRowH = n === 0 && showSpot ? 0 : Math.round(tileW * 0.75) + NAME_H;
   const mainW = STAGE_W - PAD * 2 - SIDEBAR_W - GAP;
@@ -194,9 +196,7 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
         )}
 
         <footer className={`stage-cams ${camRowH ? '' : 'is-empty'}`} style={{ left: PAD, right: PAD, bottom: PAD, height: camRowH, gap: camGap }}>
-          {rowPlayers.map((p) => (
-            <CameraTile key={p.id} {...tileProps(p)} width={tileW} />
-          ))}
+          <CamRow state={state} players={rowPlayers} gap={camGap} render={(p) => <CameraTile key={p.id} {...tileProps(p)} width={tileW} />} />
           {state.players.length === 0 && <div className="cams-empty">Noch keine Spieler in der Lobby</div>}
         </footer>
       </div>

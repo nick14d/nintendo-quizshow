@@ -69,6 +69,10 @@ test('Teams bei Letztes Herz: Farben, abwechselnde Reihenfolge, Teamwertung', as
   // Reihenfolge wechselt zwischen den Teams: Anna, Cem, Ben, Dana
   await expect(host.locator('.pm-row .pm-name')).toHaveText(['Anna', 'Cem', 'Ben', 'Dana']);
   await expect(stream.getByTestId('team-lineup')).toHaveCount(0);
+  // Kameras: Teammitglieder nebeneinander in einer gemeinsamen Box
+  await expect(stream.getByTestId('cam-team-Team Rot').locator('[data-testid^="cam-"]')).toHaveCount(2);
+  await expect(stream.getByTestId('cam-team-Team Rot').getByTestId('cam-Ben')).toBeVisible();
+  await expect(stream.getByTestId('cam-team-Team Grün').getByTestId('cam-Dana')).toBeVisible();
   // Kamerarahmen in Teamfarbe (Grün #2fae57 für Cem)
   await expect(stream.getByTestId('cam-Cem')).toHaveAttribute('style', /--pc: #2fae57/);
   await expect(players[2].getByTestId('stage')).toBeVisible();
@@ -124,6 +128,7 @@ test('Teams bei Jeopardy: Team klaut nicht bei sich selbst, Teamwertung und Team
   await host.getByTestId('jeopardy-start').click();
   await expect(host.getByTestId('jeopardy-control')).toBeVisible();
   await expect(stream.getByTestId('jeopardy-ranking')).toContainText('Team Grün');
+  await expect(stream.getByTestId('cam-team-Team Grün').getByTestId('cam-Cem')).toBeVisible();
 
   // Anna (Rot) wählt, liegt falsch: Ben (Rot) darf nicht klauen, Cem (Grün) schon
   await host.getByTestId('jb-tile-0-2').click();

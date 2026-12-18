@@ -587,11 +587,11 @@
   stroke-dasharray: 3 2.2; filter: drop-shadow(0 0 4px rgba(255,90,165,.55)); animation: mine-march 6s linear infinite; }
 @keyframes mine-march { to { stroke-dashoffset: -100; } }
 /* Blitz: jede Kamera zittert in eigenem Takt, nicht synchron */
-.stage-cams > .cam-tile.is-paralyzed:nth-child(2n) { animation-duration: .31s; animation-direction: reverse; }
-.stage-cams > .cam-tile.is-paralyzed:nth-child(3n) { animation-duration: .44s; animation-delay: -.17s; }
-.stage-cams > .cam-tile.is-paralyzed:nth-child(3n+1) { animation-delay: -.09s; }
-.stage-cams > .cam-tile.is-paralyzed:nth-child(4n+2) { animation-name: cam-shake-b; animation-duration: .36s; animation-delay: -.23s; }
-.stage-cams > .cam-tile.is-paralyzed:nth-child(5n) { animation-duration: .5s; animation-delay: -.31s; }
+.stage-cams .cam-tile.is-paralyzed:nth-child(2n) { animation-duration: .31s; animation-direction: reverse; }
+.stage-cams .cam-tile.is-paralyzed:nth-child(3n) { animation-duration: .44s; animation-delay: -.17s; }
+.stage-cams .cam-tile.is-paralyzed:nth-child(3n+1) { animation-delay: -.09s; }
+.stage-cams .cam-tile.is-paralyzed:nth-child(4n+2) { animation-name: cam-shake-b; animation-duration: .36s; animation-delay: -.23s; }
+.stage-cams .cam-tile.is-paralyzed:nth-child(5n) { animation-duration: .5s; animation-delay: -.31s; }
 @keyframes cam-shake-b { 0%, 100% { translate: 0 0; } 20% { translate: 1.5px -1px; } 45% { translate: -1px 1.5px; } 70% { translate: 1px 1px; } 85% { translate: -1.5px -.5px; } }
 /* Kettenhund: Hinweis, welches Feld er ausgesucht hat */
 .fx-chomp-callout { position: absolute; left: 50%; top: 50%; z-index: 26; display: flex; align-items: center; gap: 20px; padding: 18px 34px 18px 20px; border-radius: 26px;
