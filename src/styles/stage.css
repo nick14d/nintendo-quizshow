@@ -437,13 +437,6 @@
 .turn-card-team { font-size: 11px; letter-spacing: .06em; padding: 2px 7px; border-radius: 6px; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .standing-row.is-team { box-shadow: inset 5px 0 0 var(--pc); }
 .team-dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 10px; vertical-align: middle; box-shadow: 0 0 0 2px rgba(255,255,255,.35); }
-.team-lineup { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; animation: card-in .4s var(--ease) both; }
-.team-lineup-item { display: flex; align-items: center; gap: 14px; }
-.team-vs { font-size: 30px; color: var(--yellow); }
-.team-lineup-card { display: flex; flex-direction: column; gap: 2px; padding: 12px 22px 14px; border-radius: var(--r-card); background: var(--pc); color: var(--pc-ink); box-shadow: inset 0 -5px 0 rgba(0,0,0,.22), var(--lift); }
-.team-lineup-name { font-size: 30px; line-height: 1.05; }
-.team-lineup-members { font-size: 18px; font-weight: 800; opacity: .9; }
-.team-lineup-solo { flex-basis: 100%; font-size: 17px; font-weight: 800; color: var(--text-2); }
 .team-result { display: flex; gap: 16px; flex-wrap: wrap; }
 .team-result-card {
   flex: 1 1 0; min-width: 220px; display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "rank name score" "rank members sub"; align-items: baseline; gap: 2px 14px;

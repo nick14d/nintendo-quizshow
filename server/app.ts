@@ -671,7 +671,7 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
         return typeof t === 'string' ? t : null;
       }
       case 'teamUpdate':
-        return g.updateTeam(cmd.teamId, { name: cmd.name, color: cmd.color });
+        return g.updateTeam(cmd.teamId, { color: cmd.color });
       case 'teamDelete':
         return g.deleteTeam(cmd.teamId);
       case 'teamAssign':

@@ -308,7 +308,7 @@ export type HostCommand =
   | { type: 'spotlight'; target: string | null }
   | { type: 'setLobbyMode'; mode: 'herz' | 'jeopardy' }
   | { type: 'teamCreate' }
-  | { type: 'teamUpdate'; teamId: string; name?: string; color?: number }
+  | { type: 'teamUpdate'; teamId: string; color: number }
   | { type: 'teamDelete'; teamId: string }
   | { type: 'teamAssign'; playerId: string; teamId: string | null }
   | { type: 'teamsRandom'; count: number }

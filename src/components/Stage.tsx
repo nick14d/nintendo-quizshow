@@ -94,7 +94,8 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
     mirrored: p.mirrored,
     hearts: state.phase === 'lobby' ? undefined : p.hearts,
     maxHearts: state.phase === 'lobby' ? undefined : p.maxHearts,
-    points: p.points,
+    // Teams haben gemeinsame Punkte: jede Kamera zeigt die Summe des Teams
+    points: p.teamId ? state.players.filter((o) => o.teamId === p.teamId).reduce((sum, o) => sum + o.points, 0) : p.points,
     showPoints: state.showPoints,
     active: state.phase === 'round' && round?.turnPlayerId === p.id,
     eliminated: state.phase !== 'lobby' && p.eliminated,
@@ -436,11 +437,14 @@ function LobbyMain({ state }: { state: PublicState }) {
         <span className="eyebrow">Gleich geht's los</span>
         <h1 className="lobby-title">Wer nennt den letzten Begriff?</h1>
       </div>
-      <TeamLineup state={state} />
       <ol className="rules">
         <li><b>Reihum nennen.</b> Jede Runde hat eine Kategorie. Wer am Zug ist, nennt einen passenden Begriff, der noch nicht gefallen ist.</li>
         <li><b>Richtig?</b> Das Feld wird aufgedeckt und der Nächste ist dran.</li>
-        <li><b>Falsch oder doppelt?</b> Das kostet ein Herz. Ohne Herzen ist man für die Runde raus.</li>
+        {activeTeams(state).length ? (
+          <li><b>Falsch oder doppelt?</b> Das kostet dein Team ein Herz. Jedes Team hat gemeinsame Herzen, ohne Herzen ist das Team raus.</li>
+        ) : (
+          <li><b>Falsch oder doppelt?</b> Das kostet ein Herz. Ohne Herzen ist man für die Runde raus.</li>
+        )}
         <li><b>Wer am längsten durchhält,</b> gewinnt das Spiel. Nach {state.totalGames} {state.totalGames === 1 ? 'Spiel' : 'Spielen'} gibt es die Gesamtwertung.</li>
       </ol>
     </div>
@@ -454,7 +458,6 @@ function JeopardyLobbyMain({ state }: { state: PublicState }) {
         <span className="eyebrow">Jeopardy · Gleich geht's los</span>
         <h1 className="lobby-title">Wer räumt das Brett ab?</h1>
       </div>
-      <TeamLineup state={state} />
       <div className="jlobby-strip" aria-hidden="true">
         {[100, 200, 300, 400, 500].map((v, i) => (
           <span key={v} className="jlobby-tile display" style={{ animationDelay: `${i * 70}ms` }}>{v}</span>
@@ -572,28 +575,4 @@ function TeamDot({ state, playerId }: { state: PublicState; playerId: string }) 
   const t = teamOfPlayer(state, playerId);
   if (!t) return null;
   return <span className="team-dot" style={{ background: teamHex(t).hex }} title={t.name} />;
-}
-
-/** Lobby: Teamaufstellung, z. B. "Team Rot: Anna · Ben  gegen  Team Blau: Cem · Dana". */
-export function TeamLineup({ state }: { state: PublicState }) {
-  const teams = activeTeams(state);
-  if (!teams.length) return null;
-  const solo = state.players.filter((p) => !p.teamId);
-  return (
-    <div className="team-lineup" data-testid="team-lineup">
-      {teams.map((t, i) => {
-        const c = teamHex(t);
-        return (
-          <div key={t.id} className="team-lineup-item">
-            {i > 0 && <span className="team-vs display">vs</span>}
-            <div className="team-lineup-card" style={{ ['--pc' as string]: c.hex, ['--pc-ink' as string]: c.ink }}>
-              <span className="team-lineup-name display">{t.name}</span>
-              <span className="team-lineup-members">{state.players.filter((p) => p.teamId === t.id).map((p) => p.name).join(' · ')}</span>
-            </div>
-          </div>
-        );
-      })}
-      {solo.length > 0 && <span className="team-lineup-solo">Ohne Team: {solo.map((p) => p.name).join(', ')}</span>}
-    </div>
-  );
 }

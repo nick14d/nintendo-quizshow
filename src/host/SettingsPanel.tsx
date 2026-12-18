@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import type { HostCommand, HostState, Settings } from '../../shared/types';
+import { Heart } from '../components/Heart';
 
 interface Props {
   hs: HostState;
@@ -156,13 +157,17 @@ export function SettingsPanel({ hs, send }: Props) {
       </div>
 
       <div className="field">
-        <span>Gesamtwertung: Gewichtung {lobby || phase === 'roundResult' ? '' : '(während der Runde gesperrt)'}</span>
-        <div className="settings-row three">
-          <NumberField label="je Spielsieg" value={s.scoring.roundWin} disabled={phase === 'round'} onChange={(v) => update({ scoring: { ...s.scoring, roundWin: v } })} />
-          <NumberField label="je übrigem Herz" value={s.scoring.heart} disabled={phase === 'round'} onChange={(v) => update({ scoring: { ...s.scoring, heart: v } })} />
-          <NumberField label="je Punkt" value={s.scoring.point} disabled={phase === 'round'} onChange={(v) => update({ scoring: { ...s.scoring, point: v } })} />
+        <span>Gesamtwertung am Ende der Show {lobby || phase === 'roundResult' ? '' : '(während der Runde gesperrt)'}</span>
+        <div className="score-weights" data-testid="score-weights">
+          <p className="score-weights-intro">So viele Wertungspunkte gibt es für …</p>
+          <WeightRow icon={<span className="sw-icon sw-win">★</span>} text="jedes gewonnene Spiel" value={s.scoring.roundWin} disabled={phase === 'round'} onChange={(v) => update({ scoring: { ...s.scoring, roundWin: v } })} />
+          <WeightRow icon={<span className="sw-icon"><Heart filled size={22} /></span>} text="jedes Herz, das am Ende eines Spiels noch übrig ist" value={s.scoring.heart} disabled={phase === 'round'} onChange={(v) => update({ scoring: { ...s.scoring, heart: v } })} />
+          <WeightRow icon={<span className="sw-icon sw-pts">P</span>} text="jeden Extra-Punkt (die du per +/− vergibst oder pro richtiger Antwort)" value={s.scoring.point} disabled={phase === 'round'} onChange={(v) => update({ scoring: { ...s.scoring, point: v } })} />
+          <p className="score-weights-example">
+            Beispiel: 2 Siege, 4 übrige Herzen und 5 Extra-Punkte ergeben{' '}
+            <b>2 × {s.scoring.roundWin} + 4 × {s.scoring.heart} + 5 × {s.scoring.point} = {2 * s.scoring.roundWin + 4 * s.scoring.heart + 5 * s.scoring.point}</b>. Wer am meisten hat, gewinnt die Show.
+          </p>
         </div>
-        <p className="muted small">Wertung = Spielsiege × {s.scoring.roundWin} + übrige Herzen × {s.scoring.heart} + Punkte × {s.scoring.point}</p>
       </div>
     </div>
   );
@@ -178,5 +183,20 @@ function NumberField({ label, value, onChange, disabled }: { label: string; valu
         <button className="btn btn-sm btn-icon" disabled={disabled} onClick={() => onChange(value + 1)}>+</button>
       </div>
     </label>
+  );
+}
+
+function WeightRow({ icon, text, value, onChange, disabled }: { icon: JSX.Element; text: string; value: number; onChange: (v: number) => void; disabled?: boolean }) {
+  return (
+    <div className={`sw-row ${value === 0 ? 'is-off' : ''}`}>
+      {icon}
+      <span className="sw-text">{text}</span>
+      <div className="stepper">
+        <button className="btn btn-sm btn-icon" disabled={disabled || value <= 0} onClick={() => onChange(value - 1)} aria-label={`${text}: weniger`}>−</button>
+        <span className="stepper-value">{value}</span>
+        <button className="btn btn-sm btn-icon" disabled={disabled} onClick={() => onChange(value + 1)} aria-label={`${text}: mehr`}>+</button>
+      </div>
+      <span className="sw-unit">{value === 0 ? 'zählt nicht' : value === 1 ? 'Punkt' : 'Punkte'}</span>
+    </div>
   );
 }

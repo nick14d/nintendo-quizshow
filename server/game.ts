@@ -649,6 +649,7 @@ export class Game {
     const at = this.now();
     player.hearts = Math.max(0, player.hearts - 1);
     if (player.hearts === 0) this.eliminate(player);
+    this.shareTeamHearts(player, false);
     const seq = ++this.seq;
     const cleanNote = typeof note === 'string' ? note.slice(0, 60) : undefined;
     round.lastEvent = { seq, type, playerId: player.id, at };
@@ -696,6 +697,23 @@ export class Game {
   }
 
   /**
+   * Teams teilen sich die Herzen (Nick 18.12.): Herzen und Ausscheiden eines Spielers gelten für das ganze Team.
+   * Ist danach der Spieler am Zug raus, geht der Zug weiter.
+   */
+  private shareTeamHearts(p: Player, advanceIfOut = true) {
+    const team = this.teamOf(p.id);
+    if (!team) return;
+    for (const q of this.players) {
+      if (q === p || q.teamId !== team.id || q.eliminatedSeq === -1) continue;
+      q.hearts = p.hearts;
+      q.eliminated = p.eliminated;
+      q.eliminatedSeq = p.eliminatedSeq;
+    }
+    const r = this.round;
+    if (advanceIfOut && r && this.phase === 'round' && r.turnPlayerId && this.getPlayer(r.turnPlayerId)?.eliminated) this.advanceTurn();
+  }
+
+  /**
    * Wer ein Spiel beginnt. 'rotate': reihum (Spiel 1 Spieler 1, Spiel 2 Spieler 2, ...).
    * 'lowest': Spieler mit der niedrigsten Gesamtwertung; bei Gleichstand (z. B. im ersten Spiel) entscheidet die Rotation.
    */
@@ -738,6 +756,11 @@ export class Game {
    * Endbedingung prüfen. Die Runde endet NICHT automatisch: Das Brett bleibt stehen, der Host kann noch Felder
    * aufdecken und zeigt das Ergebnis, wann er will. Holt der Host einen Spieler zurück, läuft die Runde weiter.
    */
+  /** Anzahl Parteien: Teams zählen als eine, Spieler ohne Team einzeln. */
+  private units(ps: Player[]) {
+    return new Set(ps.map((p) => this.teamOf(p.id)?.id ?? p.id)).size;
+  }
+
   private checkRoundEnd() {
     const r = this.round;
     if (this.phase !== 'round' || !r) return;
@@ -745,7 +768,7 @@ export class Game {
     let reason: RoundResult['reason'] | null = null;
     if (r.used.size >= r.cat.fields.length) reason = 'allUsed';
     else if (alive.length === 0) reason = 'allEliminated';
-    else if (this.settings.endWhenOneLeft && alive.length === 1 && this.players.filter((p) => p.eliminatedSeq !== -1).length > 1) reason = 'oneLeft';
+    else if (this.settings.endWhenOneLeft && this.units(alive) === 1 && this.units(this.players.filter((p) => p.eliminatedSeq !== -1)) > 1) reason = 'oneLeft';
     if (reason) {
       if (r.over !== reason) this.markOver(reason);
     } else if (r.over) {
@@ -769,14 +792,16 @@ export class Game {
         const wasTurn = this.round?.turnPlayerId === p.id;
         this.eliminate(p);
         if (wasTurn) this.advanceTurn();
+        this.shareTeamHearts(p);
         this.checkRoundEnd();
       } else if (p.eliminated) {
         p.eliminated = false;
         p.eliminatedSeq = null;
+        this.shareTeamHearts(p);
         if (this.round && !this.round.turnPlayerId && !this.round.over) this.round.turnPlayerId = p.id;
         this.checkRoundEnd();
-      }
-    }
+      } else this.shareTeamHearts(p);
+    } else this.shareTeamHearts(p);
     return null;
   }
 
@@ -808,11 +833,13 @@ export class Game {
       p.hearts = 0;
       this.eliminate(p);
       if (wasTurn) this.advanceTurn();
+      this.shareTeamHearts(p);
       this.checkRoundEnd();
     } else {
       p.eliminated = false;
       p.eliminatedSeq = null;
       if (p.hearts === 0) p.hearts = 1;
+      this.shareTeamHearts(p);
       if (!this.round.turnPlayerId && !this.round.over) this.round.turnPlayerId = p.id;
       this.checkRoundEnd();
     }
@@ -903,21 +930,16 @@ export class Game {
     return team;
   }
 
-  updateTeam(teamId: unknown, patch: { name?: unknown; color?: unknown }): string | null {
+  /** Teams heißen immer nach ihrer Farbe ("Team Rot"), Nick 18.12. */
+  updateTeam(teamId: unknown, patch: { color?: unknown }): string | null {
     const t = this.teams.find((x) => x.id === teamId);
     if (!t) return 'Team nicht gefunden.';
     if (patch.color !== undefined) {
       const c = patch.color;
       if (typeof c !== 'number' || !Number.isInteger(c) || c < 0 || c >= PLAYER_COLORS.length) return 'Ungültige Farbe.';
       if (this.teams.some((o) => o.id !== t.id && o.color === c)) return 'Diese Farbe hat schon ein anderes Team.';
-      // Automatischer Name ("Team Rot") wandert mit der Farbe mit
-      if (t.name === `Team ${PLAYER_COLORS[t.color].name}` && patch.name === undefined) t.name = `Team ${PLAYER_COLORS[c].name}`;
       t.color = c;
-    }
-    if (patch.name !== undefined) {
-      const name = sanitizeName(patch.name);
-      if (!name) return 'Bitte gib einen Teamnamen ein.';
-      t.name = name;
+      t.name = `Team ${PLAYER_COLORS[c].name}`;
     }
     return null;
   }

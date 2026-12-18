@@ -28,26 +28,31 @@ async function seedBoard(request: APIRequestContext, title: string) {
 const NAMES = ['Anna', 'Ben', 'Cem', 'Dana'];
 
 async function setupTeams(browser: import('@playwright/test').Browser, host: Page) {
-  // Zwei Teams anlegen, eines umbenennen und umfärben
-  await host.getByTestId('team-add').first().click();
-  await host.getByTestId('team-add').first().click();
+  // Großes Teams-Fenster: zwei Teams anlegen, eines umfärben, Spieler zuordnen
+  await host.getByTestId('team-open').click();
+  await expect(host.getByTestId('team-setup')).toBeVisible();
+  await host.getByTestId('team-add').click();
+  await host.getByTestId('team-add').click();
   await expect(host.getByTestId('team-Team Rot')).toBeVisible();
   await expect(host.getByTestId('team-Team Blau')).toBeVisible();
-  const blue = host.getByTestId('team-Team Blau');
-  await blue.locator('.team-color-btn').click();
+  await host.getByTestId('team-Team Blau').locator('.tsetup-color').click();
   await host.getByTestId('team-swatch-3').click(); // Grün
   await expect(host.getByTestId('team-Team Grün')).toBeVisible();
-  const nameInput = host.getByTestId('team-Team Grün').locator('.team-name');
-  await nameInput.fill('Die Yoshis');
-  await nameInput.press('Enter');
-  await expect(host.getByTestId('team-Die Yoshis')).toBeVisible();
-  // Anna + Ben = Rot, Cem + Dana = Yoshis
-  await host.getByTestId('assign-Anna-Team Rot').click();
-  await host.getByTestId('assign-Ben-Team Rot').click();
-  await host.getByTestId('assign-Cem-Die Yoshis').click();
-  await expect(host.getByTestId('team-missing')).toContainText('Dana');
-  await host.getByTestId('assign-Dana-Die Yoshis').click();
-  await expect(host.getByTestId('team-missing')).toHaveCount(0);
+  // Anna + Ben = Rot (anklicken, dann Team anklicken), Cem per Ziehen, Dana per Klick zu Grün
+  await host.getByTestId('tchip-Anna').click();
+  await host.getByTestId('team-Team Rot').click();
+  await host.getByTestId('tchip-Ben').click();
+  await host.getByTestId('team-Team Rot').click();
+  await host.getByTestId('tchip-Cem').dragTo(host.getByTestId('team-Team Grün'));
+  await expect(host.getByTestId('team-Team Grün').getByTestId('tchip-Cem')).toBeVisible();
+  await expect(host.getByTestId('team-setup-missing')).toBeVisible();
+  await host.getByTestId('tchip-Dana').click();
+  await host.getByTestId('team-Team Grün').click();
+  await expect(host.getByTestId('team-Team Rot').getByTestId('tchip-Ben')).toBeVisible();
+  await expect(host.getByTestId('team-setup-missing')).toHaveCount(0);
+  await shot(host, 'teams-fenster');
+  await host.getByTestId('team-done').click();
+  await expect(host.getByTestId('team-setup')).toHaveCount(0);
 }
 
 test('Teams bei Letztes Herz: Farben, abwechselnde Reihenfolge, Teamwertung', async ({ browser }) => {
@@ -63,28 +68,35 @@ test('Teams bei Letztes Herz: Farben, abwechselnde Reihenfolge, Teamwertung', as
   await setupTeams(browser, host);
   // Reihenfolge wechselt zwischen den Teams: Anna, Cem, Ben, Dana
   await expect(host.locator('.pm-row .pm-name')).toHaveText(['Anna', 'Cem', 'Ben', 'Dana']);
-  await expect(stream.getByTestId('team-lineup')).toContainText('Team Rot');
-  await expect(stream.getByTestId('team-lineup')).toContainText('Die Yoshis');
+  await expect(stream.getByTestId('team-lineup')).toHaveCount(0);
   // Kamerarahmen in Teamfarbe (Grün #2fae57 für Cem)
   await expect(stream.getByTestId('cam-Cem')).toHaveAttribute('style', /--pc: #2fae57/);
   await expect(players[2].getByTestId('stage')).toBeVisible();
+  await expect(host.getByTestId('score-weights')).toContainText('jedes gewonnene Spiel');
   await shot(host, 'host-teams');
   await shot(stream, 'lobby-teams-stream');
 
   await host.getByTestId('start-game').click();
   await expect(stream.getByTestId('turn-team')).toHaveText('Team Rot', { timeout: 15_000 });
   await host.getByTestId('mark-wrong').click();
-  await expect(stream.getByTestId('turn-team')).toHaveText('Die Yoshis');
+  await expect(stream.getByTestId('turn-team')).toHaveText('Team Grün');
   await expect(stream.getByTestId('turn-card')).toContainText('Cem');
   await shot(stream, 'herz-am-zug-team');
+  // Gemeinsame Punkte: Punkt für Cem zeigt sich auch bei Dana
+  await host.getByTestId('points-plus-Cem').click();
+  await expect(stream.getByTestId('cam-Dana').locator('.cam-points')).toHaveText('1');
   // Teams lassen sich während der Runde nicht ändern
+  await host.getByTestId('team-open').click();
   await expect(host.getByTestId('team-add')).toBeDisabled();
+  await host.getByTestId('team-done').click();
 
-  for (const n of ['Anna', 'Ben', 'Dana']) await host.getByTestId(`elim-${n}`).click();
+  // Anna raus = ganzes Team Rot raus
+  await host.getByTestId('elim-Anna').click();
+  await expect(host.getByTestId('pm-Ben')).toHaveClass(/is-out/);
   await host.getByTestId('end-round').click();
-  await expect(stream.getByTestId('round-result')).toContainText('Die Yoshis gewinnt!');
-  await expect(stream.getByTestId('team-standings')).toContainText('Die Yoshis');
-  await expect(host.getByTestId('host-team-table')).toContainText('Die Yoshis');
+  await expect(stream.getByTestId('round-result')).toContainText('Team Grün gewinnt!');
+  await expect(stream.getByTestId('team-standings')).toContainText('Team Grün');
+  await expect(host.getByTestId('host-team-table')).toContainText('Team Grün');
   await shot(stream, 'herz-ergebnis-team');
 });
 
@@ -107,14 +119,13 @@ test('Teams bei Jeopardy: Team klaut nicht bei sich selbst, Teamwertung und Team
   await host.getByTestId('jboard-Team Board').click();
   await setupTeams(browser, host);
   await expect(stream.getByTestId('lobby-jeopardy')).toBeVisible();
-  await expect(stream.getByTestId('team-lineup')).toContainText('Die Yoshis');
   await shot(host, 'jeopardy-host-teams');
   for (const p of players) await setReady(p);
   await host.getByTestId('jeopardy-start').click();
   await expect(host.getByTestId('jeopardy-control')).toBeVisible();
-  await expect(stream.getByTestId('jeopardy-ranking')).toContainText('Die Yoshis');
+  await expect(stream.getByTestId('jeopardy-ranking')).toContainText('Team Grün');
 
-  // Anna (Rot) wählt, liegt falsch: Ben (Rot) darf nicht klauen, Cem (Yoshis) schon
+  // Anna (Rot) wählt, liegt falsch: Ben (Rot) darf nicht klauen, Cem (Grün) schon
   await host.getByTestId('jb-tile-0-2').click();
   await host.getByTestId('jc-wrong').click();
   await expect(ben.getByTestId('buzzer')).toBeDisabled();
@@ -123,13 +134,16 @@ test('Teams bei Jeopardy: Team klaut nicht bei sich selbst, Teamwertung und Team
   await cem.getByTestId('buzzer').click();
   await host.getByTestId('jc-correct').click();
   await host.getByTestId('jc-close').click();
-  await expect(stream.getByTestId('jteam-Die Yoshis')).toContainText('150');
+  await expect(stream.getByTestId('jteam-Team Grün')).toContainText('150');
   await expect(stream.getByTestId('jteam-Team Rot')).toContainText('−150');
+  // Gemeinsame Punkte: Dana zeigt die Teampunkte, obwohl nur Cem geklaut hat
+  await expect(stream.getByTestId('cam-Dana').locator('.cam-points')).toHaveText('150');
+  await expect(stream.getByTestId('cam-Ben').locator('.cam-points')).toHaveText('−150');
   await shot(stream, 'jeopardy-teamwertung');
 
   await host.getByTestId('jc-end').click();
   await host.getByTestId('jc-end-confirm').click();
-  await expect(stream.getByTestId('jeopardy-status')).toContainText('Die Yoshis gewinnt');
+  await expect(stream.getByTestId('jeopardy-status')).toContainText('Team Grün gewinnt');
   await expect(stream.getByTestId('podium-cam-Cem')).toBeVisible();
   await expect(stream.getByTestId('podium-cam-Dana')).toBeVisible();
   await stream.waitForTimeout(6000);
