@@ -6,8 +6,16 @@ import { HeartsBadge } from './CameraTile';
 export interface CamCtx {
   /** Steht in einer Teamgruppe: Herzen zeigt die Gruppe, nicht die Kamera. */
   inTeam: boolean;
-  /** Zusätzliche Klasse für die Kamera (Platz für die Team-Herzen). */
-  slot?: string;
+  /** Zusätzliche Klassen für die Kamera (Position in der Gruppe, Platz für die Team-Herzen). */
+  cls?: string;
+  /** Punkte zeigen: im Team nur an der letzten Kamera (gemeinsame Punkte stehen einmal da). */
+  showPoints: boolean;
+}
+
+export interface CamFlash {
+  kind: 'wrong' | 'correct';
+  seq: number;
+  playerId: string | null;
 }
 
 /**
@@ -21,6 +29,7 @@ export function CamRow<P extends { id: string; teamId: string | null; hearts?: n
   isActive,
   showHearts,
   tileW,
+  flash,
 }: {
   state: PublicState;
   players: P[];
@@ -28,11 +37,13 @@ export function CamRow<P extends { id: string; teamId: string | null; hearts?: n
   isActive?: (p: P) => boolean;
   showHearts?: boolean;
   tileW: number;
+  /** Richtig/Falsch: leuchtet im Teamspiel um das ganze Team auf. */
+  flash?: CamFlash | null;
 }) {
   return (
     <>
       {camGroups(state, players).map((g, gi) => {
-        if (!g.team) return <Fragment key={`solo-${gi}`}>{g.players.map((p) => render(p, { inTeam: false }))}</Fragment>;
+        if (!g.team) return <Fragment key={`solo-${gi}`}>{g.players.map((p) => render(p, { inTeam: false, showPoints: true }))}</Fragment>;
         const n = g.players.length;
         const seam = Math.max(1, Math.floor(n / 2));
         const lead = g.players[0];
@@ -46,7 +57,14 @@ export function CamRow<P extends { id: string; teamId: string | null; hearts?: n
             style={{ ['--pc' as string]: teamHex(g.team).hex, ['--seam' as string]: `${(seam / n) * 100}%`, ['--team-hearts-w' as string]: `${(lead.maxHearts ?? 0) * (heartSize + 3) + 12}px` } as CSSProperties}
             data-testid={`cam-team-${g.team.name}`}
           >
-            {g.players.map((p, i) => render(p, { inTeam: n > 1, slot: hearts ? (i === seam - 1 ? 'before-hearts' : i === seam ? 'after-hearts' : undefined) : undefined }))}
+            {g.players.map((p, i) =>
+              render(p, {
+                inTeam: n > 1,
+                showPoints: i === n - 1,
+                cls: [i === 0 && 'is-team-first', i === n - 1 && 'is-team-last', hearts && i === seam - 1 && 'is-before-hearts', hearts && i === seam && 'is-after-hearts'].filter(Boolean).join(' '),
+              }),
+            )}
+            {flash && g.players.some((p) => p.id === flash.playerId) && <div key={`f${flash.seq}`} className={`cam-team-flash ${flash.kind}`} />}
             {hearts && <HeartsBadge hearts={lead.hearts ?? 0} max={lead.maxHearts ?? 0} size={heartSize} className="cam-team-hearts" />}
           </div>
         );

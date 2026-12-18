@@ -89,6 +89,8 @@ test('Teams bei Letztes Herz: Farben, abwechselnde Reihenfolge, Teamwertung', as
   // Gemeinsame Punkte: Punkt für Cem zeigt sich auch bei Dana
   await host.getByTestId('points-plus-Cem').click();
   await expect(stream.getByTestId('cam-Dana').locator('.cam-points')).toHaveText('1');
+  // Punkte stehen pro Team nur einmal
+  await expect(stream.getByTestId('cam-Cem').locator('.cam-points')).toHaveCount(0);
   // Teams lassen sich während der Runde nicht ändern
   await host.getByTestId('team-open').click();
   await expect(host.getByTestId('team-add')).toBeDisabled();
@@ -133,6 +135,9 @@ test('Teams bei Jeopardy: Team klaut nicht bei sich selbst, Teamwertung und Team
   // Anna (Rot) wählt, liegt falsch: Ben (Rot) darf nicht klauen, Cem (Grün) schon
   await host.getByTestId('jb-tile-0-2').click();
   await host.getByTestId('jc-wrong').click();
+  // Das ganze Team leuchtet rot auf
+  await expect(stream.getByTestId('cam-team-Team Rot').locator('.cam-team-flash.wrong')).toBeAttached();
+  await expect(stream.getByTestId('cam-Ben').locator('.cam-flash.wrong')).toBeAttached();
   await expect(ben.getByTestId('buzzer')).toBeDisabled();
   await expect(anna.getByTestId('buzzer')).toBeDisabled();
   await expect(cem.getByTestId('buzzer')).toBeEnabled();

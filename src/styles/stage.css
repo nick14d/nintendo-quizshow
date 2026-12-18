@@ -450,10 +450,16 @@
 .team-result-sub { grid-area: sub; font-size: 14px; font-weight: 850; text-align: right; opacity: .85; }
 /* Teamspiel: Kacheln eines Teams hängen direkt aneinander (eine durchgehende Form, Nick 18.12.) */
 .cam-team-box { display: flex; align-items: flex-end; gap: 0; padding: 0; }
-.cam-team-box > .cam-tile:not(:first-child) { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left-width: 0; }
-.cam-team-box > .cam-tile:not(:last-child) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
-.cam-team-box > .cam-tile:not(:first-child) .cam-frame { border-top-left-radius: 0; }
-.cam-team-box > .cam-tile:not(:last-child) .cam-frame { border-top-right-radius: 0; }
+.cam-team-box > .cam-tile:not(.is-team-first) { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left-width: 0; }
+.cam-team-box > .cam-tile:not(.is-team-last) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.cam-team-box > .cam-tile:not(.is-team-first) .cam-frame { border-top-left-radius: 0; }
+.cam-team-box > .cam-tile:not(.is-team-last) .cam-frame { border-top-right-radius: 0; }
+/* Richtig/Falsch: das ganze Team leuchtet auf */
+.cam-team-flash { position: absolute; inset: 0; border-radius: var(--r-card); pointer-events: none; z-index: 3; }
+.cam-team-flash.wrong { animation: team-flash-wrong .9s ease-out forwards; }
+.cam-team-flash.correct { animation: team-flash-correct .8s ease-out forwards; }
+@keyframes team-flash-wrong { 0% { box-shadow: 0 0 0 5px var(--red), 0 0 26px 6px rgba(228,49,43,.7); } 100% { box-shadow: 0 0 0 0 transparent, 0 0 0 0 transparent; } }
+@keyframes team-flash-correct { 0% { box-shadow: 0 0 0 5px var(--green), 0 0 26px 6px rgba(53,196,111,.6); } 100% { box-shadow: 0 0 0 0 transparent, 0 0 0 0 transparent; } }
 .cam-team-box { position: relative; border-radius: var(--r-card); transition: transform .35s var(--ease), box-shadow .3s var(--ease); }
 /* Am Zug: das ganze Team wird umrandet, nicht nur eine Kamera */
 .cam-team-box > .cam-tile.is-active { transform: none; border-color: var(--pc); box-shadow: var(--lift); }

@@ -14,7 +14,7 @@ import { RoundIntro } from './RoundIntro';
 import { introPlan, type IntroPlan } from './roundIntroPlan';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { themeVars } from '../../shared/themes';
-import { activeTeams, camGroups, TEAM_BOX_PAD, teamById, teamHex, teamOfPlayer, winningTeam } from '../lib/teams';
+import { activeTeams, camGroups, sameTeam, TEAM_BOX_PAD, teamById, teamHex, teamOfPlayer, winningTeam } from '../lib/teams';
 
 /** Liefert den Intro-Zustand der aktuellen Runde: Plan + vergangene Zeit beim Einblenden, solange das Intro läuft. */
 function useIntro(state: PublicState, clockOffset: number): { plan: IntroPlan; at: number } | null {
@@ -104,8 +104,9 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
     connected: p.connected,
     ready: p.ready,
     showReady: state.phase === 'lobby',
-    wrongSeq: ev && (ev.type === 'wrong' || ev.type === 'timeout') && ev.playerId === p.id ? ev.seq : null,
-    correctSeq: ev && ev.type === 'correct' && ev.playerId === p.id ? ev.seq : null,
+    // Im Teamspiel leuchtet das ganze Team auf
+    wrongSeq: ev && (ev.type === 'wrong' || ev.type === 'timeout') && sameTeam(state, ev.playerId, p.id) ? ev.seq : null,
+    correctSeq: ev && ev.type === 'correct' && sameTeam(state, ev.playerId, p.id) ? ev.seq : null,
   });
   // Während einer Runde stehen Kamera und (kleineres) Spielbrett nebeneinander, sonst die Kamera allein
   const spotWithBoard = showSpot && state.phase === 'round' && !!round;
@@ -202,6 +203,7 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
             tileW={tileW}
             showHearts={state.phase !== 'lobby'}
             isActive={(p) => state.phase === 'round' && round?.turnPlayerId === p.id}
+            flash={ev && state.phase === 'round' && ev.type !== 'skip' && ev.type !== 'undo' && ev.type !== 'reveal' ? { kind: ev.type === 'correct' ? 'correct' : 'wrong', seq: ev.seq, playerId: ev.playerId } : null}
             render={(p, ctx) => {
               const t = tileProps(p);
               return (
@@ -209,7 +211,8 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
                   key={p.id}
                   {...t}
                   maxHearts={ctx.inTeam ? undefined : t.maxHearts}
-                  extraClass={ctx.slot ? `is-${ctx.slot}` : undefined}
+                  showPoints={t.showPoints && ctx.showPoints}
+                  extraClass={ctx.cls || undefined}
                   width={tileW}
                 />
               );
