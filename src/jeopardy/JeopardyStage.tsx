@@ -4,7 +4,7 @@ import type { JPublicQuestion, JPublicState } from '../../shared/jeopardy';
 import { StageScaler, STAGE_H, STAGE_W } from '../components/StageScaler';
 import { CameraTile } from '../components/CameraTile';
 import { colorFor } from '../../shared/colors';
-import { camGroups, jTeamRows, TEAM_BOX_PAD, teamHex, teamOfPlayer } from '../lib/teams';
+import { camGroups, jTeamRows, sameTeam, TEAM_BOX_PAD, teamHex, teamOfPlayer } from '../lib/teams';
 import { CamRow } from '../components/CamRow';
 import type { TeamRow } from '../../shared/teams';
 import { BoardView, designVars } from './BoardView';
@@ -209,7 +209,7 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
           </footer>
         )}
         <footer className={`stage-cams ${j.phase === 'final' ? 'jfinal-cams-out' : ''}`} style={{ left: PAD, right: PAD, bottom: PAD, height: camRowH, gap: camGap }} aria-hidden={j.phase === 'final' || undefined}>
-          <CamRow state={state} players={state.players} tileW={tileW} isActive={(p) => (j.phase === 'question' && j.answeringId === p.id) || (j.phase === 'board' && j.turnId === p.id)} render={(p) => {
+          <CamRow state={state} players={state.players} tileW={tileW} flash={lj ? { kind: lj.correct ? 'correct' : 'wrong', seq: lj.seq, playerId: lj.playerId } : null} isActive={(p) => (j.phase === 'question' && j.answeringId === p.id) || (j.phase === 'board' && j.turnId === p.id)} render={(p, ctx) => {
             const locked = j.phase === 'question' && j.lockedOut.includes(p.id) && j.answeringId !== p.id;
             const won = winners.has(p.id);
             return (
@@ -223,15 +223,15 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
                 showVideo={p.hasCamera || (p.id === selfId && !!localStream)}
                 mirrored={p.mirrored}
                 points={teamRows.find((r) => r.memberIds.includes(p.id))?.score ?? j.scores[p.id] ?? 0}
-                showPoints
+                showPoints={ctx.showPoints}
                 active={(j.phase === 'question' && j.answeringId === p.id) || (j.phase === 'board' && j.turnId === p.id) || won}
                 activeLabel={won ? 'Sieger' : j.phase === 'board' ? 'Am Zug' : 'Antwortet'}
                 connected={p.connected}
                 badge={locked ? 'Gesperrt' : undefined}
-                wrongSeq={lj && !lj.correct && lj.playerId === p.id ? lj.seq : null}
-                correctSeq={lj && lj.correct && lj.playerId === p.id ? lj.seq : null}
+                wrongSeq={lj && !lj.correct && sameTeam(state, lj.playerId, p.id) ? lj.seq : null}
+                correctSeq={lj && lj.correct && sameTeam(state, lj.playerId, p.id) ? lj.seq : null}
                 corner={hasItems ? slotFor(p.id) : undefined}
-                extraClass={[paralyzed.has(p.id) && 'is-paralyzed', use.targeting === 'player' && (pickable(p.id) ? 'is-pickable' : 'not-pickable')].filter(Boolean).join(' ')}
+                extraClass={[ctx.cls, paralyzed.has(p.id) && 'is-paralyzed', use.targeting === 'player' && (pickable(p.id) ? 'is-pickable' : 'not-pickable')].filter(Boolean).join(' ')}
                 onClick={pickable(p.id) ? () => use.pick(p.id) : undefined}
               />
             );

@@ -55,3 +55,11 @@ export function camGroups<P extends { id: string; teamId: string | null }>(state
 
 /** Platz, den die Teamboxen in der Kamerareihe zusätzlich brauchen (Rahmen + Innenabstand je Seite). */
 export const TEAM_BOX_PAD = 0;
+
+/** Gleicher Spieler oder Teamkollege (für gemeinsames Aufleuchten bei Richtig/Falsch). */
+export function sameTeam(state: PublicState, a: string | null | undefined, b: string): boolean {
+  if (!a) return false;
+  if (a === b) return true;
+  const t = teamOfPlayer(state, a);
+  return !!t && teamOfPlayer(state, b)?.id === t.id;
+}
