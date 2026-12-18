@@ -1,5 +1,6 @@
 // Gemeinsame Typen für Server und Client.
 import type { JHostState, JPublicState, JeopardyCommand } from './jeopardy';
+import type { Team } from './teams';
 
 export type Phase = 'lobby' | 'round' | 'roundResult' | 'final';
 
@@ -109,9 +110,21 @@ export interface PublicPlayer {
   hasCamera: boolean;
   /** Kamerabild für alle gespiegelt anzeigen. */
   mirrored: boolean;
-  /** Gewählte Spielerfarbe (Index in PLAYER_COLORS) oder null. */
+  /** Angezeigte Farbe (Index in PLAYER_COLORS): im Team die Teamfarbe, sonst die eigene. */
   color: number | null;
+  /** Selbst gewählte Farbe (für die Farbauswahl). */
+  ownColor: number | null;
+  /** Team des Spielers oder null. */
+  teamId: string | null;
   roundWins: number;
+}
+
+/** Teamwertung bei Letztes Herz: gewonnene Spiele und Summe der Gesamtwertung aller Mitglieder. */
+export interface HerzTeamRow {
+  teamId: string;
+  wins: number;
+  score: number;
+  rank: number;
 }
 
 export type CountdownStatus = 'idle' | 'running' | 'paused' | 'expired';
@@ -238,6 +251,10 @@ export interface PublicState {
   lobbyMode: 'herz' | 'jeopardy';
   /** Öffentlicher Jeopardy-Stand (ohne Lösungen), nur im Modus 'jeopardy'. */
   jeopardy: JPublicState | null;
+  /** Vom Host angelegte Teams (leer = jeder für sich). */
+  teams: Team[];
+  /** Teamwertung Letztes Herz (nur mit aktiven Teams, sonst leer). */
+  herzTeams: HerzTeamRow[];
 }
 
 export interface HostField extends QuizField {
@@ -290,6 +307,12 @@ export type HostCommand =
   | { type: 'showFinal' }
   | { type: 'spotlight'; target: string | null }
   | { type: 'setLobbyMode'; mode: 'herz' | 'jeopardy' }
+  | { type: 'teamCreate' }
+  | { type: 'teamUpdate'; teamId: string; name?: string; color?: number }
+  | { type: 'teamDelete'; teamId: string }
+  | { type: 'teamAssign'; playerId: string; teamId: string | null }
+  | { type: 'teamsRandom'; count: number }
+  | { type: 'teamsClear' }
   | JeopardyCommand;
 
 export interface CommandResult {

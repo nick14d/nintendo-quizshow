@@ -3,9 +3,11 @@
  * Alle Methoden liefern bei ungültigen Aktionen einen Fehlertext statt zu werfen.
  */
 import { PLAYER_COLORS } from '../shared/colors';
+import { MAX_TEAMS, rankTeams, teamsActive, type Team } from '../shared/teams';
 import type {
   Category,
   CountdownState,
+  HerzTeamRow,
   FinalRow,
   HistoryEntry,
   HostField,
@@ -47,6 +49,8 @@ export interface Player {
   hasCamera: boolean;
   mirrored: boolean;
   color: number | null;
+  /** Team (Team.id) oder null. */
+  teamId: string | null;
   roundWins: number;
   /** Rundensiege gewichtet (Doppelte-Punkte-Spiel zählt 2) – fließt in die Gesamtwertung. */
   winScore: number;
@@ -144,6 +148,9 @@ export class Game {
   /** Welche Lobby gezeigt wird (Letztes Herz oder Jeopardy). Vom Host gewählt, wechselt beim Start mit. */
   lobbyMode: 'herz' | 'jeopardy' = 'herz';
   gamesPlayed = 0;
+  /** Vom Host angelegte Teams (bleiben über Spiele und Modi hinweg bestehen). */
+  teams: Team[] = [];
+  private teamSeq = 0;
   private eliminationCounter = 0;
   private seq = 0;
   private undoStack: Snapshot[] = [];
@@ -177,6 +184,7 @@ export class Game {
       hasCamera: false,
       mirrored: false,
       color: this.freeColor(),
+      teamId: null,
       roundWins: 0,
       winScore: 0,
       heartsTotal: 0,
@@ -337,7 +345,10 @@ export class Game {
     if (this.jeopardy) return 'Gerade läuft Jeopardy. Beende es zuerst im Jeopardy-Pult.';
     if (this.phase !== 'lobby') return 'Das Spiel läuft bereits.';
     if (this.players.length < 1) return 'Es ist noch kein Spieler beigetreten.';
+    const teamErr = this.teamProblem();
+    if (teamErr) return teamErr;
     this.lobbyMode = 'herz';
+    this.applyTeamOrder();
     this.gamesPlayed = 0;
     this.results = [];
     for (const p of this.players) {
@@ -824,7 +835,153 @@ export class Game {
       const j = Math.floor(Math.random() * (i + 1));
       [this.players[i], this.players[j]] = [this.players[j], this.players[i]];
     }
+    if (this.teams.length) {
+      for (let i = this.teams.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [this.teams[i], this.teams[j]] = [this.teams[j], this.teams[i]];
+      }
+      this.applyTeamOrder();
+    }
     return null;
+  }
+
+  // ---------- Teams ----------
+
+  /** Teams lassen sich nur ändern, solange keine Runde (Letztes Herz) bzw. kein Jeopardy-Spiel läuft. */
+  private teamLock(): string | null {
+    if (this.phase === 'round') return 'Teams kannst du nicht während einer Runde ändern.';
+    if (this.jeopardy && this.jeopardy.phase !== 'final') return 'Teams kannst du nicht während eines Jeopardy-Spiels ändern.';
+    return null;
+  }
+
+  /** Mit Teams muss jeder Spieler in einem Team sein. */
+  teamProblem(): string | null {
+    if (!this.teamsActive()) return null;
+    const solo = this.players.filter((p) => !this.teams.some((t) => t.id === p.teamId));
+    return solo.length ? `Noch ohne Team: ${solo.map((p) => p.name).join(', ')}. Teile alle ein oder löse die Teams auf.` : null;
+  }
+
+  teamsActive(): boolean {
+    return teamsActive(this.teams, this.players);
+  }
+
+  teamOf(playerId: string): Team | null {
+    const tid = this.getPlayer(playerId)?.teamId;
+    return (tid && this.teams.find((t) => t.id === tid)) || null;
+  }
+
+  /**
+   * Reihenfolge abwechselnd nach Teams (A1, B1, A2, B2 …), damit Zug und Startspieler zwischen den Teams wechseln.
+   * Spieler ohne Team zählen wie ein eigenes Team. Die Reihenfolge innerhalb eines Teams bleibt erhalten.
+   */
+  applyTeamOrder() {
+    if (!this.teamsActive()) return;
+    const groups: Player[][] = [];
+    for (const t of this.teams) {
+      const m = this.players.filter((p) => p.teamId === t.id);
+      if (m.length) groups.push(m);
+    }
+    for (const p of this.players) if (!p.teamId) groups.push([p]);
+    const out: Player[] = [];
+    for (let i = 0; out.length < this.players.length; i++) for (const g of groups) if (g[i]) out.push(g[i]);
+    this.players = out;
+  }
+
+  private freeTeamColor(): number | null {
+    const prefer = [0, 6, 3, 2, 7, 1, 4, 8, 5, 9, 10, 11, 12, 13, 14, 15];
+    return prefer.find((c) => !this.teams.some((t) => t.color === c)) ?? null;
+  }
+
+  createTeam(): Team | string {
+    const lock = this.teamLock();
+    if (lock) return lock;
+    if (this.teams.length >= MAX_TEAMS) return `Maximal ${MAX_TEAMS} Teams.`;
+    const color = this.freeTeamColor();
+    if (color === null) return 'Keine freie Teamfarbe mehr.';
+    const team: Team = { id: `t${++this.teamSeq}`, name: `Team ${PLAYER_COLORS[color].name}`, color };
+    this.teams.push(team);
+    return team;
+  }
+
+  updateTeam(teamId: unknown, patch: { name?: unknown; color?: unknown }): string | null {
+    const t = this.teams.find((x) => x.id === teamId);
+    if (!t) return 'Team nicht gefunden.';
+    if (patch.color !== undefined) {
+      const c = patch.color;
+      if (typeof c !== 'number' || !Number.isInteger(c) || c < 0 || c >= PLAYER_COLORS.length) return 'Ungültige Farbe.';
+      if (this.teams.some((o) => o.id !== t.id && o.color === c)) return 'Diese Farbe hat schon ein anderes Team.';
+      // Automatischer Name ("Team Rot") wandert mit der Farbe mit
+      if (t.name === `Team ${PLAYER_COLORS[t.color].name}` && patch.name === undefined) t.name = `Team ${PLAYER_COLORS[c].name}`;
+      t.color = c;
+    }
+    if (patch.name !== undefined) {
+      const name = sanitizeName(patch.name);
+      if (!name) return 'Bitte gib einen Teamnamen ein.';
+      t.name = name;
+    }
+    return null;
+  }
+
+  deleteTeam(teamId: unknown): string | null {
+    const lock = this.teamLock();
+    if (lock) return lock;
+    const i = this.teams.findIndex((x) => x.id === teamId);
+    if (i < 0) return 'Team nicht gefunden.';
+    for (const p of this.players) if (p.teamId === teamId) p.teamId = null;
+    this.teams.splice(i, 1);
+    return null;
+  }
+
+  assignTeam(playerId: unknown, teamId: unknown): string | null {
+    const lock = this.teamLock();
+    if (lock) return lock;
+    const p = this.getPlayer(String(playerId));
+    if (!p) return 'Spieler nicht gefunden.';
+    if (teamId !== null && !this.teams.some((t) => t.id === teamId)) return 'Team nicht gefunden.';
+    p.teamId = teamId as string | null;
+    this.applyTeamOrder();
+    return null;
+  }
+
+  /** Alle Spieler zufällig auf `count` Teams verteilen (fehlende Teams werden angelegt, überzählige gelöscht). */
+  randomTeams(count: unknown): string | null {
+    const lock = this.teamLock();
+    if (lock) return lock;
+    if (!isInt(count) || count < 2 || count > MAX_TEAMS) return `Wähle 2 bis ${MAX_TEAMS} Teams.`;
+    if (this.players.length < count) return `Für ${count} Teams braucht es mindestens ${count} Spieler.`;
+    while (this.teams.length > count) this.teams.pop();
+    while (this.teams.length < count) {
+      const t = this.createTeam();
+      if (typeof t === 'string') return t;
+    }
+    const shuffled = [...this.players];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    shuffled.forEach((p, i) => (p.teamId = this.teams[i % count].id));
+    this.applyTeamOrder();
+    return null;
+  }
+
+  clearTeams(): string | null {
+    const lock = this.teamLock();
+    if (lock) return lock;
+    this.teams = [];
+    for (const p of this.players) p.teamId = null;
+    return null;
+  }
+
+  /** Teamwertung Letztes Herz: Spielsiege (Spiele, in denen ein Mitglied gewonnen hat) und Summe der Gesamtwertung. */
+  herzTeamRows(): HerzTeamRow[] {
+    if (!this.teamsActive()) return [];
+    const score = new Map(this.finalRows().map((r) => [r.playerId, r.score]));
+    const ranked = rankTeams(this.teams, this.players, (id) => score.get(id) ?? 0);
+    const wins = (memberIds: string[]) => this.results.filter((r) => r.winnerIds.some((id) => memberIds.includes(id))).length;
+    const rows = ranked.map((r) => ({ teamId: r.team.id, wins: wins(r.memberIds), score: r.score, rank: 0 }));
+    rows.sort((a, b) => b.score - a.score || b.wins - a.wins);
+    rows.forEach((r, i) => (r.rank = i > 0 && rows[i - 1].score === r.score && rows[i - 1].wins === r.wins ? rows[i - 1].rank : i + 1));
+    return rows;
   }
 
   // ---------- Countdown ----------
@@ -957,7 +1114,9 @@ export class Game {
       ready: p.ready,
       hasCamera: p.hasCamera,
       mirrored: p.mirrored,
-      color: p.color,
+      color: this.teams.find((t) => t.id === p.teamId)?.color ?? p.color,
+      ownColor: p.color,
+      teamId: p.teamId && this.teams.some((t) => t.id === p.teamId) ? p.teamId : null,
       roundWins: p.roundWins,
     }));
     let round: PublicState['round'] = null;
@@ -1009,6 +1168,8 @@ export class Game {
       mode: this.jeopardy ? 'jeopardy' : 'herz',
       lobbyMode: this.lobbyMode,
       jeopardy: this.jeopardy?.publicState() ?? null,
+      teams: this.teams.map((t) => ({ ...t })),
+      herzTeams: this.herzTeamRows(),
     };
   }
 

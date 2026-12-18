@@ -546,7 +546,7 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
 
   function runJeopardyCommand(s: Session, cmd: JeopardyCommand): string | null {
     const g = s.game;
-    const players = () => g.players.map((p) => ({ id: p.id, name: p.name }));
+    const players = () => g.players.map((p) => ({ id: p.id, name: p.name, teamId: g.teamOf(p.id)?.id ?? null }));
     if (cmd.type === 'jStart') {
       if (!adminKey()) return 'Jeopardy ist noch nicht eingerichtet: ADMIN_KEY fehlt in den Umgebungsvariablen.';
       if (!safeEqual(cmd.adminKey, adminKey())) return 'Falscher Admin-Schlüssel.';
@@ -559,6 +559,8 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
       if (g.players.length < 1) return 'Es ist noch kein Spieler beigetreten.';
       const notReady = g.players.filter((p) => p.connected && !p.ready);
       if (notReady.length) return `Noch nicht alle bereit: ${notReady.map((p) => p.name).join(', ')}.`;
+      const teamErr = g.teamProblem();
+      if (teamErr) return teamErr;
       let planned: JBoard | null = null;
       if (cmd.doubleBoardId) {
         planned = typeof cmd.doubleBoardId === 'string' ? boards.get(cmd.doubleBoardId) : null;
@@ -571,6 +573,7 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
       if (itemErr) return itemErr;
       g.lobbyMode = 'jeopardy';
       g.spotlight = null;
+      g.applyTeamOrder();
       g.jeopardy = new JeopardyGame(b, players, (g.jeopardy?.gameSeq ?? 0) + 1, { resolveItem: (id) => boards.item(id), plannedBoard: planned });
       return null;
     }
@@ -638,6 +641,7 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
         const b = latest && boardProblems(latest).length === 0 ? latest : j.round === 1 ? j.board : null;
         if (!b) return 'Das erste Board gibt es nicht mehr.';
         const planned = j.plannedBoardId ? boards.get(j.plannedBoardId) : null;
+        g.applyTeamOrder();
         g.jeopardy = new JeopardyGame(b, players, j.gameSeq + 1, { resolveItem: (id) => boards.item(id), plannedBoard: planned && boardProblems(planned).length === 0 ? planned : null });
         return null;
       }
@@ -662,6 +666,20 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
       }
       case 'startGame':
         return g.startGame();
+      case 'teamCreate': {
+        const t = g.createTeam();
+        return typeof t === 'string' ? t : null;
+      }
+      case 'teamUpdate':
+        return g.updateTeam(cmd.teamId, { name: cmd.name, color: cmd.color });
+      case 'teamDelete':
+        return g.deleteTeam(cmd.teamId);
+      case 'teamAssign':
+        return g.assignTeam(cmd.playerId, cmd.teamId);
+      case 'teamsRandom':
+        return g.randomTeams(cmd.count);
+      case 'teamsClear':
+        return g.clearTeams();
       case 'setLobbyMode':
         if (cmd.mode !== 'herz' && cmd.mode !== 'jeopardy') return 'Ungültiger Modus.';
         g.lobbyMode = cmd.mode;

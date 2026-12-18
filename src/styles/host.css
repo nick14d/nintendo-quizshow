@@ -173,3 +173,23 @@
 
 .plan-hearts { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 800; color: var(--red, #e5484d); }
 .plan-row .plan-hearts select { width: 92px; }
+
+/* Teams */
+.team-panel { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+.team-card { display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 10px; background: var(--surface-3); box-shadow: inset 4px 0 0 var(--pc); }
+.team-card-head { display: flex; align-items: center; gap: 8px; }
+.team-color-btn { width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--pc); border: 2px solid rgba(255,255,255,.6); cursor: pointer; padding: 0; }
+.team-color-btn:hover { transform: scale(1.08); }
+.team-name { flex: 1; min-width: 0; height: 32px; font-weight: 850; }
+.team-count { min-width: 14px; text-align: right; }
+.team-colors { padding-left: 36px; }
+.team-assign { display: flex; flex-direction: column; gap: 4px; }
+.team-assign-row { display: flex; align-items: center; gap: 8px; }
+.team-assign-name { flex: 1; min-width: 0; font-weight: 800; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.team-assign-opts { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.team-pick { min-height: 26px; padding: 0 9px; border-radius: 7px; cursor: pointer; font: inherit; font-size: 12px; font-weight: 850; color: var(--text-2);
+  background: transparent; border: 2px solid var(--pc); }
+.team-pick.on { background: var(--pc); color: var(--pc-ink); }
+.team-pick:disabled { cursor: not-allowed; opacity: .6; }
+.team-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.team-lock { margin: 0; }

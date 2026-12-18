@@ -4,6 +4,8 @@ import type { JPublicQuestion, JPublicState } from '../../shared/jeopardy';
 import { StageScaler, STAGE_H, STAGE_W } from '../components/StageScaler';
 import { CameraTile } from '../components/CameraTile';
 import { colorFor } from '../../shared/colors';
+import { jTeamRows, teamHex, teamOfPlayer } from '../lib/teams';
+import type { TeamRow } from '../../shared/teams';
 import { BoardView, designVars } from './BoardView';
 import { SmoothImg } from '../components/SmoothImg';
 import { ItemSlot, ItemIcon, ITEMBOX_IMG } from './ItemSlot';
@@ -54,7 +56,10 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
   const showQuestion = j.phase === 'question' && q && !q.peek && !chomp.hold;
   const silent = !!contained;
   const use = useItemUse(j, jPrivate ?? null, selfId ?? null, onUseItem);
-  const winners = new Set(j.final?.filter((r) => r.rank === 1).map((r) => r.playerId) ?? []);
+  const teamRows = jTeamRows(state, j.scores);
+  const winners = new Set(
+    !j.final ? [] : teamRows.length ? teamRows.filter((r) => r.rank === 1).flatMap((r) => r.memberIds) : j.final.filter((r) => r.rank === 1).map((r) => r.playerId),
+  );
   const lj = j.lastJudgement;
 
   useJeopardySounds(j, !contained);
@@ -83,7 +88,8 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
   const mines = jPrivate?.mines ?? jStream?.mines ?? [];
   const lens = jPrivate?.lens ?? jStream?.lens ?? null;
   const paralyzed = new Set(j.paralyzed);
-  const pickable = (pid: string) => use.targeting === 'player' && pid !== selfId && !paralyzed.has(pid);
+  const myTeam = teamOfPlayer(state, selfId);
+  const pickable = (pid: string) => use.targeting === 'player' && pid !== selfId && !paralyzed.has(pid) && !(myTeam && teamOfPlayer(state, pid)?.id === myTeam.id);
 
   return (
     <StageScaler contained={contained}>
@@ -99,7 +105,11 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
               <div className="jfinal-board-out" aria-hidden="true">
                 <BoardView categories={j.categories} rows={j.rows} design={j.design} width={mainW} height={mainH} active={null} animKey={j.gameSeq} still />
               </div>
-              <FinalView j={j} state={state} streamFor={streamFor} selfId={selfId ?? null} localStream={localStream ?? null} mainW={mainW} mainH={mainH} />
+              {teamRows.length ? (
+                <TeamFinalView rows={teamRows} state={state} streamFor={streamFor} selfId={selfId ?? null} localStream={localStream ?? null} mainW={mainW} mainH={mainH} />
+              ) : (
+                <FinalView j={j} state={state} streamFor={streamFor} selfId={selfId ?? null} localStream={localStream ?? null} mainW={mainW} mainH={mainH} />
+              )}
             </>
           ) : showQuestion ? (
             <QuestionCard key={`${q.categoryIndex}-${q.rowIndex}-${q.openedAt}`} q={q} j={j} state={state} width={mainW} height={mainH} clockOffset={clockOffset} silent={silent} />
@@ -170,7 +180,7 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
             {use.error && <div className="jtarget-error" data-testid="item-use-error">{use.error}</div>}
           </div>
         )}
-        {j.phase === 'final' && j.final && j.final.length > 3 && (
+        {j.phase === 'final' && j.final && j.final.length > 3 && !teamRows.length && (
           <footer className="stage-cams jfinal-rest-cams" style={{ left: PAD, right: PAD, bottom: PAD, height: camRowH, gap: camGap }} data-testid="final-rest-cams">
             {j.final.slice(3).map((r, i) => {
               const p = state.players.find((x) => x.id === r.playerId);
@@ -257,7 +267,9 @@ function useRankFit(key: string) {
 
 function JSidebar({ state, j, hostStream, chompHold }: { state: PublicState; j: JPublicState; hostStream: MediaStream | null; chompHold: boolean }) {
   const rows = rankRows(state, j);
-  const { ref: rankRef, fit } = useRankFit(`${state.players.length}-${j.phase}-${state.hostHasCamera}`);
+  const teamRows = jTeamRows(state, j.scores);
+  const { ref: rankRef, fit } = useRankFit(`${state.players.length}-${j.phase}-${state.hostHasCamera}-${teamRows.length}`);
+  const topTeams = j.phase === 'final' ? teamRows.filter((r) => r.rank === 1) : [];
   const camW = fit >= 3 ? 190 : fit >= 2 ? 240 : CAM_MAX_W;
   const top = j.final?.filter((r) => r.rank === 1) ?? [];
   const answering = state.players.find((p) => p.id === j.answeringId);
@@ -285,7 +297,9 @@ function JSidebar({ state, j, hostStream, chompHold }: { state: PublicState; j: 
             {chompHold
               ? 'Der Kettenhund wählt!'
               : j.phase === 'final'
-              ? top.length === 1 ? `${top[0].name} gewinnt` : top.length > 1 ? 'Gleichstand' : 'Spiel beendet'
+              ? teamRows.length
+                ? topTeams.length === 1 ? `${topTeams[0].team.name} gewinnt` : 'Gleichstand'
+                : top.length === 1 ? `${top[0].name} gewinnt` : top.length > 1 ? 'Gleichstand' : 'Spiel beendet'
               : j.phase !== 'question'
                 ? turnName
                   ? `${turnName} wählt`
@@ -302,7 +316,20 @@ function JSidebar({ state, j, hostStream, chompHold }: { state: PublicState; j: 
           </span>
         </div>
         <div className="jrank" ref={rankRef} data-testid="jeopardy-ranking">
-          <span className="status-label">Rangliste</span>
+          {teamRows.length > 0 && (
+            <>
+              <span className="status-label">Teams</span>
+              {teamRows.map((r) => (
+                <div key={r.team.id} className={`jrank-row is-team ${r.rank === 1 && r.score > 0 ? 'is-lead' : ''}`} style={{ ['--pc' as string]: teamHex(r.team).hex, ['--pc-ink' as string]: teamHex(r.team).ink }} data-testid={`jteam-${r.team.name}`}>
+                  <span className="jrank-pos display">{r.rank}</span>
+                  <span className="jrank-dot" />
+                  <span className="jrank-name">{r.team.name}</span>
+                  <span className="jrank-score display">{fmtScore(r.score)}</span>
+                </div>
+              ))}
+            </>
+          )}
+          <span className="status-label">{teamRows.length ? 'Spieler' : 'Rangliste'}</span>
           {rows.map((r) => (
             <div key={r.id} className={`jrank-row ${r.rank === 1 && r.score > 0 ? 'is-lead' : ''} ${j.answeringId === r.id && j.phase === 'question' ? 'is-answering' : ''}`} style={{ ['--pc' as string]: r.color }}>
               <span className="jrank-pos display">{r.rank}</span>
@@ -498,6 +525,64 @@ function FinalView({ j, state, streamFor, selfId, localStream, mainW, mainH }: {
               </div>
               <div className="jpod-block" style={{ height: blockH[place], animationDelay: `${d}s`, ['--pc' as string]: c.hex }}>
                 <span className="jpod-rank display">{r.rank}</span>
+                <span className="jpod-score display">{fmtScore(r.score)}</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Siegerehrung im Teamspiel: gleicher Ablauf wie FinalView, aber je Podestplatz ein Team mit den Kameras
+ * aller Mitglieder nebeneinander und dem Teamnamen im Block.
+ */
+function TeamFinalView({ rows, state, streamFor, selfId, localStream, mainW, mainH }: { rows: TeamRow[]; state: PublicState; streamFor: (id: string) => MediaStream | null; selfId: string | null; localStream: MediaStream | null; mainW: number; mainH: number }) {
+  const podium = rows.slice(0, 3);
+  const order = [podium[1], podium[0], podium[2]].filter(Boolean);
+  const blockH = [Math.round(mainH * 0.3), Math.round(mainH * 0.22), Math.round(mainH * 0.165)];
+  const colW = Math.min(620, Math.floor((mainW - 60) / Math.max(1, Math.min(3, rows.length))));
+  const maxCamH = mainH - blockH[0] - 60 - NAME_H;
+  const delayOf = [FINAL_T.first - FINAL_T.podium, 0.5, 0];
+  const base = FINAL_T.podium;
+  return (
+    <div className="jfinal jfinal-pod" data-testid="jeopardy-final">
+      <div className="jfinal-head">
+        <h1 className="result-title">Siegerehrung</h1>
+      </div>
+      <div className="jpodium" style={{ bottom: 0 }}>
+        {order.map((r) => {
+          const place = rows.indexOf(r);
+          const c = teamHex(r.team);
+          const d = base + delayOf[place];
+          const members = r.memberIds.map((id) => state.players.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => !!p);
+          const scale = place === 0 ? 1 : 0.86;
+          const camW = Math.floor(Math.min((colW * scale - 8 * (members.length - 1)) / Math.max(1, members.length), maxCamH / 0.75, 340));
+          return (
+            <div key={r.team.id} className={`jpod jpod-${place + 1} ${r.rank === 1 ? 'is-first' : ''}`} style={{ width: Math.round(colW * scale) }} data-testid={`podium-${place + 1}`}>
+              <div className="jpod-cam jpod-team-cams" style={{ animationDelay: `${d + 0.55}s` }}>
+                {members.map((p) => (
+                  <CameraTile
+                    key={p.id}
+                    width={camW}
+                    color={c.hex}
+                    ink={c.ink}
+                    name={p.name}
+                    stream={streamFor(p.id)}
+                    showVideo={p.hasCamera || (p.id === selfId && !!localStream)}
+                    mirrored={p.mirrored}
+                    connected={p.connected}
+                    active={r.rank === 1}
+                    activeLabel="Sieger"
+                    testId={`podium-cam-${p.name}`}
+                  />
+                ))}
+              </div>
+              <div className="jpod-block" style={{ height: blockH[place], animationDelay: `${d}s`, ['--pc' as string]: c.hex }}>
+                <span className="jpod-rank display">{r.rank}</span>
+                <span className="jpod-team display" style={{ background: c.hex, color: c.ink }}>{r.team.name}</span>
                 <span className="jpod-score display">{fmtScore(r.score)}</span>
               </div>
             </div>
