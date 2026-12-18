@@ -220,7 +220,7 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
                 stream={streamFor(p.id)}
                 showVideo={p.hasCamera || (p.id === selfId && !!localStream)}
                 mirrored={p.mirrored}
-                points={j.scores[p.id] ?? 0}
+                points={teamRows.find((r) => r.memberIds.includes(p.id))?.score ?? j.scores[p.id] ?? 0}
                 showPoints
                 active={(j.phase === 'question' && j.answeringId === p.id) || (j.phase === 'board' && j.turnId === p.id) || won}
                 activeLabel={won ? 'Sieger' : j.phase === 'board' ? 'Am Zug' : 'Antwortet'}
@@ -329,8 +329,8 @@ function JSidebar({ state, j, hostStream, chompHold }: { state: PublicState; j: 
               ))}
             </>
           )}
-          <span className="status-label">{teamRows.length ? 'Spieler' : 'Rangliste'}</span>
-          {rows.map((r) => (
+          {!teamRows.length && <span className="status-label">Rangliste</span>}
+          {!teamRows.length && rows.map((r) => (
             <div key={r.id} className={`jrank-row ${r.rank === 1 && r.score > 0 ? 'is-lead' : ''} ${j.answeringId === r.id && j.phase === 'question' ? 'is-answering' : ''}`} style={{ ['--pc' as string]: r.color }}>
               <span className="jrank-pos display">{r.rank}</span>
               <span className="jrank-dot" />

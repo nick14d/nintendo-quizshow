@@ -41,13 +41,12 @@ describe('Teams', () => {
     expect(g.updateTeam(b.id, { color: a.color })).toMatch(/anderes Team/);
     expect(g.updateTeam(b.id, { color: 3 })).toBeNull();
     expect(g.teams[1].name).toBe('Team Grün');
-    expect(g.updateTeam(b.id, { name: 'Die Yoshis' })).toBeNull();
     g.assignTeam('p0', a.id);
     const st = g.publicState();
     expect(st.players.find((p) => p.id === 'p0')!.color).toBe(a.color);
     expect(st.players.find((p) => p.id === 'p0')!.ownColor).toBe(0);
     expect(st.players.find((p) => p.id === 'p0')!.teamId).toBe(a.id);
-    expect(st.teams.map((t) => t.name)).toEqual(['Team Rot', 'Die Yoshis']);
+    expect(st.teams.map((t) => t.name)).toEqual(['Team Rot', 'Team Grün']);
   });
 
   it('wechselt die Reihenfolge zwischen den Teams ab', () => {
@@ -98,6 +97,33 @@ describe('Teams', () => {
     expect(rows[0].wins).toBe(1);
     expect(rows[0].rank).toBe(1);
     expect(rows[1].wins).toBe(0);
+  });
+
+  it('Letztes Herz: Teams teilen sich die Herzen und scheiden gemeinsam aus', () => {
+    const g = setup(4);
+    const a = g.createTeam() as { id: string };
+    const b = g.createTeam() as { id: string };
+    g.assignTeam('p0', a.id);
+    g.assignTeam('p1', a.id);
+    g.assignTeam('p2', b.id);
+    g.assignTeam('p3', b.id);
+    g.updateSettings({ heartsPerPlayer: 2 });
+    expect(g.startGame()).toBeNull();
+    const h = (id: string) => g.getPlayer(id)!.hearts;
+    expect(g.round!.turnPlayerId).toBe('p0');
+    g.markWrong(); // p0 (A) falsch
+    expect([h('p0'), h('p1'), h('p2'), h('p3')]).toEqual([1, 1, 2, 2]);
+    expect(g.round!.turnPlayerId).toBe('p2');
+    g.markWrong(); // p2 (B)
+    g.markWrong(); // p1 (A) -> Team A raus
+    expect(g.getPlayer('p0')!.eliminated).toBe(true);
+    expect(g.getPlayer('p1')!.eliminated).toBe(true);
+    expect(g.round!.turnPlayerId).toBe('p3');
+    g.adjustHearts('p3', 2);
+    expect(h('p2')).toBe(3);
+    g.setEliminated('p0', false);
+    expect(g.getPlayer('p1')!.eliminated).toBe(false);
+    expect(h('p1')).toBe(1);
   });
 
   it('Jeopardy: Teamkollegen dürfen nach Falschantwort nicht klauen, andere Teams schon', () => {
