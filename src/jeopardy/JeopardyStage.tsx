@@ -4,7 +4,8 @@ import type { JPublicQuestion, JPublicState } from '../../shared/jeopardy';
 import { StageScaler, STAGE_H, STAGE_W } from '../components/StageScaler';
 import { CameraTile } from '../components/CameraTile';
 import { colorFor } from '../../shared/colors';
-import { jTeamRows, teamHex, teamOfPlayer } from '../lib/teams';
+import { camGroups, jTeamRows, TEAM_BOX_PAD, teamHex, teamOfPlayer } from '../lib/teams';
+import { CamRow } from '../components/CamRow';
 import type { TeamRow } from '../../shared/teams';
 import { BoardView, designVars } from './BoardView';
 import { SmoothImg } from '../components/SmoothImg';
@@ -20,8 +21,8 @@ const SIDEBAR_W = 400;
 const NAME_H = 42;
 const CAM_MAX_W = 310;
 
-function camTileWidth(n: number) {
-  const avail = STAGE_W - PAD * 2;
+function camTileWidth(n: number, boxes = 0) {
+  const avail = STAGE_W - PAD * 2 - boxes * TEAM_BOX_PAD * 2;
   const gap = n > 8 ? 12 : 16;
   return { width: Math.floor(Math.min(CAM_MAX_W, (avail - gap * Math.max(0, n - 1)) / Math.max(1, n))), gap };
 }
@@ -46,7 +47,8 @@ interface Props {
 export function JeopardyStage({ state, clockOffset, streams, selfId, localStream, contained, jPrivate, jStream, onUseItem }: Props) {
   const j = state.jeopardy!;
   const n = state.players.length;
-  const { width: tileW, gap: camGap } = camTileWidth(n);
+  const camBoxes = camGroups(state, state.players).filter((g) => g.team).length;
+  const { width: tileW, gap: camGap } = camTileWidth(n, camBoxes);
   const camRowH = Math.round(tileW * 0.75) + NAME_H;
   const mainW = STAGE_W - PAD * 2 - SIDEBAR_W - GAP;
   const mainH = STAGE_H - PAD * 2 - GAP - camRowH;
@@ -207,7 +209,7 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
           </footer>
         )}
         <footer className={`stage-cams ${j.phase === 'final' ? 'jfinal-cams-out' : ''}`} style={{ left: PAD, right: PAD, bottom: PAD, height: camRowH, gap: camGap }} aria-hidden={j.phase === 'final' || undefined}>
-          {state.players.map((p) => {
+          <CamRow state={state} players={state.players} gap={camGap} render={(p) => {
             const locked = j.phase === 'question' && j.lockedOut.includes(p.id) && j.answeringId !== p.id;
             const won = winners.has(p.id);
             return (
@@ -233,7 +235,7 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
                 onClick={pickable(p.id) ? () => use.pick(p.id) : undefined}
               />
             );
-          })}
+          }} />
           {n === 0 && <div className="cams-empty">Noch keine Spieler in der Lobby</div>}
         </footer>
         {showQuestion && q.mods.half && !q.resolved && <BowserIntro key={`b${q.openedAt}`} q={q} clockOffset={clockOffset} delay={q.mods.chomp ? CHOMP_MS : 0} silent={silent} />}

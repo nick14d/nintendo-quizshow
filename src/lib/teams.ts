@@ -30,3 +30,28 @@ export function jTeamRows(state: PublicState, scores: Record<string, number>): T
 }
 
 export const teamHex = (t: Team | null) => colorFor(t?.color ?? null);
+
+export interface CamGroup<P> {
+  team: Team | null;
+  players: P[];
+}
+
+/**
+ * Kamerareihe im Teamspiel (Nick 18.12.): Teammitglieder stehen nebeneinander in einer gemeinsamen Box.
+ * Ohne Teams eine einzige Gruppe ohne Box in der normalen Reihenfolge.
+ */
+export function camGroups<P extends { id: string; teamId: string | null }>(state: PublicState, players: P[]): CamGroup<P>[] {
+  const teams = activeTeams(state);
+  if (!teams.length) return [{ team: null, players }];
+  const out: CamGroup<P>[] = [];
+  for (const t of teams) {
+    const m = players.filter((p) => p.teamId === t.id);
+    if (m.length) out.push({ team: t, players: m });
+  }
+  const solo = players.filter((p) => !teams.some((t) => t.id === p.teamId));
+  if (solo.length) out.push({ team: null, players: solo });
+  return out;
+}
+
+/** Platz, den die Teamboxen in der Kamerareihe zusätzlich brauchen (Rahmen + Innenabstand je Seite). */
+export const TEAM_BOX_PAD = 8;
