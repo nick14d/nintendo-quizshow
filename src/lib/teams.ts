@@ -63,3 +63,15 @@ export function sameTeam(state: PublicState, a: string | null | undefined, b: st
   const t = teamOfPlayer(state, a);
   return !!t && teamOfPlayer(state, b)?.id === t.id;
 }
+
+/** Name für Anzeigen wie "… antwortet": im Teamspiel der Teamname (Nick 18.12.), sonst der Spielername. */
+export function unitName(state: PublicState, playerId: string | null | undefined, fallback = 'Jemand'): string {
+  if (!playerId) return fallback;
+  const t = activeTeams(state).length ? teamOfPlayer(state, playerId) : null;
+  return t?.name ?? state.players.find((p) => p.id === playerId)?.name ?? fallback;
+}
+
+/** Farbe für solche Anzeigen: Teamfarbe bzw. Spielerfarbe (PublicPlayer.color ist im Team schon die Teamfarbe). */
+export function unitColor(state: PublicState, playerId: string | null | undefined): number | null {
+  return state.players.find((p) => p.id === playerId)?.color ?? null;
+}

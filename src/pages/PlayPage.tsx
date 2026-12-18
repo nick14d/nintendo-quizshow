@@ -13,6 +13,7 @@ import { DiagPanel } from '../components/DiagPanel';
 import { colorFor, COLORS_PER_ROW, PLAYER_COLORS } from '../../shared/colors';
 import { Radio } from '../components/Radio';
 import { DropMenu } from '../components/DropMenu';
+import { sameTeam } from '../lib/teams';
 import { SoundControls } from '../components/SoundControls';
 
 /** Teilnehmeransicht: exakt die Streamview plus eine kleine, ausblendbare Leiste für die eigene Kamera. */
@@ -58,7 +59,7 @@ export function PlayPage() {
               })
             }
           />
-          <Buzzer socket={conn.socket} j={conn.state.jeopardy} selfId={conn.playerId} />
+          <Buzzer socket={conn.socket} j={conn.state.jeopardy} selfId={conn.playerId} isMate={(id) => sameTeam(conn.state!, id, conn.playerId ?? '')} />
           <ItemPrivatePanels j={conn.state.jeopardy} priv={conn.jPrivate} socket={conn.socket} />
         </>
       ) : (

@@ -497,6 +497,11 @@
 .cam-tile.is-pickable { cursor: pointer; transition: transform .2s var(--ease), box-shadow .2s; }
 .cam-tile.is-pickable:hover { transform: translateY(-14px); animation: cam-wobble .5s ease-in-out infinite; box-shadow: 0 0 0 4px var(--yellow), 0 18px 34px rgba(0,0,0,.5); }
 .cam-tile.not-pickable { opacity: .35; filter: grayscale(.6); }
+/* Teamspiel: Ziel ist das ganze Team, also wackelt die ganze Gruppe (Nick 18.12.) */
+.cam-team-box.is-pickable { cursor: pointer; transition: transform .2s var(--ease), box-shadow .2s; }
+.cam-team-box.is-pickable:hover { transform: translateY(-14px); animation: team-wobble .5s ease-in-out infinite; box-shadow: 0 0 0 4px var(--yellow), 0 18px 34px rgba(0,0,0,.5); z-index: 2; }
+.cam-team-box.not-pickable { opacity: .35; filter: grayscale(.6); }
+@keyframes team-wobble { 0%, 100% { transform: translateY(-14px) rotate(-1deg); } 50% { transform: translateY(-14px) rotate(1deg); } }
 @keyframes cam-wobble { 0%, 100% { transform: translateY(-14px) rotate(-1.6deg); } 50% { transform: translateY(-14px) rotate(1.6deg); } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 
@@ -664,6 +669,7 @@
 /* Teams */
 .jrank-row.is-team { box-shadow: inset 5px 0 0 var(--pc); }
 .jpod-team-cams { display: flex; gap: 8px; justify-content: center; align-items: flex-end; }
+.jpod-block > * { flex-shrink: 0; }
 .jpod-team { font-size: 24px; line-height: 1.1; padding: 4px 14px 6px; border-radius: 10px; margin: 6px 0 4px; max-width: 92%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .jc-teams { display: flex; gap: 6px; flex-wrap: wrap; }
 .jc-team { padding: 4px 10px; border-radius: 8px; background: var(--pc); color: var(--pc-ink); font-weight: 850; font-size: 14px; }

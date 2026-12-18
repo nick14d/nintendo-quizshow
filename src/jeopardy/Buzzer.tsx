@@ -6,7 +6,7 @@ import type { JPublicState } from '../../shared/jeopardy';
  * Buzzer der Teilnehmer. Der Klick wird nur an den Server geschickt; ob er zählt, entscheidet der Server.
  * Pro Freigabe wird höchstens einmal gesendet (Doppelklicks und Tastenwiederholung gehen nicht durch).
  */
-export function Buzzer({ socket, j, selfId }: { socket: Socket | null; j: JPublicState; selfId: string | null }) {
+export function Buzzer({ socket, j, selfId, isMate }: { socket: Socket | null; j: JPublicState; selfId: string | null; isMate?: (id: string) => boolean }) {
   const [sentRound, setSentRound] = useState<number | null>(null);
   const [rejected, setRejected] = useState<string | null>(null);
   const q = j.question;
@@ -14,6 +14,8 @@ export function Buzzer({ socket, j, selfId }: { socket: Socket | null; j: JPubli
   const me = selfId ?? '';
   const lockedOut = j.lockedOut.includes(me);
   const mine = j.answeringId === me;
+  // Teamspiel: antwortet ein Teamkollege, ist das ganze Team dran
+  const mateTurn = !mine && !!j.answeringId && !!isMate?.(j.answeringId);
   const canBuzz = active && j.buzzer === 'open' && !lockedOut && !j.paused && sentRound !== j.buzzerRound;
 
   useEffect(() => setRejected(null), [j.buzzerRound, q?.openedAt]);
@@ -43,6 +45,7 @@ export function Buzzer({ socket, j, selfId }: { socket: Socket | null; j: JPubli
   let label = 'Warte auf Freigabe';
   let tone = 'idle';
   if (mine) [label, tone] = ['Du bist dran!', 'mine'];
+  else if (mateTurn) [label, tone] = ['Dein Team ist dran!', 'mine'];
   else if (lockedOut) [label, tone] = ['Gesperrt', 'out'];
   else if (j.answeringId && j.answeringBy === 'turn') [label, tone] = ['Warte …', 'idle'];
   else if (j.answeringId) [label, tone] = ['Zu spät', 'late'];

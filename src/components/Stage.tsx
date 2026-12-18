@@ -211,6 +211,7 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
                   key={p.id}
                   {...t}
                   maxHearts={ctx.inTeam ? undefined : t.maxHearts}
+                  active={ctx.inTeam ? ctx.teamActive : t.active}
                   showPoints={t.showPoints && ctx.showPoints}
                   extraClass={ctx.cls || undefined}
                   width={tileW}

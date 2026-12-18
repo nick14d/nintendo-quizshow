@@ -140,4 +140,78 @@ describe('Teams', () => {
     expect(j.buzz('p3').error).toMatch(/Dein Team/);
     expect(j.buzz('p2').ok).toBe(true);
   });
+
+  it('Jeopardy: Zug wechselt immer zum nächsten Team, auch bei ungleich großen Teams', () => {
+    const ps = [
+      { id: 'p1', name: 'A1', teamId: 'A' },
+      { id: 'p2', name: 'B1', teamId: 'B' },
+      { id: 'p3', name: 'A2', teamId: 'A' },
+      { id: 'p4', name: 'A3', teamId: 'A' },
+    ];
+    const j = new JeopardyGame(board(), () => ps);
+    const teams: string[] = [];
+    for (let k = 0; k < 4; k++) {
+      const t = j.publicState().turnId!;
+      teams.push(ps.find((p) => p.id === t)!.teamId);
+      const [ci, ri] = [k >> 1, k & 1];
+      expect(j.open(ci, ri)).toBeNull();
+      expect(j.reveal()).toBeNull();
+      expect(j.close()).toBeNull();
+    }
+    expect(teams).toEqual(['A', 'B', 'A', 'B']);
+  });
+
+  it('Jeopardy: ein gemeinsames Item pro Team, beide sehen es und dürfen es einsetzen', () => {
+    const ps = [
+      { id: 'p1', name: 'A1', teamId: 'A' },
+      { id: 'p2', name: 'B1', teamId: 'B' },
+      { id: 'p3', name: 'A2', teamId: 'A' },
+      { id: 'p4', name: 'B2', teamId: 'B' },
+    ];
+    const b = board();
+    b.categories[0].questions[0].item = 'cherry';
+    b.categories[1].questions[0].item = 'star';
+    const j = new JeopardyGame(b, () => ps);
+    expect(j.open(0, 0)).toBeNull(); // Team A (p1) wählt
+    expect(j.judge(true)).toBeNull();
+    // Beide Teammitglieder haben das Item und bekommen die Vorstellung "Neues Item!"
+    expect(j.privateState('p1')).toMatchObject({ held: 'cherry', gainSeq: 1 });
+    expect(j.privateState('p3')).toMatchObject({ held: 'cherry', gainSeq: 1 });
+    expect(j.privateState('p2').held).toBeNull();
+    expect(j.publicState().itemHolders).toEqual(['p1', 'p3']);
+    expect(j.close()).toBeNull();
+    // Team B ist dran, gewinnt das nächste Item-Feld
+    expect(j.open(1, 0)).toBeNull();
+    expect(j.judge(true)).toBeNull();
+    expect(j.privateState('p4').held).toBe('star');
+    expect(j.close()).toBeNull();
+    // Team A am Zug (diesmal p3): die Doppelkirsche darf auch der Teamkollege einsetzen
+    expect(j.publicState().turnId).toBe('p3');
+    expect(j.useItem('p1')).toBeNull();
+    expect(j.privateState('p3').held).toBeNull();
+    // Wirkung gilt fürs Team: die nächste Frage von Team A zählt doppelt
+    expect(j.open(0, 1)).toBeNull();
+    expect(j.publicState().question!.mods.cherry).toBe(true);
+  });
+
+  it('Jeopardy: Item mit Spielerziel trifft das ganze Team', () => {
+    const ps = [
+      { id: 'p1', name: 'A1', teamId: 'A' },
+      { id: 'p2', name: 'B1', teamId: 'B' },
+      { id: 'p3', name: 'A2', teamId: 'A' },
+      { id: 'p4', name: 'B2', teamId: 'B' },
+    ];
+    const b = board();
+    b.categories[0].questions[0].item = 'bowser';
+    const j = new JeopardyGame(b, () => ps);
+    expect(j.open(0, 0)).toBeNull();
+    expect(j.judge(true)).toBeNull();
+    expect(j.close()).toBeNull();
+    expect(j.useItem('p3', 'p1')).toMatch(/eigenes Team/);
+    expect(j.useItem('p3', 'p4')).toBeNull();
+    // Bowser liegt auf Team B, egal wer von B als Nächstes wählt
+    expect(j.streamState().pending).toEqual({ p2: ['bowser'], p4: ['bowser'] });
+    expect(j.open(1, 0)).toBeNull(); // p2 (Team B) wählt
+    expect(j.publicState().question!.mods.half).toBe(true);
+  });
 });

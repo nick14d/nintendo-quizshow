@@ -4,7 +4,7 @@ import type { JPublicQuestion, JPublicState } from '../../shared/jeopardy';
 import { StageScaler, STAGE_H, STAGE_W } from '../components/StageScaler';
 import { CameraTile } from '../components/CameraTile';
 import { colorFor } from '../../shared/colors';
-import { camGroups, jTeamRows, sameTeam, TEAM_BOX_PAD, teamHex, teamOfPlayer } from '../lib/teams';
+import { camGroups, jTeamRows, sameTeam, TEAM_BOX_PAD, teamHex, teamOfPlayer, unitName } from '../lib/teams';
 import { CamRow } from '../components/CamRow';
 import type { TeamRow } from '../../shared/teams';
 import { BoardView, designVars } from './BoardView';
@@ -70,7 +70,7 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
   const itemById = (id: string | null | undefined) => (id ? j.items.find((it) => it.id === id) ?? null : null);
   const slotSize = Math.max(38, Math.min(62, Math.round(tileW * 0.19)));
   const slotFor = (pid: string) => {
-    const mine = pid === selfId && jPrivate?.held ? itemById(jPrivate.held) : null;
+    const mine = selfId && sameTeam(state, selfId, pid) && jPrivate?.held ? itemById(jPrivate.held) : null;
     if (mine)
       return (
         <ItemSlot
@@ -157,11 +157,11 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
             />
           )}
           {j.chompRun && q && j.phase === 'question' && q.categoryIndex === j.chompRun.ci && q.rowIndex === j.chompRun.ri && (
-            <ChompCallout key={`cc${j.chompRun.seq}`} run={j.chompRun} clockOffset={clockOffset} category={q.categoryTitle} value={q.value} who={state.players.find((p) => p.id === j.chompRun!.targetId)?.name ?? 'Jemand'} />
+            <ChompCallout key={`cc${j.chompRun.seq}`} run={j.chompRun} clockOffset={clockOffset} category={q.categoryTitle} value={q.value} who={unitName(state, j.chompRun!.targetId)} />
           )}
           {chomp.run && <ChompRun key={chomp.run.seq} run={chomp.run} mainRef={mainRef} clockOffset={clockOffset} silent={silent} onDone={chomp.done} />}
           {lens && j.phase !== 'final' && <LensCard lens={lens} state={state} silent={silent} />}
-          {!lens && j.lensShown && j.lensBy && j.phase === 'board' && <LensVeil who={state.players.find((p) => p.id === j.lensBy)?.name ?? 'Jemand'} />}
+          {!lens && j.lensShown && j.lensBy && j.phase === 'board' && <LensVeil who={unitName(state, j.lensBy)} />}
           <ItemUseBanner j={j} state={state} itemById={itemById} silent={silent} />
           <ItemFx j={j} state={state} itemById={itemById} silent={silent} selfId={selfId ?? null} />
           {lj && j.phase === 'question' && <div key={`jf${lj.seq}`} className={`main-flash ${lj.correct ? 'correct' : 'wrong'}`} data-testid={lj.correct ? 'correct-flash' : 'wrong-flash'} />}
@@ -209,7 +209,15 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
           </footer>
         )}
         <footer className={`stage-cams ${j.phase === 'final' ? 'jfinal-cams-out' : ''}`} style={{ left: PAD, right: PAD, bottom: PAD, height: camRowH, gap: camGap }} aria-hidden={j.phase === 'final' || undefined}>
-          <CamRow state={state} players={state.players} tileW={tileW} flash={lj ? { kind: lj.correct ? 'correct' : 'wrong', seq: lj.seq, playerId: lj.playerId } : null} isActive={(p) => (j.phase === 'question' && j.answeringId === p.id) || (j.phase === 'board' && j.turnId === p.id)} render={(p, ctx) => {
+          <CamRow
+            state={state}
+            players={state.players}
+            tileW={tileW}
+            flash={lj ? { kind: lj.correct ? 'correct' : 'wrong', seq: lj.seq, playerId: lj.playerId } : null}
+            isActive={(p) => (j.phase === 'question' && j.answeringId === p.id) || (j.phase === 'board' && j.turnId === p.id)}
+            pickable={use.targeting === 'player' ? pickable : undefined}
+            onPick={(id) => use.pick(id)}
+            render={(p, ctx) => {
             const locked = j.phase === 'question' && j.lockedOut.includes(p.id) && j.answeringId !== p.id;
             const won = winners.has(p.id);
             return (
@@ -224,15 +232,15 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
                 mirrored={p.mirrored}
                 points={teamRows.find((r) => r.memberIds.includes(p.id))?.score ?? j.scores[p.id] ?? 0}
                 showPoints={ctx.showPoints}
-                active={(j.phase === 'question' && j.answeringId === p.id) || (j.phase === 'board' && j.turnId === p.id) || won}
+                active={ctx.inTeam ? ctx.teamActive || won : (j.phase === 'question' && j.answeringId === p.id) || (j.phase === 'board' && j.turnId === p.id) || won}
                 activeLabel={won ? 'Sieger' : j.phase === 'board' ? 'Am Zug' : 'Antwortet'}
                 connected={p.connected}
                 badge={locked ? 'Gesperrt' : undefined}
                 wrongSeq={lj && !lj.correct && sameTeam(state, lj.playerId, p.id) ? lj.seq : null}
                 correctSeq={lj && lj.correct && sameTeam(state, lj.playerId, p.id) ? lj.seq : null}
-                corner={hasItems ? slotFor(p.id) : undefined}
-                extraClass={[ctx.cls, paralyzed.has(p.id) && 'is-paralyzed', use.targeting === 'player' && (pickable(p.id) ? 'is-pickable' : 'not-pickable')].filter(Boolean).join(' ')}
-                onClick={pickable(p.id) ? () => use.pick(p.id) : undefined}
+                corner={hasItems && ctx.showSlot ? slotFor(p.id) : undefined}
+                extraClass={[ctx.cls, paralyzed.has(p.id) && 'is-paralyzed', use.targeting === 'player' && !ctx.inTeam && (pickable(p.id) ? 'is-pickable' : 'not-pickable')].filter(Boolean).join(' ')}
+                onClick={!ctx.inTeam && pickable(p.id) ? () => use.pick(p.id) : undefined}
               />
             );
           }} />
@@ -275,7 +283,7 @@ function JSidebar({ state, j, hostStream, chompHold }: { state: PublicState; j: 
   const camW = fit >= 3 ? 190 : fit >= 2 ? 240 : CAM_MAX_W;
   const top = j.final?.filter((r) => r.rank === 1) ?? [];
   const answering = state.players.find((p) => p.id === j.answeringId);
-  const turnName = j.phase === 'board' ? state.players.find((p) => p.id === j.turnId)?.name ?? null : null;
+  const turnName = j.phase === 'board' && j.turnId ? unitName(state, j.turnId) : null;
   const q = j.question;
   return (
     <div className="sidebar-inner">
@@ -309,7 +317,7 @@ function JSidebar({ state, j, hostStream, chompHold }: { state: PublicState; j: 
                 : q?.resolved
                   ? 'Aufgelöst'
                   : answering
-                    ? `${answering.name} antwortet`
+                    ? `${unitName(state, answering.id)} antwortet`
                     : j.buzzer === 'open'
                       ? j.steal
                         ? `Klauen: ${j.stealValue}`
@@ -363,6 +371,8 @@ function QuestionCard({ q, j, state, width, height, clockOffset, silent }: { q: 
   const answering = state.players.find((p) => p.id === j.answeringId);
   const lj = j.lastJudgement;
   const ljPlayer = lj ? state.players.find((p) => p.id === lj.playerId) : null;
+  // Im Teamspiel steht überall das Team statt der einzelnen Person (Nick 18.12.)
+  const ansName = answering ? unitName(state, answering.id) : '';
   const hasVisual = !!(q.image || q.video);
   // Video füllt fast das ganze Feld, die Frage steht klein darunter (Nick 17.12.)
   const font = Math.round(questionFont(q.question.length, hasVisual) * (q.video ? 0.72 : 1));
@@ -417,16 +427,16 @@ function QuestionCard({ q, j, state, width, height, clockOffset, silent }: { q: 
       <div className="jq-foot">
         {lj && ljPlayer && (
           <span key={lj.seq} className={`jq-verdict ${lj.correct ? 'ok' : 'bad'}`} data-testid="jq-verdict">
-            {lj.correct ? 'Richtig' : 'Falsch'} · {ljPlayer.name} {lj.delta > 0 ? '+' : '−'}{Math.abs(lj.delta)}
+            {lj.correct ? 'Richtig' : 'Falsch'} · {unitName(state, ljPlayer.id)} {lj.delta > 0 ? '+' : '−'}{Math.abs(lj.delta)}
           </span>
         )}
         {!q.resolved && answering && (
           <span key={`a${answering.id}`} className="jq-turn" style={{ ['--pc' as string]: colorFor(answering.color).hex, ['--pc-ink' as string]: colorFor(answering.color).ink }} data-testid="jq-answering">
-            {answering.name} {j.answeringBy === 'buzzer' ? (j.steal ? 'will klauen' : 'hat gebuzzert') : 'antwortet'}
+            {ansName} {j.answeringBy === 'buzzer' ? (j.steal ? 'will klauen' : 'hat gebuzzert') : 'antwortet'}
           </span>
         )}
         {j.itemOffer && (
-          <span className="jq-item-note" data-testid="jq-item-offer">{state.players.find((p) => p.id === j.itemOffer)?.name ?? 'Jemand'} entscheidet: Item behalten oder tauschen</span>
+          <span className="jq-item-note" data-testid="jq-item-offer">{unitName(state, j.itemOffer)} entscheidet: Item behalten oder tauschen</span>
         )}
         {!q.resolved && !answering && j.buzzer === 'open' && <span className="jq-buzz-open" data-testid="jq-buzz-open">{j.steal ? `Buzzer frei · ${j.stealValue} Punkte klauen` : 'Buzzer frei'}</span>}
       </div>
@@ -544,7 +554,8 @@ function FinalView({ j, state, streamFor, selfId, localStream, mainW, mainH }: {
 function TeamFinalView({ rows, state, streamFor, selfId, localStream, mainW, mainH }: { rows: TeamRow[]; state: PublicState; streamFor: (id: string) => MediaStream | null; selfId: string | null; localStream: MediaStream | null; mainW: number; mainH: number }) {
   const podium = rows.slice(0, 3);
   const order = [podium[1], podium[0], podium[2]].filter(Boolean);
-  const blockH = [Math.round(mainH * 0.3), Math.round(mainH * 0.22), Math.round(mainH * 0.165)];
+  // Mindesthöhen: Platz, Teamname und Punkte müssen auch auf dem niedrigsten Block Platz haben (Nick 18.12.)
+  const blockH = [Math.max(220, Math.round(mainH * 0.3)), Math.max(185, Math.round(mainH * 0.22)), Math.max(160, Math.round(mainH * 0.165))];
   const colW = Math.min(620, Math.floor((mainW - 60) / Math.max(1, Math.min(3, rows.length))));
   const maxCamH = mainH - blockH[0] - 60 - NAME_H;
   const delayOf = [FINAL_T.first - FINAL_T.podium, 0.5, 0];
@@ -613,8 +624,9 @@ function ItemFx({ j, state, itemById, silent, selfId }: { j: JPublicState; state
   }, [ev?.seq]);
   if (!ev || shown !== ev.seq) return null;
   // Wer das Item selbst bekommt, sieht stattdessen das Fenster "Neues Item!" (Nick 17.12.)
-  if (ev.kind === 'gain' && selfId && ev.playerId === selfId) return null;
-  const who = state.players.find((p) => p.id === ev.playerId)?.name;
+  // Im Teamspiel gilt das fürs ganze Team: alle Mitglieder sehen "Neues Item!"
+  if (ev.kind === 'gain' && selfId && sameTeam(state, ev.playerId, selfId)) return null;
+  const who = ev.playerId ? unitName(state, ev.playerId) : null;
   const item = itemById(ev.itemId);
   return (
     <div className="item-fx" data-testid={`item-fx-${ev.kind}`}>
