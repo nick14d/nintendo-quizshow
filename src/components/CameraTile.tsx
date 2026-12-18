@@ -71,8 +71,6 @@ const CARD_BORDER_BIG = 5;
 export function CameraTile(p: Props) {
   const videoH = Math.round(p.width * 0.75) - (p.big ? CARD_BORDER_BIG : CARD_BORDER);
   const hearts = p.hearts ?? 0;
-  const delta = useHeartDelta(hearts);
-  const total = Math.max(p.maxHearts ?? 0, hearts);
   const heartSize = p.big ? Math.round(Math.min(56, p.width / 14)) : Math.max(20, Math.min(34, Math.round(p.width / 8.5)));
   const cls = ['cam-tile', p.big && 'is-big', p.spotlit && 'is-spotlit', p.active && 'is-active', p.eliminated && 'is-eliminated', p.connected === false && 'is-offline', p.isHost && 'is-host', p.extraClass]
     .filter(Boolean)
@@ -101,18 +99,7 @@ export function CameraTile(p: Props) {
         {p.showReady && !p.active && (
           <div className={`ready-badge ${p.ready ? 'on' : ''}`}>{p.ready ? 'Bereit' : 'Nicht bereit'}</div>
         )}
-        {p.maxHearts !== undefined && (
-          <div className="cam-hearts" aria-label={`${hearts} Herzen`}>
-            {Array.from({ length: total }, (_, i) => (
-              <span
-                key={i + (delta && delta.index === i ? `-${delta.key}` : '')}
-                className={`heart-slot ${delta && delta.index === i ? `heart-${delta.kind}` : ''}`}
-              >
-                <Heart filled={i < hearts} size={heartSize} />
-              </span>
-            ))}
-          </div>
-        )}
+        {p.maxHearts !== undefined && <HeartsBadge hearts={hearts} max={p.maxHearts} size={heartSize} />}
         {p.corner && <div className="cam-corner">{p.corner}</div>}
         {p.eliminated && <div className="eliminated-label display">Ausgeschieden</div>}
         {p.connected === false && <div className="offline-label">Verbindung getrennt</div>}
@@ -127,6 +114,21 @@ export function CameraTile(p: Props) {
           </span>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Herzen-Anzeige mit Verlust/Gewinn-Animation (Kamera oder gemeinsame Team-Herzen). */
+export function HeartsBadge({ hearts, max, size, className }: { hearts: number; max: number; size: number; className?: string }) {
+  const delta = useHeartDelta(hearts);
+  const total = Math.max(max, hearts);
+  return (
+    <div className={`cam-hearts ${className ?? ''}`} aria-label={`${hearts} Herzen`}>
+      {Array.from({ length: total }, (_, i) => (
+        <span key={i + (delta && delta.index === i ? `-${delta.key}` : '')} className={`heart-slot ${delta && delta.index === i ? `heart-${delta.kind}` : ''}`}>
+          <Heart filled={i < hearts} size={size} />
+        </span>
+      ))}
     </div>
   );
 }

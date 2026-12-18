@@ -209,7 +209,7 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
           </footer>
         )}
         <footer className={`stage-cams ${j.phase === 'final' ? 'jfinal-cams-out' : ''}`} style={{ left: PAD, right: PAD, bottom: PAD, height: camRowH, gap: camGap }} aria-hidden={j.phase === 'final' || undefined}>
-          <CamRow state={state} players={state.players} gap={camGap} render={(p) => {
+          <CamRow state={state} players={state.players} tileW={tileW} isActive={(p) => (j.phase === 'question' && j.answeringId === p.id) || (j.phase === 'board' && j.turnId === p.id)} render={(p) => {
             const locked = j.phase === 'question' && j.lockedOut.includes(p.id) && j.answeringId !== p.id;
             const won = winners.has(p.id);
             return (
