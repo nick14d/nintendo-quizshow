@@ -3,7 +3,7 @@ import type { HostState } from '../../shared/types';
 import type { JeopardyCommand, JMediaState } from '../../shared/jeopardy';
 import { mediaPosition } from './JeopardyStage';
 import { colorFor } from '../../shared/colors';
-import { jTeamRows, teamHex } from '../lib/teams';
+import { jTeamRows, sameTeam, teamHex, unitName } from '../lib/teams';
 import { BoardView } from './BoardView';
 import { SmoothImg } from '../components/SmoothImg';
 import { mediaUrl, jApi } from './api';
@@ -38,6 +38,8 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
   const fullQ = q ? jh.board.categories[q.categoryIndex]?.questions[q.rowIndex] : undefined;
   const answering = st.players.find((p) => p.id === j.answeringId);
   const nameOf = (id: string | null | undefined) => st.players.find((p) => p.id === id)?.name ?? '';
+  /** Im Teamspiel der Teamname (Zug, Items gehören dem Team). */
+  const unitOf = (id: string | null | undefined) => unitName(st, id, '');
   const fire = (cmd: JeopardyCommand) => void send(cmd);
   const allPlayed = j.playedCount === j.totalCount;
   const itemName = (id: string) => j.items.find((x) => x.id === id)?.name ?? id;
@@ -107,7 +109,7 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
         </div>
         {jh.offer && (
           <div className="jc-offer" data-testid="jc-offer">
-            <span><b>{nameOf(jh.offer.playerId)}</b> entscheidet: {jh.held[jh.offer.playerId] ? itemName(jh.held[jh.offer.playerId]) : 'altes Item'} behalten oder gegen <b>{itemName(jh.offer.itemId)}</b> tauschen.</span>
+            <span><b>{unitOf(jh.offer.playerId)}</b> entscheidet: {jh.held[jh.offer.playerId] ? itemName(jh.held[jh.offer.playerId]) : 'altes Item'} behalten oder gegen <b>{itemName(jh.offer.itemId)}</b> tauschen.</span>
             <span className="small muted">Falls die Person nicht reagiert, kannst du für sie entscheiden:</span>
             <div className="confirm-actions">
               <button className="btn btn-sm" onClick={() => fire({ type: 'jItemChoice', swap: false })} data-testid="jc-item-keep">Behalten</button>
@@ -136,7 +138,7 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
                   {p.name}
                   {!p.connected && <span className="pm-tag out">getrennt</span>}
                   {j.answeringId === p.id && <span className="pm-tag turn">antwortet</span>}
-                  {j.phase === 'board' && j.turnId === p.id && <span className="pm-tag turn" data-testid={`jturn-tag-${p.name}`}>am Zug</span>}
+                  {j.phase === 'board' && sameTeam(st, j.turnId, p.id) && <span className="pm-tag turn" data-testid={`jturn-tag-${p.name}`}>am Zug</span>}
                   {locked && <span className="pm-tag">gesperrt</span>}
                   {jh.held[p.id] && <span className="pm-tag item" title="Item (nur du und die Person sehen es)" data-testid={`jheld-${p.name}`}>{itemName(jh.held[p.id])}</span>}
                   {j.paralyzed.includes(p.id) && <span className="pm-tag paralyzed" title="Nächste falsche Antwort kostet doppelt, keine Items" data-testid={`jparalyzed-${p.name}`}>Blitz</span>}
@@ -149,7 +151,7 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
                   <span className="jplayer-spacer" />
                   <button className="btn btn-sm jstep-btn is-minus" onClick={() => fire({ type: 'jAdjust', playerId: p.id, delta: -step })} aria-label={`${p.name} minus ${step}`} data-testid={`jminus-${p.name}`}>−{step}</button>
                   <button className="btn btn-sm jstep-btn is-plus" onClick={() => fire({ type: 'jAdjust', playerId: p.id, delta: step })} aria-label={`${p.name} plus ${step}`} data-testid={`jplus-${p.name}`}>+{step}</button>
-                  {j.phase === 'board' && j.turnId !== p.id && (
+                  {j.phase === 'board' && !sameTeam(st, j.turnId, p.id) && (
                     <button className="btn btn-sm btn-ghost" onClick={() => fire({ type: 'jTurn', playerId: p.id })} title="Dieser Spieler wählt das nächste Feld" data-testid={`jturn-${p.name}`}>Am Zug</button>
                   )}
                   {j.phase === 'question' && q && !q.resolved && j.answeringId !== p.id && (
@@ -187,7 +189,7 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
               </div>
             )}
             <div className="jc-turnline" data-testid="jc-turnline">
-              {j.turnId ? <><b>{nameOf(j.turnId)}</b> ist am Zug. Klick das Feld an, das {nameOf(j.turnId)} wählt.</> : 'Feld anklicken zum Öffnen.'}
+              {j.turnId ? <><b>{unitOf(j.turnId)}</b> ist am Zug. Klick das Feld an, das {unitOf(j.turnId)} wählt.</> : 'Feld anklicken zum Öffnen.'}
             </div>
             {allPlayed && <div className="jc-allplayed">Alle Fragen gespielt. Mach rechts mit dem nächsten Board weiter (die Punkte bleiben) oder beende das Spiel.</div>}
             <div className="jc-board-box" ref={boardBox}>

@@ -159,3 +159,74 @@ test('Teams bei Jeopardy: Team klaut nicht bei sich selbst, Teamwertung und Team
   await stream.waitForTimeout(6000);
   await shot(stream, 'jeopardy-team-podium');
 });
+
+test('Teams bei Jeopardy: Zug, Item-Slot und Item-Ziel gehören dem ganzen Team', async ({ browser, request }) => {
+  test.setTimeout(180_000);
+  const body = {
+    title: 'Team Items',
+    categories: ['Nintendo', 'Mario', 'Pokémon'].map((t, ci) => ({
+      title: t,
+      questions: [100, 200, 300].map((v, ri) => ({ value: v, question: `Frage ${ci + 1}.${ri + 1} zu ${t}`, answer: `GEHEIM-${ci}${ri}`, alt: [], item: ci === 0 && ri === 0 ? 'bowser' : null })),
+    })),
+  };
+  const r = await request.post('/api/jeopardy/boards', { headers: { 'X-Admin-Key': KEY }, data: body });
+  expect(r.status()).toBe(201);
+  const s = await createSession(browser);
+  const host = s.host;
+  const players: Page[] = [];
+  for (const n of NAMES) players.push((await joinAs(browser, s.invite, n)).page);
+  const [anna, ben, cem] = players;
+  const stream = await (await browser.newContext()).newPage();
+  await stream.goto(s.streamHref);
+  await stream.getByTestId('stage').waitFor();
+  await host.getByTestId('jeopardy-launcher').click();
+  await host.getByTestId('jeopardy-key').fill(KEY);
+  await host.getByTestId('jeopardy-key-submit').click();
+  await host.getByTestId('jboard-Team Items').click();
+  await setupTeams(browser, host);
+  for (const p of players) await setReady(p);
+  await host.getByTestId('jeopardy-start').click();
+  await expect(host.getByTestId('jeopardy-control')).toBeVisible();
+
+  // Nur ein Item-Slot pro Team, "Am Zug" einmal fürs ganze Team
+  const rot = stream.getByTestId('cam-team-Team Rot');
+  const gruen = stream.getByTestId('cam-team-Team Grün');
+  await expect(rot.locator('.item-slot')).toHaveCount(1);
+  await expect(gruen.locator('.item-slot')).toHaveCount(1);
+  await expect(rot).toHaveClass(/is-active/);
+  await expect(rot.locator('.turn-badge')).toHaveCount(1);
+  await expect(stream.getByTestId('jeopardy-status')).toContainText('Team Rot wählt');
+
+  // Team Rot öffnet das Item-Feld: Anzeige nennt das Team, nicht die Person
+  await host.getByTestId('jb-tile-0-0').click();
+  await expect(stream.getByTestId('jq-answering')).toContainText('Team Rot antwortet');
+  await expect(ben.getByTestId('buzzer')).toHaveText(/Dein Team ist dran/);
+  await shot(stream, 'jeopardy-team-antwortet');
+  await host.getByTestId('jc-correct').click();
+  // Beide aus Team Rot sehen "Neues Item!", Team Grün nicht
+  await expect(anna.getByTestId('item-reveal')).toBeVisible();
+  await expect(ben.getByTestId('item-reveal')).toBeVisible();
+  await expect(cem.getByTestId('item-fx-gain')).toContainText('Team Rot hat ein Item');
+  await expect(cem.getByTestId('item-reveal')).toHaveCount(0);
+  await expect(stream.getByTestId('jq-verdict')).toContainText('Team Rot');
+  await anna.getByTestId('item-reveal-close').click();
+  await ben.getByTestId('item-reveal-close').click();
+  await host.getByTestId('jc-close').click();
+
+  // Jetzt ist Team Grün dran
+  await expect(gruen).toHaveClass(/is-active/);
+  await expect(stream.getByTestId('jeopardy-status')).toContainText('Team Grün wählt');
+
+  // Ben setzt das Team-Item (Bowser) ein: Ziel ist das ganze Team Grün, die Gruppe wackelt
+  await ben.getByTestId('cam-team-Team Rot').locator('.item-slot').click();
+  await ben.getByTestId('item-use-go').click();
+  const target = ben.getByTestId('cam-team-Team Grün');
+  await expect(target).toHaveClass(/is-pickable/);
+  await expect(ben.getByTestId('cam-team-Team Rot')).toHaveClass(/not-pickable/);
+  await target.hover();
+  await shot(ben, 'jeopardy-team-ziel');
+  await ben.getByTestId('cam-Dana').click({ force: true }); // wackelt dauerhaft, ist also nie "stabil"
+  await expect(host.getByTestId('jpending-Cem-bowser')).toBeVisible();
+  await expect(host.getByTestId('jpending-Dana-bowser')).toBeVisible();
+  await expect(stream.getByTestId('item-use').first()).toContainText('Team Rot');
+});

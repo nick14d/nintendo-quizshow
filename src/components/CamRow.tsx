@@ -10,6 +10,10 @@ export interface CamCtx {
   cls?: string;
   /** Punkte zeigen: im Team nur an der letzten Kamera (gemeinsame Punkte stehen einmal da). */
   showPoints: boolean;
+  /** Item-Slot zeigen: im Team nur einmal, oben rechts an der letzten Kamera (Nick 18.12.). */
+  showSlot: boolean;
+  /** Team ist am Zug/antwortet: nur an der ersten Kamera gesetzt, damit "Am Zug" einmal pro Team steht. */
+  teamActive: boolean;
 }
 
 export interface CamFlash {
@@ -30,6 +34,8 @@ export function CamRow<P extends { id: string; teamId: string | null; hearts?: n
   showHearts,
   tileW,
   flash,
+  pickable,
+  onPick,
 }: {
   state: PublicState;
   players: P[];
@@ -39,21 +45,26 @@ export function CamRow<P extends { id: string; teamId: string | null; hearts?: n
   tileW: number;
   /** Richtig/Falsch: leuchtet im Teamspiel um das ganze Team auf. */
   flash?: CamFlash | null;
+  /** Item-Ziel wählen: im Teamspiel wackelt und zählt das ganze Team, egal welche Kamera man anklickt. */
+  pickable?: (id: string) => boolean;
+  onPick?: (id: string) => void;
 }) {
   return (
     <>
       {camGroups(state, players).map((g, gi) => {
-        if (!g.team) return <Fragment key={`solo-${gi}`}>{g.players.map((p) => render(p, { inTeam: false, showPoints: true }))}</Fragment>;
+        if (!g.team) return <Fragment key={`solo-${gi}`}>{g.players.map((p) => render(p, { inTeam: false, showPoints: true, showSlot: true, teamActive: false }))}</Fragment>;
         const n = g.players.length;
         const seam = Math.max(1, Math.floor(n / 2));
         const lead = g.players[0];
         const hearts = showHearts && lead.maxHearts !== undefined && n > 1;
         const active = !!isActive && g.players.some(isActive);
+        const pick = pickable ? g.players.find((p) => pickable(p.id)) ?? null : null;
         const heartSize = Math.max(18, Math.min(26, Math.round(tileW / 11)));
         return (
           <div
             key={g.team.id}
-            className={`cam-team-box ${active ? 'is-active' : ''} ${hearts ? 'has-hearts' : ''}`}
+            className={['cam-team-box', active && 'is-active', hearts && 'has-hearts', pickable && (pick ? 'is-pickable' : 'not-pickable')].filter(Boolean).join(' ')}
+            onClick={pick && onPick ? () => onPick(pick.id) : undefined}
             style={{ ['--pc' as string]: teamHex(g.team).hex, ['--seam' as string]: `${(seam / n) * 100}%`, ['--team-hearts-w' as string]: `${(lead.maxHearts ?? 0) * (heartSize + 3) + 12}px` } as CSSProperties}
             data-testid={`cam-team-${g.team.name}`}
           >
@@ -61,6 +72,8 @@ export function CamRow<P extends { id: string; teamId: string | null; hearts?: n
               render(p, {
                 inTeam: n > 1,
                 showPoints: i === n - 1,
+                showSlot: i === n - 1,
+                teamActive: active && i === 0,
                 cls: [i === 0 && 'is-team-first', i === n - 1 && 'is-team-last', hearts && i === seam - 1 && 'is-before-hearts', hearts && i === seam && 'is-after-hearts'].filter(Boolean).join(' '),
               }),
             )}

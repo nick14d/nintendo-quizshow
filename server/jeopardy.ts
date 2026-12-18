@@ -202,6 +202,25 @@ export class JeopardyGame {
     return this.players().find((p) => p.id === id)?.teamId ?? null;
   }
 
+  /**
+   * Wem Zug, Items und Wirkungen gehören: im Teamspiel dem ganzen Team (Nick 18.12.), sonst der Person.
+   * Teams sind während eines Jeopardy-Spiels gesperrt, die Zuordnung bleibt also stabil.
+   */
+  private unit(id: string | null): string {
+    if (!id) return '';
+    const t = this.teamOf(id);
+    return t ? `team:${t}` : id;
+  }
+
+  private sameUnit(a: string | null, b: string | null) {
+    return !!a && !!b && this.unit(a) === this.unit(b);
+  }
+
+  /** Alle Spieler, deren Einheit (Team oder Person) zu diesem Schlüssel gehört. */
+  private membersOf(key: string): string[] {
+    return this.players().filter((p) => this.unit(p.id) === key).map((p) => p.id);
+  }
+
   /** Gesperrt für diese Frage: schon falsch geantwortet, oder ein Teamkollege hat es (Team antwortet nur einmal). */
   private isLockedOut(id: string) {
     if (this.s.lockedOut.includes(id)) return true;
@@ -256,11 +275,18 @@ export class JeopardyGame {
     return ps[0]?.id ?? null;
   }
 
-  /** Reihum weiter: der Spieler nach dem, der die Frage gewählt hat. */
+  /**
+   * Reihum weiter: der Spieler nach dem, der die Frage gewählt hat. Im Teamspiel kommt immer das
+   * nächste Team dran (Teammitglieder werden übersprungen, auch bei ungleich großen Teams).
+   */
   private advanceTurn(from: string | null) {
     const ps = this.players();
     if (!ps.length) return void (this.s.turnId = null);
     const i = ps.findIndex((p) => p.id === from);
+    for (let k = 1; k <= ps.length; k++) {
+      const next = ps[(i + k + ps.length) % ps.length];
+      if (i < 0 || !this.sameUnit(next.id, from)) return void (this.s.turnId = next.id);
+    }
     this.s.turnId = ps[(i + 1) % ps.length].id;
   }
 
@@ -302,7 +328,7 @@ export class JeopardyGame {
     // Wer am Zug ist, hat die Frage gewählt und antwortet zuerst, ohne zu buzzern.
     const chooser = this.turnPlayer();
     const take = (list: string[]) => {
-      const i = chooser ? list.indexOf(chooser) : -1;
+      const i = chooser ? list.indexOf(this.unit(chooser)) : -1;
       if (i < 0) return false;
       list.splice(i, 1);
       return true;
@@ -416,7 +442,7 @@ export class JeopardyGame {
     let loss = this.s.steal ? base : Math.round(base * WRONG_FACTOR);
     const notes: string[] = [];
     // Wirkungen auf die Frage gelten für den, der sie beantworten muss (nicht fürs Klauen)
-    const owner = pid === cur.owner && !this.s.steal;
+    const owner = this.sameUnit(pid, cur.owner) && !this.s.steal;
     if (owner) {
       if (cur.mods.half) {
         // Nick: nur der Gewinn halbiert sich, der Abzug bleibt (keine krummen 125er)
@@ -441,7 +467,7 @@ export class JeopardyGame {
       }
     }
     // Blitz: doppelter Abzug (auch beim Klauen). Gelöst wird er erst bei der eigenen Frage.
-    const para = this.s.fx.paralyzed.indexOf(pid);
+    const para = this.s.fx.paralyzed.indexOf(this.unit(pid));
     if (para >= 0) {
       if (owner) this.s.fx.paralyzed.splice(para, 1);
       if (!correct) {
@@ -542,14 +568,15 @@ export class JeopardyGame {
     this.s.itemDone[ci][ri] = true;
     // Ein altes, noch offenes Angebot wird zuerst entschieden: neues Item verfällt (behalten)
     if (this.s.offer) this.resolveOffer(false);
-    if (!this.s.held[pid]) {
-      this.s.held[pid] = item;
-      this.s.gainSeq[pid] = (this.s.gainSeq[pid] ?? 0) + 1;
+    const u = this.unit(pid);
+    if (!this.s.held[u]) {
+      this.s.held[u] = item;
+      this.s.gainSeq[u] = (this.s.gainSeq[u] ?? 0) + 1;
       this.s.itemEvent = { seq: ++this.seq, kind: 'gain', playerId: pid, ci, ri, itemId: null };
       this.log('info', `${this.name(pid)} bekommt ein Item (${this.itemName(item)})`);
     } else {
       this.s.offer = { playerId: pid, itemId: item, ci, ri };
-      this.log('info', `${this.name(pid)} entscheidet: ${this.itemName(this.s.held[pid])} behalten oder gegen ${this.itemName(item)} tauschen`);
+      this.log('info', `${this.name(pid)} entscheidet: ${this.itemName(this.s.held[u])} behalten oder gegen ${this.itemName(item)} tauschen`);
     }
   }
 
@@ -565,11 +592,12 @@ export class JeopardyGame {
 
   private resolveOffer(swap: boolean) {
     const o = this.s.offer!;
-    const old = this.s.held[o.playerId];
+    const u = this.unit(o.playerId);
+    const old = this.s.held[u];
     const out = swap && old ? old : o.itemId;
     if (swap) {
-      this.s.held[o.playerId] = o.itemId;
-      this.s.gainSeq[o.playerId] = (this.s.gainSeq[o.playerId] ?? 0) + 1;
+      this.s.held[u] = o.itemId;
+      this.s.gainSeq[u] = (this.s.gainSeq[u] ?? 0) + 1;
     }
     // Das Brett, an dem getauscht wurde, ist evtl. schon gewechselt: dann nur das Ereignis ohne Feld
     if (this.s.dropped[o.ci]?.[o.ri] !== undefined) this.s.dropped[o.ci][o.ri] = out;
@@ -582,7 +610,8 @@ export class JeopardyGame {
   chooseItem(playerId: string | null, swap: unknown): string | null {
     const o = this.s.offer;
     if (!o) return 'Gerade gibt es nichts zu entscheiden.';
-    if (playerId !== null && playerId !== o.playerId) return 'Das entscheidet jemand anderes.';
+    // Im Teamspiel darf jedes Teammitglied entscheiden
+    if (playerId !== null && !this.sameUnit(playerId, o.playerId)) return 'Das entscheidet jemand anderes.';
     this.pushUndo();
     this.resolveOffer(swap === true);
     return null;
@@ -590,15 +619,17 @@ export class JeopardyGame {
 
   /** Was nur diese Person sehen darf. */
   privateState(playerId: string): JPrivateState {
+    // Im Teamspiel sieht das ganze Team das gemeinsame Item, Tauschangebot, Minen und Auge
+    const u = this.unit(playerId);
     const o = this.s.offer;
-    const held = this.s.held[playerId] ?? null;
+    const held = this.s.held[u] ?? null;
     const lens = this.lensView();
     return {
       held,
-      offer: o && o.playerId === playerId && held ? { itemId: o.itemId, oldItemId: held } : null,
-      mines: this.mineList().filter((m) => m.by === playerId).map(({ ci, ri }) => ({ ci, ri })),
-      lens: lens && lens.playerId === playerId ? lens : null,
-      gainSeq: this.s.gainSeq[playerId] ?? 0,
+      offer: o && this.sameUnit(o.playerId, playerId) && held ? { itemId: o.itemId, oldItemId: held } : null,
+      mines: this.mineList().filter((m) => this.sameUnit(m.by, playerId)).map(({ ci, ri }) => ({ ci, ri })),
+      lens: lens && this.sameUnit(lens.playerId, playerId) ? lens : null,
+      gainSeq: this.s.gainSeq[u] ?? 0,
     };
   }
 
@@ -620,7 +651,7 @@ export class JeopardyGame {
   streamState(): JStreamState {
     const pending: Record<string, string[]> = {};
     const fx = this.s.fx;
-    for (const k of ['bowser', 'chomp', 'cherry', 'star'] as const) for (const id of fx[k]) (pending[id] ??= []).push(k);
+    for (const k of ['bowser', 'chomp', 'cherry', 'star'] as const) for (const u of fx[k]) for (const id of this.membersOf(u)) (pending[id] ??= []).push(k);
     return { mines: this.mineList(), lens: this.lensView(), pending };
   }
 
@@ -632,26 +663,29 @@ export class JeopardyGame {
    */
   useItem(pid: string, target?: unknown): string | null {
     if (this.s.phase === 'final') return 'Das Spiel ist beendet.';
-    const itemId = this.s.held[pid];
-    if (!itemId) return 'Du hast kein Item.';
+    const me = this.unit(pid);
+    const itemId = this.s.held[me];
+    if (!itemId) return this.teamOf(pid) ? 'Dein Team hat kein Item.' : 'Du hast kein Item.';
     const def = itemDef(itemId);
     if (!def) return 'Unbekanntes Item.';
     const fx = this.s.fx;
-    if (fx.paralyzed.includes(pid)) return 'Du bist vom Blitz getroffen und kannst gerade keine Items nutzen.';
-    if (this.s.offer?.playerId === pid) return 'Entscheide zuerst, welches Item du behältst.';
+    if (fx.paralyzed.includes(me)) return 'Du bist vom Blitz getroffen und kannst gerade keine Items nutzen.';
+    if (this.s.offer && this.sameUnit(this.s.offer.playerId, pid)) return 'Entscheide zuerst, welches Item du behältst.';
     const cur = this.s.current;
     const questionOpen = this.s.phase === 'question' && !!cur;
-    const myTurnOnBoard = this.s.phase === 'board' && this.turnPlayer() === pid;
-    const myOpenQuestion = questionOpen && !cur!.resolved && cur!.owner === pid && !this.s.steal && this.s.answeringId === pid;
+    // Im Teamspiel ist das ganze Team am Zug bzw. beantwortet die Frage
+    const myTurnOnBoard = this.s.phase === 'board' && this.sameUnit(this.turnPlayer(), pid);
+    const myOpenQuestion = questionOpen && !cur!.resolved && this.sameUnit(cur!.owner, pid) && !this.s.steal && this.sameUnit(this.s.answeringId, pid);
     let targetId: string | null = null;
     let field: { ci: number; ri: number } | null = null;
     if (def.target === 'player') {
       if (typeof target !== 'string' || !this.players().some((p) => p.id === target)) return 'Wähle einen Spieler aus.';
       if (target === pid) return 'Du kannst das Item nicht auf dich selbst anwenden.';
       if (this.teamOf(pid) && this.teamOf(pid) === this.teamOf(target)) return 'Du kannst das Item nicht auf dein eigenes Team anwenden.';
-      if (fx.paralyzed.includes(target)) return 'Dieser Spieler ist vom Blitz getroffen. Auf ihn kannst du gerade kein Item anwenden.';
+      if (fx.paralyzed.includes(this.unit(target))) return 'Dieser Spieler ist vom Blitz getroffen. Auf ihn kannst du gerade kein Item anwenden.';
       targetId = target;
     }
+    const targetUnit = targetId ? this.unit(targetId) : '';
     if (def.target === 'field') {
       const t = target as { ci?: unknown; ri?: unknown } | null;
       const ci = Number(t?.ci);
@@ -663,10 +697,10 @@ export class JeopardyGame {
     }
     switch (itemId) {
       case 'bowser':
-        if (fx.bowser.includes(targetId!)) return 'Auf diesem Spieler liegt schon ein Bowser-Feld.';
+        if (fx.bowser.includes(targetUnit)) return 'Auf diesem Spieler liegt schon ein Bowser-Feld.';
         break;
       case 'chomp':
-        if (fx.chomp.includes(targetId!)) return 'Dieser Spieler wird schon vom Kettenhund gejagt.';
+        if (fx.chomp.includes(targetUnit)) return 'Dieser Spieler wird schon vom Kettenhund gejagt.';
         break;
       case 'oneup':
         if (!myOpenQuestion) return '1-UP geht nur, wenn deine eigene Frage offen ist und du noch nicht geantwortet hast.';
@@ -680,7 +714,7 @@ export class JeopardyGame {
       case 'star':
       case 'lens':
         if (!myTurnOnBoard) return 'Das geht nur, wenn du am Zug bist und noch kein Feld gewählt ist.';
-        if (itemId !== 'lens' && fx[itemId as 'cherry' | 'star'].includes(pid)) return 'Das wirkt bei dir schon.';
+        if (itemId !== 'lens' && fx[itemId as 'cherry' | 'star'].includes(me)) return 'Das wirkt bei dir schon.';
         if (itemId === 'lens' && this.s.lens) return 'Das Auge der Wahrheit ist schon aktiv.';
         break;
       case 'lightning':
@@ -693,22 +727,22 @@ export class JeopardyGame {
         return 'Dieses Item kann man nicht einsetzen.';
     }
     this.pushUndo();
-    delete this.s.held[pid];
+    delete this.s.held[me];
     const secretTarget = itemId === 'bowser' || itemId === 'chomp';
     this.s.itemUse = { seq: ++this.seq, playerId: pid, itemId, targetId: secretTarget ? null : targetId };
     const nm = this.itemName(itemId);
     switch (itemId) {
       case 'bowser':
-        fx.bowser.push(targetId!);
+        fx.bowser.push(targetUnit);
         break;
       case 'chomp':
-        fx.chomp.push(targetId!);
+        fx.chomp.push(targetUnit);
         break;
       case 'cherry':
-        fx.cherry.push(pid);
+        fx.cherry.push(me);
         break;
       case 'star':
-        fx.star.push(pid);
+        fx.star.push(me);
         break;
       case 'oneup':
         cur!.mods.oneUp = true;
@@ -718,7 +752,7 @@ export class JeopardyGame {
         break;
       case 'lightning':
         // Nick: Der Blitz trifft jeden, auch die Person, die ihn einsetzt
-        for (const p of this.players()) if (!fx.paralyzed.includes(p.id)) fx.paralyzed.push(p.id);
+        for (const p of this.players()) if (!fx.paralyzed.includes(this.unit(p.id))) fx.paralyzed.push(this.unit(p.id));
         break;
       case 'luma':
         this.s.luma = true;
@@ -730,8 +764,8 @@ export class JeopardyGame {
         const c = cur!;
         c.mods.booFrom = pid;
         // Persönliche Wirkungen (Kirsche, Stern) bleiben bei der Person, die abgibt: gelten für ihre nächste Frage
-        if (c.mods.cherry && !fx.cherry.includes(pid)) fx.cherry.push(pid);
-        if (c.mods.star && !fx.star.includes(pid)) fx.star.push(pid);
+        if (c.mods.cherry && !fx.cherry.includes(me)) fx.cherry.push(me);
+        if (c.mods.star && !fx.star.includes(me)) fx.star.push(me);
         c.mods.cherry = false;
         c.mods.star = false;
         c.mods.oneUp = false;
@@ -752,7 +786,7 @@ export class JeopardyGame {
   private checkChomp() {
     if (this.s.phase !== 'board') return;
     const t = this.turnPlayer();
-    const i = t ? this.s.fx.chomp.indexOf(t) : -1;
+    const i = t ? this.s.fx.chomp.indexOf(this.unit(t)) : -1;
     if (!t || i < 0) return;
     const open: [number, number][] = [];
     this.s.played.forEach((r, ci) => r.forEach((p, ri) => !p && open.push([ci, ri])));
@@ -996,11 +1030,12 @@ export class JeopardyGame {
       round: this.round,
       double: this.double,
       items: this.gameItemIds().map((id) => this.resolveItem(id)).filter((x): x is PublicItem => !!x),
-      itemHolders: Object.keys(this.s.held).filter((id) => this.players().some((p) => p.id === id)),
+      // Im Teamspiel stehen alle Mitglieder des Teams drin (gemeinsames Item)
+      itemHolders: this.players().filter((p) => this.s.held[this.unit(p.id)]).map((p) => p.id),
       itemOffer: this.s.offer?.playerId ?? null,
       itemEvent: this.s.itemEvent,
       itemUse: this.s.itemUse,
-      paralyzed: this.s.fx.paralyzed.filter((id) => this.players().some((p) => p.id === id)),
+      paralyzed: this.players().filter((p) => this.s.fx.paralyzed.includes(this.unit(p.id))).map((p) => p.id),
       luma: this.s.luma,
       lensBy: this.s.lens?.playerId ?? null,
       lensShown: !!this.s.lens && this.s.lens.ci !== null,
@@ -1028,7 +1063,8 @@ export class JeopardyGame {
       canUndo: this.canUndo(),
       history: this.history.slice(-60),
       played: this.s.played.map((r) => r.map(Boolean)),
-      held: { ...this.s.held },
+      // Je Spieler (im Teamspiel steht das Team-Item bei jedem Mitglied)
+      held: Object.fromEntries(this.players().filter((p) => this.s.held[this.unit(p.id)]).map((p) => [p.id, this.s.held[this.unit(p.id)]])),
       offer: this.s.offer ? { playerId: this.s.offer.playerId, itemId: this.s.offer.itemId } : null,
       plannedBoardId: this.plannedBoardId,
       stream: this.streamState(),

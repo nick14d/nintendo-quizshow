@@ -3,6 +3,7 @@ import type { PublicState } from '../../shared/types';
 import type { JChompRun, JItemUse, JLensView, JPublicQuestion, JPublicState, JTimer } from '../../shared/jeopardy';
 import type { PublicItem } from '../../shared/items';
 import { ItemIcon } from './ItemSlot';
+import { unitName } from '../lib/teams';
 import { sfx, soundEnabled, soundVolume, type ItemSound } from '../lib/sound';
 
 const canPlay = () => soundEnabled() && soundVolume() > 0;
@@ -49,7 +50,7 @@ export function ItemUseBanner({ j, state, itemById, silent }: { j: JPublicState;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [u?.seq]);
   if (list.length === 0) return null;
-  const name = (id: string | null) => state.players.find((p) => p.id === id)?.name ?? null;
+  const name = (id: string | null) => (id ? unitName(state, id, '') || null : null);
   return (
     <>
       {list.map((x) => x.itemId === 'lightning' && <div className="fx-lightning" key={`l${x.seq}`} data-testid="fx-lightning"><img src="/items/lightning.webp" alt="" /></div>)}
@@ -351,7 +352,7 @@ export function LensCard({ lens, state, silent }: { lens: JLensView; state: Publ
     played.current = key;
     sfx.item('lens');
   }, [key, silent]);
-  const who = state.players.find((p) => p.id === lens.playerId)?.name ?? '';
+  const who = unitName(state, lens.playerId, '');
   return (
     <div className="fx-lens" data-testid="lens-card">
       <div className="fx-lens-card">
@@ -367,7 +368,7 @@ export function LensCard({ lens, state, silent }: { lens: JLensView; state: Publ
 /** Kleine Schilder an der Frage: welche Items gerade wirken. */
 export function ModBadges({ q, state }: { q: JPublicQuestion; state: PublicState }) {
   const m = q.mods;
-  const name = (id: string | null) => state.players.find((p) => p.id === id)?.name ?? '';
+  const name = (id: string | null) => unitName(state, id, '');
   const list: { img: string; text: string; key: string }[] = [];
   if (m.half) list.push({ key: 'half', img: '/items/bowser.webp', text: 'Halbe Punkte' });
   if (m.cherry) list.push({ key: 'cherry', img: '/items/cherry.webp', text: 'Doppelte Punkte bei richtig' });
