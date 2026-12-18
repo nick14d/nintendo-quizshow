@@ -448,5 +448,17 @@
 .team-result-members { grid-area: members; font-size: 17px; font-weight: 800; opacity: .9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .team-result-score { grid-area: score; font-size: 40px; text-align: right; }
 .team-result-sub { grid-area: sub; font-size: 14px; font-weight: 850; text-align: right; opacity: .85; }
-.cam-team-box { display: flex; align-items: flex-end; border-radius: calc(var(--r-card, 14px) + 6px); border: 3px solid var(--pc);
-  background: color-mix(in srgb, var(--pc) 16%, transparent); box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+/* Teamspiel: Kacheln eines Teams hängen direkt aneinander (eine durchgehende Form, Nick 18.12.) */
+.cam-team-box { display: flex; align-items: flex-end; gap: 0; padding: 0; }
+.cam-team-box > .cam-tile:not(:first-child) { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left-width: 0; }
+.cam-team-box > .cam-tile:not(:last-child) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.cam-team-box > .cam-tile:not(:first-child) .cam-frame { border-top-left-radius: 0; }
+.cam-team-box > .cam-tile:not(:last-child) .cam-frame { border-top-right-radius: 0; }
+.cam-team-box { position: relative; border-radius: var(--r-card); transition: transform .35s var(--ease), box-shadow .3s var(--ease); }
+/* Am Zug: das ganze Team wird umrandet, nicht nur eine Kamera */
+.cam-team-box > .cam-tile.is-active { transform: none; border-color: var(--pc); box-shadow: var(--lift); }
+.cam-team-box.is-active { transform: translateY(-6px); box-shadow: 0 0 0 4px var(--yellow), 0 0 0 9px rgba(248,197,55,.28), 0 14px 28px rgba(0,0,0,.45); }
+/* Gemeinsame Herzen einmal unten in der Mitte (an der Naht), Namen und Punkte weichen aus */
+.cam-team-hearts { top: auto; right: auto; bottom: 4px; left: var(--seam); transform: translateX(-50%); z-index: 2; padding: 3px 6px; }
+.cam-team-box .cam-tile.is-before-hearts .cam-name { padding-right: calc(var(--team-hearts-w) / 2 + 8px); }
+.cam-team-box .cam-tile.is-after-hearts .cam-name { padding-left: calc(var(--team-hearts-w) / 2 + 12px); }

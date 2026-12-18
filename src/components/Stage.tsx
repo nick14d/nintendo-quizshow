@@ -196,7 +196,25 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
         )}
 
         <footer className={`stage-cams ${camRowH ? '' : 'is-empty'}`} style={{ left: PAD, right: PAD, bottom: PAD, height: camRowH, gap: camGap }}>
-          <CamRow state={state} players={rowPlayers} gap={camGap} render={(p) => <CameraTile key={p.id} {...tileProps(p)} width={tileW} />} />
+          <CamRow
+            state={state}
+            players={rowPlayers}
+            tileW={tileW}
+            showHearts={state.phase !== 'lobby'}
+            isActive={(p) => state.phase === 'round' && round?.turnPlayerId === p.id}
+            render={(p, ctx) => {
+              const t = tileProps(p);
+              return (
+                <CameraTile
+                  key={p.id}
+                  {...t}
+                  maxHearts={ctx.inTeam ? undefined : t.maxHearts}
+                  extraClass={ctx.slot ? `is-${ctx.slot}` : undefined}
+                  width={tileW}
+                />
+              );
+            }}
+          />
           {state.players.length === 0 && <div className="cams-empty">Noch keine Spieler in der Lobby</div>}
         </footer>
       </div>

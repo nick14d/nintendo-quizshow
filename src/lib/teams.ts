@@ -54,4 +54,4 @@ export function camGroups<P extends { id: string; teamId: string | null }>(state
 }
 
 /** Platz, den die Teamboxen in der Kamerareihe zusätzlich brauchen (Rahmen + Innenabstand je Seite). */
-export const TEAM_BOX_PAD = 8;
+export const TEAM_BOX_PAD = 0;
