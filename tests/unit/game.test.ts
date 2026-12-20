@@ -463,6 +463,28 @@ describe('Speedrunde und doppelte Punkte', () => {
   });
 });
 
+describe('Rundenergebnis: Punkte dieses Spiels', () => {
+  it('zeigt neben dem Gesamtstand, wie viele Punkte im Spiel dazukamen', () => {
+    const { g, ids } = setup(2, 1);
+    g.updateSettings({ pointsPerCorrect: 1, pointsForRoundWin: 2, totalGames: 2 });
+    g.startGame();
+    g.markCorrect('mario'); // Spieler 1: +1
+    g.markWrong(); // Spieler 2 raus
+    g.markWrong(); // Spieler 1 raus, gewinnt (später ausgeschieden): +2
+    g.endRound();
+    let rows = g.publicState().lastResult!.rows;
+    expect(rows.find((r) => r.playerId === ids[0])).toMatchObject({ points: 3, roundPoints: 3 });
+    expect(rows.find((r) => r.playerId === ids[1])).toMatchObject({ points: 0, roundPoints: 0 });
+    expect(g.startNextGame()).toBeNull();
+    g.markWrong(); // Spieler 2 ist dran (reihum) und fliegt raus
+    g.markWrong();
+    g.endRound();
+    rows = g.publicState().lastResult!.rows;
+    const r1 = rows.find((r) => r.playerId === ids[0])!;
+    expect(r1.points - r1.roundPoints).toBe(3); // Gesamtstand vor dem Spiel bleibt erhalten
+  });
+});
+
 describe('Countdown-Dauer und Startreihenfolge', () => {
   it('Speedrunde nutzt die eingestellte Countdown-Dauer, auch bei Änderung mitten im Zug', () => {
     const { g } = setup(2);

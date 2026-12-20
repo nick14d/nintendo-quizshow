@@ -643,6 +643,7 @@
 .jpod-1 .jpod-rank { font-size: 92px; }
 .jpod-3 .jpod-rank { font-size: 54px; }
 .jpod-score { font-size: 30px; color: var(--yellow); }
+.jpod-sub { font-size: 16px; font-weight: 850; color: var(--text-2); margin-top: 2px; }
 
 /* Übergang zur Siegerehrung: Brett nach rechts raus, Kameras nach unten weg, Plätze 4+ kommen später zurück */
 .jfinal-board-out { position: absolute; inset: 0; pointer-events: none; animation: jfinal-board-out .95s cubic-bezier(.6,0,.3,1) .15s both; }

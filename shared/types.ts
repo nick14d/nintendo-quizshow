@@ -175,7 +175,10 @@ export interface RoundResultRow {
   hearts: number;
   maxHearts: number;
   eliminated: boolean;
+  /** Gesamtpunkte nach diesem Spiel. */
   points: number;
+  /** Punkte, die in diesem Spiel dazukamen. */
+  roundPoints: number;
   correct: number;
   rank: number;
 }
