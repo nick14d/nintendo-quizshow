@@ -56,6 +56,8 @@ export interface Player {
   winScore: number;
   heartsTotal: number;
   correctThisRound: number;
+  /** Punktestand beim Start der aktuellen Runde (für "Punkte in diesem Spiel" im Rundenergebnis). */
+  pointsAtStart: number;
 }
 
 interface RoundState {
@@ -189,6 +191,7 @@ export class Game {
       winScore: 0,
       heartsTotal: 0,
       correctThisRound: 0,
+      pointsAtStart: 0,
     };
     if (inRound) p.hearts = 0;
     this.players.push(p);
@@ -395,6 +398,7 @@ export class Game {
       p.eliminated = false;
       p.eliminatedSeq = null;
       p.correctThisRound = 0;
+      p.pointsAtStart = p.points;
     }
     const cat = getCategory(categoryId)!;
     const ids = cat.fields.map((f) => f.id);
@@ -524,6 +528,7 @@ export class Game {
         maxHearts: round.hearts,
         eliminated: p.eliminated,
         points: p.points,
+        roundPoints: p.points - p.pointsAtStart,
         correct: p.correctThisRound,
         rank,
       });
@@ -537,6 +542,7 @@ export class Game {
       p.points += this.settings.pointsForRoundWin * mult;
       const row = rows.find((r) => r.playerId === id)!;
       row.points = p.points;
+      row.roundPoints = p.points - p.pointsAtStart;
     }
     for (const p of active) p.heartsTotal += p.hearts * mult;
     const result: RoundResult = {

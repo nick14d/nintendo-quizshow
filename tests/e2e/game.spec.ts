@@ -152,7 +152,11 @@ test('kompletter Ablauf: Session, Beitritt, Antworten, Herzen, Countdown, Spielw
   await host.getByTestId('show-result').click();
   await expect(stream.getByTestId('round-result')).toBeVisible();
   await host.getByTestId('show-final').click();
-  await expect(stream.getByTestId('final-result')).toContainText('Anna gewinnt die Show!');
+  // Gesamtwertung als Siegerehrung mit Podium (wie Jeopardy)
+  await expect(stream.getByTestId('final-result')).toBeVisible();
+  await expect(stream.getByTestId('status-text')).toContainText('Anna gewinnt die Show!');
+  await expect(stream.getByTestId('podium-1')).toContainText('Anna');
+  await expect(stream.getByTestId('final-standings')).toContainText('1. Anna');
 
   // Reset
   await host.getByTestId('reset-session').click();

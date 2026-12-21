@@ -3,6 +3,8 @@ import type { PublicState, RoundResult, FinalRow } from '../../shared/types';
 import { StageScaler, STAGE_H, STAGE_W } from './StageScaler';
 import { CameraTile } from './CameraTile';
 import { CamRow } from './CamRow';
+import { PodiumRestCams, PodiumView, TeamPodiumView } from './Podium';
+import type { TeamRow } from '../../shared/teams';
 import { FieldGrid } from './FieldGrid';
 import { SmoothImg } from './SmoothImg';
 import { Logo } from './Logo';
@@ -128,6 +130,7 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
       testId="spotlight-cam"
     />
   );
+  const podiumFinal = state.phase === 'final' && !!state.finalRows && !showSpot;
   const stageTheme = state.round && (state.phase === 'round' || state.phase === 'roundResult') ? state.round.theme : 'default';
 
   return (
@@ -179,7 +182,9 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
               />
             )}
             {state.phase === 'roundResult' && state.lastResult && <ResultMain result={state.lastResult} state={state} />}
-            {state.phase === 'final' && state.finalRows && <FinalMain rows={state.finalRows} showPoints={state.showPoints} state={state} />}
+            {state.phase === 'final' && state.finalRows && (
+              <FinalMain rows={state.finalRows} state={state} streamFor={streamFor} selfId={selfId ?? null} localStream={localStream ?? null} mainW={mainW} mainH={mainH} />
+            )}
             </>
           )}
           {ev && (ev.type === 'wrong' || ev.type === 'timeout') && state.phase === 'round' && (
@@ -196,7 +201,10 @@ export function Stage({ state, clockOffset, streams, selfId, localStream }: Prop
           <RoundIntro plan={intro.plan} at={intro.at} gameNo={round.gameIndex + 1} total={state.totalGames} categoryTitle={round.categoryTitle} />
         )}
 
-        <footer className={`stage-cams ${camRowH ? '' : 'is-empty'}`} style={{ left: PAD, right: PAD, bottom: PAD, height: camRowH, gap: camGap }}>
+        {podiumFinal && !state.herzTeams.length && (
+          <PodiumRestCams rows={state.finalRows!} state={state} streamFor={streamFor} selfId={selfId ?? null} localStream={localStream ?? null} tileW={tileW} left={PAD} right={PAD} bottom={PAD} height={camRowH} gap={camGap} />
+        )}
+        <footer className={`stage-cams ${camRowH ? '' : 'is-empty'} ${podiumFinal ? 'jfinal-cams-out' : ''}`} style={{ left: PAD, right: PAD, bottom: PAD, height: camRowH, gap: camGap }} aria-hidden={podiumFinal || undefined}>
           <CamRow
             state={state}
             players={rowPlayers}
@@ -320,7 +328,7 @@ function Sidebar({ state, clockOffset, hostStream, revealDelay, hideHost }: { st
           <span className="status-text display" data-testid="status-text">
             {state.phase === 'lobby' && 'Lobby'}
             {state.phase === 'roundResult' && (state.gamesPlayed >= state.totalGames ? 'Alle Spiele gespielt' : 'Spiel beendet')}
-            {state.phase === 'final' && 'Gesamtwertung'}
+            {state.phase === 'final' && finalWinnerText(state)}
           </span>
           {state.phase !== 'lobby' && <Standings state={state} />}
           {state.phase === 'lobby' && (
@@ -376,6 +384,20 @@ function Standings({ state }: { state: PublicState }) {
             </div>
           );
         })}
+      </div>
+    );
+  // Nach dem letzten Spiel: Reihenfolge und Wertung genau wie auf dem Podium
+  if (state.phase === 'final' && state.finalRows)
+    return (
+      <div className="standings" data-testid="final-standings">
+        <span className="status-label">Gesamtwertung</span>
+        {state.finalRows.map((r) => (
+          <div key={r.playerId} className="standing-row">
+            <span className="standing-name">{r.rank}. {r.name}</span>
+            <span className="standing-wins">{r.roundWins} {r.roundWins === 1 ? 'Sieg' : 'Siege'}</span>
+            <span className="standing-points">{r.score}</span>
+          </div>
+        ))}
       </div>
     );
   const rows = [...state.players].sort((a, b) => b.roundWins - a.roundWins || b.points - a.points);
@@ -495,7 +517,7 @@ function JeopardyLobbyMain({ state }: { state: PublicState }) {
   );
 }
 
-function ResultMain({ result, state }: { result: RoundResult; state: PublicState }) {
+function ResultMain({ result, state, still }: { result: RoundResult; state: PublicState; still?: boolean }) {
   const winners = result.rows.filter((r) => result.winnerIds.includes(r.playerId));
   const reasonText = {
     allEliminated: 'Alle Herzen sind aufgebraucht.',
@@ -505,7 +527,7 @@ function ResultMain({ result, state }: { result: RoundResult; state: PublicState
   }[result.reason];
   const wTeam = winningTeam(state, result.winnerIds);
   return (
-    <div className="result-main round-enter" data-testid="round-result">
+    <div className={`result-main ${still ? '' : 'round-enter'}`} data-testid={still ? undefined : 'round-result'}>
       <div className="result-head">
         <span className="eyebrow">Spiel {result.gameIndex + 1} · {result.categoryTitle}</span>
         <h1 className="result-title">
@@ -521,7 +543,18 @@ function ResultMain({ result, state }: { result: RoundResult; state: PublicState
         </h1>
         <span className="muted result-reason">{reasonText}</span>
       </div>
-      <div className="result-table">
+      {/* Platzierung gilt nur für dieses Spiel. Punkte: groß was in diesem Spiel dazukam, klein der Gesamtstand,
+          damit "5. Platz mit 12 P" nicht wie ein Fehler aussieht (Nick 21.12.). */}
+      <div className={`result-table ${state.showPoints ? 'with-points' : ''}`}>
+        <div className="result-row header">
+          <span className="rank" />
+          <span className="rname">Platzierung in diesem Spiel</span>
+          <span />
+          <span />
+          <span />
+          {state.showPoints && <span className="rpoints">Dieses Spiel</span>}
+          {state.showPoints && <span className="rtotal">Gesamt</span>}
+        </div>
         {result.rows.map((r) => (
           <div key={r.playerId} className={`result-row ${result.winnerIds.includes(r.playerId) ? 'winner' : ''} ${r.eliminated ? 'out' : ''}`}>
             <span className="rank display">{r.rank}.</span>
@@ -529,7 +562,8 @@ function ResultMain({ result, state }: { result: RoundResult; state: PublicState
             <Hearts hearts={r.hearts} max={r.maxHearts} size={24} />
             <span className="rstat">{r.correct} richtig</span>
             {r.eliminated ? <span className="rtag out">Ausgeschieden</span> : <span className="rtag">Im Spiel</span>}
-            {state.showPoints && <span className="rpoints">{r.points} P</span>}
+            {state.showPoints && <span className="rpoints" data-testid={`round-points-${r.name}`}>{(r.roundPoints ?? 0) >= 0 ? '+' : '−'}{Math.abs(r.roundPoints ?? 0)} P</span>}
+            {state.showPoints && <span className="rtotal" data-testid={`total-points-${r.name}`}>{r.points} P</span>}
           </div>
         ))}
       </div>
@@ -537,58 +571,46 @@ function ResultMain({ result, state }: { result: RoundResult; state: PublicState
   );
 }
 
-function FinalMain({ rows, showPoints, state }: { rows: FinalRow[]; showPoints: boolean; state: PublicState }) {
-  const top = rows.filter((r) => r.rank === 1);
-  const teams = state.herzTeams;
-  const topTeams = teams.filter((r) => r.rank === 1);
-  const title = teams.length
-    ? topTeams.length === 1 ? `${teamById(state, topTeams[0].teamId)?.name} gewinnt die Show!` : 'Gleichstand an der Spitze'
-    : top.length === 1 ? `${top[0].name} gewinnt die Show!` : `Gleichstand an der Spitze`;
+/** Gesamtwertung: Siegerehrung mit Podium wie bei Jeopardy (Nick 21.12.). */
+function FinalMain({ rows, state, streamFor, selfId, localStream, mainW, mainH }: { rows: FinalRow[]; state: PublicState; streamFor: (id: string) => MediaStream | null; selfId: string | null; localStream: MediaStream | null; mainW: number; mainH: number }) {
+  const wins = (n: number) => `${n} ${n === 1 ? 'Spielsieg' : 'Spielsiege'}`;
+  const common = { state, streamFor, selfId, localStream, mainW, mainH, testId: 'final-result' };
+  const teamRows = herzTeamPodiumRows(state);
   return (
-    <div className="result-main final round-enter" data-testid="final-result">
-      <div className="result-head">
-        <span className="eyebrow">Gesamtwertung</span>
-        <h1 className="result-title">{title}</h1>
-      </div>
-      {teams.length > 0 && (
-        <div className="team-result" data-testid="final-teams">
-          {teams.map((r) => {
-            const t = teamById(state, r.teamId);
-            const c = teamHex(t);
-            return (
-              <div key={r.teamId} className={`team-result-card ${r.rank === 1 ? 'winner' : ''}`} style={{ ['--pc' as string]: c.hex, ['--pc-ink' as string]: c.ink }}>
-                <span className="team-result-rank display">{r.rank}.</span>
-                <span className="team-result-name display">{t?.name}</span>
-                <span className="team-result-members">{state.players.filter((p) => p.teamId === r.teamId).map((p) => p.name).join(' · ')}</span>
-                <span className="team-result-score display">{r.score}</span>
-                <span className="team-result-sub">{r.wins} {r.wins === 1 ? 'Spielsieg' : 'Spielsiege'}</span>
-              </div>
-            );
-          })}
+    <>
+      {/* Übergang: Das letzte Rundenergebnis fliegt nach rechts weg, dann beginnt die Siegerehrung */}
+      {state.lastResult && (
+        <div className="jfinal-board-out" aria-hidden="true">
+          <ResultMain result={state.lastResult} state={state} still />
         </div>
       )}
-      <div className="result-table">
-        <div className="result-row header">
-          <span className="rank" />
-          <span className="rname">Name</span>
-          <span className="rstat">Spielsiege</span>
-          <span className="rstat">Herzen übrig</span>
-          {showPoints && <span className="rstat">Punkte</span>}
-          <span className="rpoints">Wertung</span>
-        </div>
-        {rows.map((r) => (
-          <div key={r.playerId} className={`result-row ${r.rank === 1 ? 'winner' : ''}`}>
-            <span className="rank display">{r.rank}.</span>
-            <span className="rname"><TeamDot state={state} playerId={r.playerId} />{r.name}</span>
-            <span className="rstat">{r.roundWins}</span>
-            <span className="rstat">{r.heartsTotal}</span>
-            {showPoints && <span className="rstat">{r.points}</span>}
-            <span className="rpoints display">{r.score}</span>
-          </div>
-        ))}
-      </div>
-    </div>
+      {teamRows.length ? (
+        <TeamPodiumView {...common} rows={teamRows} subOf={(r) => wins(state.herzTeams.find((t) => t.teamId === r.team.id)?.wins ?? 0)} />
+      ) : (
+        <PodiumView {...common} rows={rows.map((r) => ({ playerId: r.playerId, name: r.name, score: r.score, rank: r.rank, sub: wins(r.roundWins) }))} />
+      )}
+    </>
   );
+}
+
+/** "X gewinnt die Show!" für die Seitenleiste während der Siegerehrung. */
+function finalWinnerText(state: PublicState): string {
+  if (state.herzTeams.length) {
+    const top = state.herzTeams.filter((r) => r.rank === 1);
+    return top.length === 1 ? `${teamById(state, top[0].teamId)?.name ?? 'Team'} gewinnt die Show!` : 'Gleichstand an der Spitze';
+  }
+  const top = state.finalRows?.filter((r) => r.rank === 1) ?? [];
+  return top.length === 1 ? `${top[0].name} gewinnt die Show!` : top.length > 1 ? 'Gleichstand an der Spitze' : 'Gesamtwertung';
+}
+
+/** Teamwertung von Letztes Herz als Podium-Zeilen. */
+function herzTeamPodiumRows(state: PublicState): TeamRow[] {
+  return state.herzTeams
+    .map((r) => {
+      const team = teamById(state, r.teamId);
+      return team ? { team, memberIds: state.players.filter((p) => p.teamId === r.teamId).map((p) => p.id), score: r.score, rank: r.rank } : null;
+    })
+    .filter((r): r is TeamRow => !!r);
 }
 
 

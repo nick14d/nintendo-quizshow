@@ -39,7 +39,7 @@ export function ResultPanel({ hs, send, nextCategoryTitle }: Props) {
             <button className="btn btn-sm" disabled={!hs.canUndo} onClick={() => send({ type: 'undo' })}>Spielende rückgängig</button>
           </div>
           <table className="host-table">
-            <thead><tr><th>#</th><th>Name</th><th>Herzen</th><th>Richtig</th><th>Punkte</th></tr></thead>
+            <thead><tr><th>#</th><th>Name</th><th>Herzen</th><th>Richtig</th><th>Punkte Spiel</th><th>Gesamt</th></tr></thead>
             <tbody>
               {last.rows.map((r) => (
                 <tr key={r.playerId} className={last.winnerIds.includes(r.playerId) ? 'winner' : ''}>
@@ -47,6 +47,7 @@ export function ResultPanel({ hs, send, nextCategoryTitle }: Props) {
                   <td>{r.name}{r.eliminated ? <span className="muted"> · raus</span> : ''}</td>
                   <td><Hearts hearts={r.hearts} max={r.maxHearts} size={16} /></td>
                   <td>{r.correct}</td>
+                  <td>{(r.roundPoints ?? 0) >= 0 ? '+' : '−'}{Math.abs(r.roundPoints ?? 0)}</td>
                   <td>{r.points}</td>
                 </tr>
               ))}
