@@ -698,7 +698,7 @@
 .clue-full { max-width: 100%; height: 100%; object-fit: contain; }
 .clue-bar { flex: none; width: 100%; display: flex; flex-direction: column; gap: 8px; }
 .clue-track { height: 30px; border-radius: 9px; overflow: hidden; background: rgba(0,0,0,.36); box-shadow: inset 0 0 0 1px var(--jb-border); }
-.clue-fill { display: block; width: 100%; height: 100%; background: var(--jb-accent); transform-origin: right; }
+.clue-fill { display: block; width: 100%; height: 100%; transform-origin: right; }
 .clue-steps { display: grid; grid-template-columns: repeat(5, 1fr); }
 .clue-step { font-size: 36px; line-height: 1.15; text-align: center; color: color-mix(in srgb, var(--jb-text) 55%, transparent); transition: color .2s, transform .25s var(--ease); }
 .clue-step.is-now { color: var(--jb-value); transform: scale(1.28); }
@@ -729,6 +729,9 @@
 .cstrip-item { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .cstrip-item .clue-pixel { height: 64px; border-radius: 8px; background: var(--bg-2); }
 .cstrip-item b { font-weight: 400; font-size: 15px; color: var(--yellow); }
+.csharp { display: flex; align-items: center; gap: 8px; }
+.csharp input { flex: 1 1 0; min-width: 0; accent-color: var(--yellow); }
+.csharp b { min-width: 44px; text-align: right; font-weight: 400; font-size: 17px; color: var(--yellow); }
 .jbait { margin-top: -6px; }
 .jmedia.is-over { border-color: var(--yellow); background: #2a2412; }
 .jed-tile-media.has-luma { right: 34px; }

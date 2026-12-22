@@ -1,13 +1,16 @@
-import { CLUE_MAX_LEVEL } from '../../shared/jeopardy';
+import { CLUE_SHARP } from '../../shared/jeopardy';
 
 /** Klötzchen an der längeren Seite je Stufe, grob → fein. Das ganz scharfe Bild kommt erst mit der Lösung. */
 const BLOCKS = [7, 12, 19, 30, 52];
 
+/** Ab dieser Länge wird eine Stufe als WebP statt PNG gespeichert, damit Boards klein bleiben. */
+const PNG_MAX = 24_000;
+
 /**
  * Rechnet ein Bild in fünf winzige Fassungen um (ein Pixel = ein Klötzchen). Die Bühne vergrößert sie ohne
- * Weichzeichnen. So bekommen Spieler das echte Bild vor der Auflösung nie geschickt.
+ * Weichzeichnen. sharp vervielfacht die Klötzchen aller Stufen. So bekommen Spieler das echte Bild vor der Auflösung nie geschickt.
  */
-export async function pixelate(url: string): Promise<{ levels: string[]; ratio: number }> {
+export async function pixelate(url: string, sharp = CLUE_SHARP.std): Promise<{ levels: string[]; ratio: number }> {
   const img = new Image();
   img.src = url;
   await img.decode();
@@ -31,11 +34,11 @@ export async function pixelate(url: string): Promise<{ levels: string[]; ratio: 
       [src, cw, ch] = [c, nw, nh];
     }
   };
-  const levels = BLOCKS.map((n) => {
-    const s = n / Math.max(w, h);
+  const levels = BLOCKS.map((b) => {
+    const s = Math.round(b * sharp) / Math.max(w, h);
     const c = shrink(Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s)));
     const png = c.toDataURL('image/png');
-    return png.length <= CLUE_MAX_LEVEL ? png : c.toDataURL('image/webp', 0.9);
+    return png.length <= PNG_MAX ? png : c.toDataURL('image/webp', 0.9);
   });
   return { levels, ratio: Math.max(0.1, Math.min(10, w / h)) };
 }

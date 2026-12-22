@@ -37,7 +37,9 @@ export const CLUE_SECONDS = [5, 8, 12];
 export const CLUE_DEFAULT_SECONDS = 8;
 export const CLUE_MAX_WORD = 40;
 /** Größte erlaubte Länge einer Pixelstufe (kleine Bilddatei als Data-URL). */
-export const CLUE_MAX_LEVEL = 24_000;
+export const CLUE_MAX_LEVEL = 60_000;
+/** Schärfe eines Pixelbilds als Faktor auf die Klötzchenzahl: 1 = Standard, größer = schärfer. */
+export const CLUE_SHARP = { min: 0.5, max: 2.5, step: 0.1, std: 1 };
 
 export type JClueKind = 'words' | 'pixel';
 
@@ -49,6 +51,10 @@ export interface JClue {
   levels: string[];
   /** Medien-ID, aus der levels berechnet wurde. */
   levelsOf: string | null;
+  /** Eingestellte Schärfe (CLUE_SHARP). */
+  sharp: number;
+  /** Schärfe, mit der levels berechnet wurde. */
+  levelsSharp: number;
   /** Seitenverhältnis des Bilds (Breite / Höhe). */
   ratio: number;
   seconds: number;
@@ -56,10 +62,10 @@ export interface JClue {
 
 export const CLUE_QUESTION: Record<JClueKind, string> = { words: 'Was wird hier gesucht?', pixel: 'Was ist auf dem Bild zu sehen?' };
 
-export const emptyClue = (kind: JClueKind): JClue => ({ kind, words: CLUE_STEPS.map(() => ''), levels: [], levelsOf: null, ratio: 1, seconds: CLUE_DEFAULT_SECONDS });
+export const emptyClue = (kind: JClueKind): JClue => ({ kind, words: CLUE_STEPS.map(() => ''), levels: [], levelsOf: null, sharp: CLUE_SHARP.std, levelsSharp: CLUE_SHARP.std, ratio: 1, seconds: CLUE_DEFAULT_SECONDS });
 
-/** Pixelbild ohne passende Stufen (neu, ausgetauscht oder ganze Kategorie umgestellt). */
-export const needsLevels = (q: Pick<JQuestion, 'clue' | 'image'>) => q.clue?.kind === 'pixel' && !!q.image && (q.clue.levelsOf !== q.image || q.clue.levels.length !== CLUE_STEPS.length);
+/** Pixelbild ohne passende Stufen (neu, ausgetauscht, andere Schärfe oder ganze Kategorie umgestellt). */
+export const needsLevels = (q: Pick<JQuestion, 'clue' | 'image'>) => q.clue?.kind === 'pixel' && !!q.image && (q.clue.levelsOf !== q.image || q.clue.levelsSharp !== q.clue.sharp || q.clue.levels.length !== CLUE_STEPS.length);
 
 /**
  * Wiedergabe von Ton/Video, vom Host gesteuert. Position zum Zeitpunkt at (Serverzeit) ist pos Sekunden;

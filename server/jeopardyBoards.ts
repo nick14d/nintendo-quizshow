@@ -12,7 +12,7 @@ import {
   CLUE_DEFAULT_SECONDS,
   CLUE_MAX_LEVEL,
   CLUE_MAX_WORD,
-  CLUE_SECONDS,
+  CLUE_SECONDS, CLUE_SHARP,
   CLUE_STEPS,
   DEFAULT_DESIGN,
   DEFAULT_VALUES,
@@ -410,19 +410,28 @@ export class JeopardyBoards {
 
 const LEVEL_RE = /^data:image\/(webp|png);base64,[A-Za-z0-9+/]+=*$/;
 
+/** Auf eine Nachkommastelle, damit Regler und Server denselben Wert vergleichen. Boards ohne Angabe: Standard. */
+function clueSharp(v: unknown) {
+  const n = Math.round(Number(v) * 10) / 10;
+  return Number(v) > 0 ? Math.max(CLUE_SHARP.min, Math.min(CLUE_SHARP.max, n)) : CLUE_SHARP.std;
+}
+
 function normalizeClue(raw: unknown, image: string | null): JClue | null {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<JClue>;
   if (r.kind !== 'words' && r.kind !== 'pixel') return null;
   const words = Array.isArray(r.words) ? r.words : [];
   const lv = Array.isArray(r.levels) ? r.levels : [];
-  // Pixelstufen gelten nur für das Bild, aus dem sie berechnet wurden
-  const ok = !!image && r.levelsOf === image && lv.length === CLUE_STEPS.length && lv.every((l) => typeof l === 'string' && l.length <= CLUE_MAX_LEVEL && LEVEL_RE.test(l));
+  // Pixelstufen gelten nur für das Bild und die Schärfe, mit denen sie berechnet wurden
+  const sharp = clueSharp(r.sharp);
+  const ok = !!image && r.levelsOf === image && clueSharp(r.levelsSharp) === sharp && lv.length === CLUE_STEPS.length && lv.every((l) => typeof l === 'string' && l.length <= CLUE_MAX_LEVEL && LEVEL_RE.test(l));
   const ratio = Number(r.ratio);
   return {
     kind: r.kind,
     words: CLUE_STEPS.map((_, i) => line(words[i], CLUE_MAX_WORD)),
     levels: ok ? lv : [],
     levelsOf: ok ? image : null,
+    sharp,
+    levelsSharp: sharp,
     ratio: Number.isFinite(ratio) && ratio > 0 ? Math.max(0.1, Math.min(10, ratio)) : 1,
     seconds: CLUE_SECONDS.includes(Number(r.seconds)) ? Number(r.seconds) : CLUE_DEFAULT_SECONDS,
   };

@@ -51,6 +51,20 @@ export function ClueStage({ q, clue, clockOffset, silent }: { q: JPublicQuestion
   );
 }
 
+/** Balkenfarbe nach Rest: voll grün, zur Mitte gelb, am Ende rot. */
+const BAR_COLORS: [rest: number, rgb: [number, number, number]][] = [
+  [1, [53, 196, 111]],
+  [0.5, [248, 197, 55]],
+  [0.1, [228, 49, 43]],
+];
+
+export function barColor(rest: number) {
+  const i = rest >= BAR_COLORS[1][0] ? 0 : 1;
+  const [[r0, a], [r1, b]] = [BAR_COLORS[i], BAR_COLORS[i + 1]];
+  const t = Math.max(0, Math.min(1, (r0 - rest) / (r0 - r1)));
+  return `rgb(${a.map((x, k) => Math.round(x + (b[k] - x) * t)).join(', ')})`;
+}
+
 /** Der Balken läuft von links leer: Was noch gefüllt ist, liegt über den Punkten, die es noch gibt. */
 export function ClueBar({ clue, clockOffset }: { clue: JPublicClue; clockOffset: number }) {
   const fill = useRef<HTMLSpanElement>(null);
@@ -59,7 +73,11 @@ export function ClueBar({ clue, clockOffset }: { clue: JPublicClue; clockOffset:
     const total = clue.stepMs * CLUE_STEPS.length;
     const draw = () => {
       const e = clue.elapsed + (clue.running ? Math.max(0, Date.now() + clockOffset - clue.at) : 0);
-      if (fill.current) fill.current.style.transform = `scaleX(${Math.max(0, 1 - e / total)})`;
+      const rest = Math.max(0, 1 - e / total);
+      if (fill.current) {
+        fill.current.style.transform = `scaleX(${rest})`;
+        fill.current.style.backgroundColor = barColor(rest);
+      }
       if (clue.running && e < total) raf = requestAnimationFrame(draw);
     };
     draw();
