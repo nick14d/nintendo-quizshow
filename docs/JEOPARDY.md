@@ -87,3 +87,26 @@ gesperrt), `revealed`, `lastJudgement`, Verlauf, Undo-Stapel (Snapshots wie bei 
 - Tintenmine: nur Leger und Streamview sehen sie; wer das Feld wählt, hat 10 s (Nick 17.12., vorher 15 s) (großer Timer), dann "Zeit!", der Host bewertet.
 - Host-Timer: 5/10/15/20 s an jeder offenen Frage.
 - Abzug bei Falsch: immer die Hälfte des Feldwerts (auch beim Klauen, wo auch der Gewinn halb ist).
+
+## Countdown-Felder (seit 22.12.2026, Nicks Idee)
+
+Ein Feld hat eine Art: normale Frage, **Hinweise** (5 Wörter) oder **Pixelbild** (Bild wird in 5 Stufen schärfer). Einstellbar pro Feld oder für eine ganze Kategorie (`JQuestion.clue`, `shared/jeopardy.ts`).
+
+- Alle dürfen buzzern, egal wer das Feld gewählt hat. Kein Vorteil für den Wähler, kein Klauen.
+- Die Zahl auf dem Brett ist nur ein Köder. Es zählen 500, 400, 300, 200, 100 (Doppelte-Punkte-Board: verdoppelt), je nachdem, in welcher Stufe gebuzzert wird. In der Streamview verrät vorher nichts, dass es ein Countdown-Feld ist.
+- Host öffnet das Feld, liest vor, klickt "Countdown starten". Tempo pro Stufe 5, 8 oder 12 s (Balken 25, 40 oder 60 s).
+- Buzzern hält den Balken an. Richtig: Punkte der Stufe. Falsch: halbe Punkte der Stufe Abzug, Person oder Team für dieses Feld gesperrt, Balken läuft für die anderen weiter.
+- Balken leer: Buzzer zu. Host löst auf oder gibt den Buzzer noch einmal für 100 frei.
+- Pause, "Brett zeigen", Sperren und manuelles Antwortrecht halten den Balken an. Rückgängig stellt ihn angehalten wieder her.
+- Geheimhaltung: Ein Hinweis oder eine Pixelstufe geht erst an Spieler und Stream, wenn die Stufe erreicht ist. Die Stufen sind winzige Bilder, die der Editor berechnet (`src/jeopardy/pixelate.ts`). Das echte Bild gibt es erst beim Auflösen.
+
+| Item | Auf einem Countdown-Feld |
+|---|---|
+| Bowser, Doppelkirsche, Superstern | Wirken nicht und bleiben für die nächste normale Frage erhalten |
+| 1-UP, Boo-Hoo | Nicht einsetzbar, Item bleibt im Slot |
+| Kettenhund | Darf das Feld wegschnappen und ist verbraucht, danach buzzern trotzdem alle |
+| Auge der Wahrheit | Zeigt, dass es ein Countdown-Feld ist, dazu nur ersten Hinweis oder gröbste Pixelstufe |
+| Blitz | Falsch kostet das Doppelte (bei 500 also 500), bleibt bis zur eigenen normalen Frage |
+| Luma | Feld leuchtet wie üblich, Tipp erscheint erst mit dem Start des Countdowns |
+| Tintenmine | Ganzer Balken läuft für alle in 10 s ab (2 s pro Stufe) |
+| Itembox auf dem Feld | Geht an die Person, die richtig buzzert, sonst fliegt sie raus |

@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { compressVideo } from './compressVideo';
 import type { HostState } from '../../shared/types';
-import { J_LIMITS, J_PRESETS, boardProblems, questionMissing, type JBoard, type JDesign, type JQuestion } from '../../shared/jeopardy';
+import { CLUE_QUESTION, CLUE_STEPS, J_LIMITS, J_PRESETS, boardProblems, emptyClue, needsLevels, questionMissing, type JBoard, type JClue, type JClueKind, type JDesign, type JQuestion } from '../../shared/jeopardy';
 import { ApiError, jApi, mediaKind, mediaUrl, type AdminItem } from './api';
 import { ITEMS_PER_GAME } from '../../shared/items';
 import { ITEMBOX_IMG } from './ItemSlot';
 import { BoardView } from './BoardView';
+import { KindPicker, PixelStrip, TempoPicker, WordsForm } from './ClueForm';
+import { CLUE_NAME } from './ClueStage';
+import { pixelate } from './pixelate';
 import { KeyGate } from './KeyGate';
 import { JeopardyStage } from './JeopardyStage';
 import { emptyCategory, emptyQuestion, previewState, rowCount } from './draft';
@@ -41,6 +44,11 @@ export function JeopardyEditor({ hs, boardId, adminKey, setAdminKey, onClose }: 
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [confirmDeleteCat, setConfirmDeleteCat] = useState<number | null>(null);
   const [items, setItems] = useState<AdminItem[]>([]);
+  /** Vorschau eines Countdown-Felds: welche Stufe zu sehen ist. */
+  const [phase, setPhase] = useState(0);
+  const [askNormal, setAskNormal] = useState<number | null>(null);
+  /** Bilder, die sich nicht verpixeln ließen (sonst würde es endlos neu versucht). */
+  const [badPixels, setBadPixels] = useState<string[]>([]);
   const boxRef = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ w: 1100, h: 620 });
 
@@ -95,6 +103,24 @@ export function JeopardyEditor({ hs, boardId, adminKey, setAdminKey, onClose }: 
     setDirty(true);
     setMsg(null);
   }, []);
+
+  // Pixelbilder ohne Stufen nachrechnen: nach dem Hochladen, Austauschen oder Umstellen einer ganzen Kategorie
+  const todo = draft?.categories.flatMap((c) => c.questions).find((q) => needsLevels(q) && !badPixels.includes(q.image!))?.image ?? null;
+  useEffect(() => {
+    if (!todo) return;
+    let alive = true;
+    pixelate(mediaUrl(todo)!)
+      .then((r) => {
+        if (!alive) return;
+        update((b) => {
+          for (const c of b.categories) for (const q of c.questions) if (q.image === todo && q.clue?.kind === 'pixel') Object.assign(q.clue, r, { levelsOf: todo });
+        });
+      })
+      .catch(() => alive && setBadPixels((l) => [...l, todo]));
+    return () => {
+      alive = false;
+    };
+  }, [todo, update]);
 
   const save = useCallback(async () => {
     if (!draft || busy) return;
@@ -238,6 +264,13 @@ export function JeopardyEditor({ hs, boardId, adminKey, setAdminKey, onClose }: 
                 {previewOpen && (
                   <label className="check small"><input type="checkbox" checked={showAnswer} onChange={(e) => setShowAnswer(e.target.checked)} /> Antwort aufgedeckt</label>
                 )}
+                {previewOpen && selQ?.clue && !showAnswer && (
+                  <div className="segmented small" data-testid="jed-preview-phase">
+                    {CLUE_STEPS.map((v, i) => (
+                      <button key={v} className={phase === i ? 'on' : ''} onClick={() => setPhase(i)}>{v}</button>
+                    ))}
+                  </div>
+                )}
                 {previewOpen && <button className="btn btn-sm btn-ghost" onClick={() => setSel(null)}>Brett zeigen</button>}
               </>
             )}
@@ -260,12 +293,12 @@ export function JeopardyEditor({ hs, boardId, adminKey, setAdminKey, onClose }: 
                 tileExtra={(ci, ri) => {
                   const q = draft.categories[ci].questions[ri];
                   const miss = questionMissing(q);
-                  const media = [q.image && 'Bild', q.video && 'Video', q.audio && 'Ton'].filter(Boolean).join(' · ');
+                  const media = q.clue ? CLUE_NAME[q.clue.kind] : [q.image && 'Bild', q.video && 'Video', q.audio && 'Ton'].filter(Boolean).join(' · ');
                   return (
                     <span className="jed-tile-meta">
                       <span className={`jed-dot ${miss.length ? 'bad' : 'ok'}`} title={miss.length ? `Fehlt: ${miss.join(', ')}` : 'Vollständig'} data-testid={`jed-dot-${ci}-${ri}`} data-ok={miss.length ? '0' : '1'} />
-                      <span className="jed-tile-q">{q.question || 'Frage fehlt'}</span>
-                      {media && <span className="jed-tile-media">{media}</span>}
+                      <span className="jed-tile-q">{q.clue ? q.answer || 'Antwort fehlt' : q.question || 'Frage fehlt'}</span>
+                      {media && <span className={`jed-tile-media ${q.clue ? 'is-clue' : ''} ${q.lumaTip ? 'has-luma' : ''}`} data-testid={`jed-tile-media-${ci}-${ri}`}>{media}</span>}
                       {q.item && (
                         <span className="jed-tile-item" data-testid={`jed-tile-item-${ci}-${ri}`}>
                           <img src={ITEMBOX_IMG} alt="" />
@@ -284,7 +317,7 @@ export function JeopardyEditor({ hs, boardId, adminKey, setAdminKey, onClose }: 
               />
             ) : (
               <div className="jed-preview" style={{ width: box.w, height: Math.min(box.h, (box.w * 9) / 16) }} data-testid="jed-preview">
-                <JeopardyStage state={previewState(hs.publicState, draft, previewOpen, showAnswer)} clockOffset={0} streams={new Map()} contained />
+                <JeopardyStage state={previewState(hs.publicState, draft, previewOpen, showAnswer, phase)} clockOffset={0} streams={new Map()} contained />
               </div>
             )}
           </div>
@@ -323,6 +356,7 @@ export function JeopardyEditor({ hs, boardId, adminKey, setAdminKey, onClose }: 
               pos={`${sel.ri + 1}. Frage`}
               adminKey={adminKey}
               items={items}
+              pixelError={!!selQ.image && badPixels.includes(selQ.image)}
               usedItems={draft.categories.flatMap((c, ci) => c.questions.map((x, ri) => (x.item && !(ci === sel.ci && ri === sel.ri) ? x.item : null))).filter((x): x is string => !!x)}
               onChange={(fn) => update((b) => fn(b.categories[sel.ci].questions[sel.ri]))}
               onNext={() => {
@@ -341,6 +375,13 @@ export function JeopardyEditor({ hs, boardId, adminKey, setAdminKey, onClose }: 
                 <span>Name</span>
                 <input className="input" autoFocus value={draft.categories[sel.ci].title} maxLength={J_LIMITS.maxCategoryTitle} placeholder="z. B. Pokémon" onChange={(e) => update((b) => void (b.categories[sel.ci].title = e.target.value))} data-testid="jed-cat-title" />
               </label>
+              <CategoryKind
+                key={draft.categories[sel.ci].id}
+                questions={draft.categories[sel.ci].questions}
+                ask={askNormal === sel.ci}
+                setAsk={(on) => setAskNormal(on ? sel.ci : null)}
+                onChange={(fn) => update((b) => b.categories[sel.ci].questions.forEach(fn))}
+              />
               <div className="field">
                 <span>Farbe der Kopfzeile</span>
                 <div className="jswatches">
@@ -396,29 +437,74 @@ export function JeopardyEditor({ hs, boardId, adminKey, setAdminKey, onClose }: 
   );
 }
 
-function QuestionForm({ q, catTitle, pos, adminKey, items, usedItems, onChange, onNext }: { q: JQuestion; catTitle: string; pos: string; adminKey: string; items: AdminItem[]; usedItems: string[]; onChange: (fn: (q: JQuestion) => void) => void; onNext: () => void }) {
+/** Alle Felder einer Kategorie auf einmal umstellen, z. B. eine ganze Hinweis-Kategorie. */
+function CategoryKind({ questions, ask, setAsk, onChange }: { questions: JQuestion[]; ask: boolean; setAsk: (on: boolean) => void; onChange: (fn: (q: JQuestion) => void) => void }) {
+  const kinds = new Set(questions.map((q) => q.clue?.kind ?? null));
+  const tempi = new Set(questions.map((q) => q.clue?.seconds));
+  const set = (kind: JClueKind | null) => onChange((q) => void (q.clue = kind ? { ...(q.clue ?? emptyClue(kind)), kind } : null));
+  const loses = questions.some((q) => q.clue?.words.some((w) => w.trim()));
+  return (
+    <>
+      <div className="field">
+        <span>Art aller Felder in dieser Kategorie</span>
+        <KindPicker value={kinds.size === 1 ? [...kinds][0] : undefined} onPick={(k) => (k === null && loses ? setAsk(true) : set(k))} testId="jed-catkind" />
+        {kinds.size > 1 && <span className="muted small">Gemischt. Ein Klick stellt alle Felder um.</span>}
+      </div>
+      {ask && (
+        <div className="confirm">
+          <span className="small">Alle Felder zu normalen Fragen machen? Die Hinweiswörter dieser Kategorie gehen verloren.</span>
+          <div className="confirm-actions">
+            <button className="btn btn-sm btn-danger" onClick={() => { set(null); setAsk(false); }} data-testid="jed-catkind-confirm">Ja, umstellen</button>
+            <button className="btn btn-sm btn-ghost" onClick={() => setAsk(false)}>Abbrechen</button>
+          </div>
+        </div>
+      )}
+      {!kinds.has(null) && <TempoPicker value={tempi.size === 1 ? [...tempi][0] : undefined} onPick={(s) => onChange((q) => void (q.clue && (q.clue.seconds = s)))} />}
+    </>
+  );
+}
+
+function QuestionForm({ q, catTitle, pos, adminKey, items, pixelError, usedItems, onChange, onNext }: { q: JQuestion; catTitle: string; pos: string; adminKey: string; items: AdminItem[]; pixelError: boolean; usedItems: string[]; onChange: (fn: (q: JQuestion) => void) => void; onNext: () => void }) {
   const miss = questionMissing(q);
   const [altText, setAltText] = useState(q.alt.join('\n'));
+  // Beim Umschalten auf "Normale Frage" und zurück bleiben die Hinweise erhalten
+  const lastClue = useRef<JClue | null>(null);
+  const setKind = (kind: JClueKind | null) => {
+    if (q.clue) lastClue.current = q.clue;
+    const from = q.clue ?? lastClue.current;
+    onChange((x) => void (x.clue = kind ? { ...(from ?? emptyClue(kind)), kind } : null));
+  };
+  const clue = q.clue ?? null;
   return (
     <div className="jform" data-testid="jed-question-form">
       <div className="jform-head">
         <span className="status-label">{catTitle || 'Kategorie'} · {pos}</span>
         <span className={`jed-badge ${miss.length ? 'bad' : 'ok'}`}>{miss.length ? `Fehlt: ${miss.join(', ')}` : 'Vollständig'}</span>
       </div>
+      <KindPicker value={clue?.kind ?? null} onPick={setKind} testId="jed-kind" />
       <label className="field">
-        <span>Frage *</span>
-        <textarea className="input jtextarea" rows={4} maxLength={J_LIMITS.maxQuestion} value={q.question} placeholder="Wie heißt der Bruder von Mario?" onChange={(e) => onChange((x) => void (x.question = e.target.value))} data-testid="jed-q-text" autoFocus />
+        <span>{clue ? 'Frage (optional)' : 'Frage *'}</span>
+        <textarea className="input jtextarea" rows={clue ? 1 : 4} maxLength={J_LIMITS.maxQuestion} value={q.question} placeholder={clue ? CLUE_QUESTION[clue.kind] : 'Wie heißt der Bruder von Mario?'} onChange={(e) => onChange((x) => void (x.question = e.target.value))} data-testid="jed-q-text" autoFocus />
       </label>
       <div className="jform-row">
         <label className="field grow">
           <span>Richtige Antwort *</span>
-          <input className="input" maxLength={J_LIMITS.maxAnswer} value={q.answer} placeholder="Luigi" onChange={(e) => onChange((x) => void (x.answer = e.target.value))} data-testid="jed-q-answer" />
+          <input className="input" maxLength={J_LIMITS.maxAnswer} value={q.answer} placeholder={clue ? 'Peach' : 'Luigi'} onChange={(e) => onChange((x) => void (x.answer = e.target.value))} data-testid="jed-q-answer" />
         </label>
         <label className="field jvalue-field">
-          <span>Punkte *</span>
+          <span>{clue ? 'Köder *' : 'Punkte *'}</span>
           <input className="input" type="number" min={J_LIMITS.minValue} max={J_LIMITS.maxValue} value={q.value} onChange={(e) => onChange((x) => void (x.value = Math.round(Number(e.target.value))))} data-testid="jed-q-value" />
         </label>
       </div>
+      {clue && <span className="muted small jbait">Der Köder ist nur die Zahl auf dem Brett. Gewonnen werden {CLUE_STEPS[0]} bis {CLUE_STEPS[4]} Punkte, je nachdem, wie früh jemand buzzert.</span>}
+      {clue?.kind === 'words' && <WordsForm words={clue.words} onChange={(i, v) => onChange((x) => void (x.clue!.words[i] = v))} />}
+      {clue?.kind === 'pixel' && (
+        <>
+          <MediaField label="Bild *" kind="image" value={q.image ?? null} adminKey={adminKey} onChange={(id) => onChange((x) => void (x.image = id))} />
+          <PixelStrip q={q} error={pixelError} />
+        </>
+      )}
+      {clue && <TempoPicker value={clue.seconds} onPick={(s) => onChange((x) => void (x.clue!.seconds = s))} />}
       <label className="field">
         <span>Auch richtig, eine Antwort pro Zeile, nur für dich sichtbar</span>
         <textarea
@@ -432,11 +518,11 @@ function QuestionForm({ q, catTitle, pos, adminKey, items, usedItems, onChange, 
           data-testid="jed-q-alt"
         />
       </label>
-      <div className="jmedia-grid">
+      {!clue && <div className="jmedia-grid">
         <MediaField label="Bild" kind="image" value={q.image ?? null} adminKey={adminKey} onChange={(id) => onChange((x) => void (x.image = id))} />
         <MediaField label="Ton" kind="audio" value={q.audio ?? null} adminKey={adminKey} onChange={(id) => onChange((x) => void (x.audio = id))} />
         <MediaField label="Video" kind="video" value={q.video ?? null} adminKey={adminKey} onChange={(id) => onChange((x) => void (x.video = id))} />
-      </div>
+      </div>}
       <label className="field jitem-field">
         <span>
           <img src={ITEMBOX_IMG} alt="" className="jitem-box" /> Item auf diesem Feld
@@ -469,11 +555,11 @@ function QuestionForm({ q, catTitle, pos, adminKey, items, usedItems, onChange, 
         <span className="muted small">Erst sichtbar, wenn jemand Luma einsetzt: dann leuchten alle Luma-Felder und der Tipp steht bei der Frage.</span>
       </label>
       <details className="jmore" open={!!(q.hint || q.explanation || q.source)}>
-        <summary>Hinweis, Erklärung, Quelle</summary>
-        <label className="field">
+        <summary>{clue ? 'Erklärung, Quelle' : 'Hinweis, Erklärung, Quelle'}</summary>
+        {!clue && <label className="field">
           <span>Hinweis, in der Streamview sichtbar, solange die Antwort verdeckt ist</span>
           <input className="input" maxLength={J_LIMITS.maxExtra} value={q.hint ?? ''} onChange={(e) => onChange((x) => void (x.hint = e.target.value))} data-testid="jed-q-hint" />
-        </label>
+        </label>}
         <label className="field">
           <span>Erklärung, erscheint mit der Antwort</span>
           <textarea className="input jtextarea" rows={2} maxLength={J_LIMITS.maxExtra} value={q.explanation ?? ''} onChange={(e) => onChange((x) => void (x.explanation = e.target.value))} data-testid="jed-q-explain" />
@@ -525,9 +611,30 @@ export function MediaField({ label, kind, value, adminKey, onChange }: { label: 
       if (input.current) input.current.value = '';
     }
   };
+  // Bilder lassen sich auch mit Strg+V einfügen (Text im Zwischenspeicher hat Vorrang)
+  const paste = useRef(upload);
+  paste.current = upload;
+  useEffect(() => {
+    if (kind !== 'image') return;
+    const onPaste = (e: ClipboardEvent) => {
+      const f = [...(e.clipboardData?.files ?? [])].find((x) => x.type.startsWith('image/'));
+      if (!f || e.clipboardData?.types.includes('text/plain')) return;
+      e.preventDefault();
+      void paste.current(f);
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, [kind]);
+  const [over, setOver] = useState(false);
   const url = mediaUrl(value);
   return (
-    <div className={`jmedia ${value ? 'has-value' : ''}`} data-testid={`jed-media-${kind}`}>
+    <div
+      className={`jmedia ${value ? 'has-value' : ''} ${over ? 'is-over' : ''}`}
+      onDragOver={(e) => { e.preventDefault(); setOver(true); }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => { e.preventDefault(); setOver(false); if (!busy) void upload(e.dataTransfer.files[0]); }}
+      data-testid={`jed-media-${kind}`}
+    >
       <span className="jmedia-label">{label}</span>
       {value && url && mediaKind(value) === 'image' && <img className="jmedia-preview" src={url} alt="" />}
       {value && url && mediaKind(value) === 'audio' && <audio className="jmedia-audio" src={url} controls preload="none" />}
@@ -536,6 +643,7 @@ export function MediaField({ label, kind, value, adminKey, onChange }: { label: 
         <button className="btn btn-sm" onClick={() => input.current?.click()} disabled={busy}>{progress !== null ? `Verkleinert … ${Math.round(progress * 100)} %` : busy ? 'Lädt hoch …' : value ? 'Ersetzen' : 'Hochladen'}</button>
         {value && <button className="btn btn-sm btn-ghost" onClick={() => onChange(null)}>Entfernen</button>}
       </div>
+      {!value && !busy && <span className="muted small">{kind === 'image' ? 'oder reinziehen, Strg V' : 'oder reinziehen'}</span>}
       <input ref={input} type="file" accept={ACCEPT[kind]} hidden onChange={(e) => void upload(e.target.files?.[0])} data-testid={`jed-file-${kind}`} />
       {progress !== null && <span className="muted small" data-testid="jed-compress">Das Video ist größer als {Math.round(MAX.video / 1_000_000)} MB und wird auf deinem PC verkleinert. Bitte das Fenster offen lassen.</span>}
       {err && <span className="error-text small">{err}</span>}

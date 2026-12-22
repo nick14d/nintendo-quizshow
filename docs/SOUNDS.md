@@ -9,7 +9,7 @@ und als MP3 (96 kbit/s, mono) in `public/sounds/` abgelegt.
 | correct.mp3 | 11 | richtige Antwort |
 | wrong.mp3 | 10 | falsche Antwort / Zeit abgelaufen |
 | eliminated.mp3 | 7 | Spieler scheidet aus |
-| tick.mp3 | 9 | Countdown, letzte 3 Sekunden |
+| tick.mp3 | 9 | Countdown, letzte 3 Sekunden; Countdown-Feld (Jeopardy): jede neue Stufe |
 | roundStart.mp3 | 6 | Rundenstart |
 | roundEnd.mp3 | 8 | Rundenende |
 | final.mp3 | 12 | Endstand |

@@ -9,6 +9,11 @@
 import crypto from 'node:crypto';
 import type { Change, Store } from './storage';
 import {
+  CLUE_DEFAULT_SECONDS,
+  CLUE_MAX_LEVEL,
+  CLUE_MAX_WORD,
+  CLUE_SECONDS,
+  CLUE_STEPS,
   DEFAULT_DESIGN,
   DEFAULT_VALUES,
   HEX_RE,
@@ -18,6 +23,7 @@ import {
   type JBoard,
   type JBoardSummary,
   type JCategory,
+  type JClue,
   type JDesign,
   type JMedia,
   type JQuestion,
@@ -380,6 +386,8 @@ export class JeopardyBoards {
           out.item = isItemId(q?.item) ? q.item : null;
           const luma = text(q?.lumaTip, J_LIMITS.maxExtra);
           if (luma) out.lumaTip = luma;
+          const clue = normalizeClue(q?.clue, out.image ?? null);
+          if (clue) out.clue = clue;
           void ci;
           return out;
         }),
@@ -398,6 +406,26 @@ export class JeopardyBoards {
     if (seen.size > ITEMS_PER_GAME && !lenient) throw new UserError(`Höchstens ${ITEMS_PER_GAME} Items pro Board.`);
     return { id, title, design: normalizeDesign(r.design), categories, createdAt: Number.isFinite(createdAt) ? createdAt : this.now(), updatedAt: Number(r.updatedAt) || this.now() };
   }
+}
+
+const LEVEL_RE = /^data:image\/(webp|png);base64,[A-Za-z0-9+/]+=*$/;
+
+function normalizeClue(raw: unknown, image: string | null): JClue | null {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<JClue>;
+  if (r.kind !== 'words' && r.kind !== 'pixel') return null;
+  const words = Array.isArray(r.words) ? r.words : [];
+  const lv = Array.isArray(r.levels) ? r.levels : [];
+  // Pixelstufen gelten nur für das Bild, aus dem sie berechnet wurden
+  const ok = !!image && r.levelsOf === image && lv.length === CLUE_STEPS.length && lv.every((l) => typeof l === 'string' && l.length <= CLUE_MAX_LEVEL && LEVEL_RE.test(l));
+  const ratio = Number(r.ratio);
+  return {
+    kind: r.kind,
+    words: CLUE_STEPS.map((_, i) => line(words[i], CLUE_MAX_WORD)),
+    levels: ok ? lv : [],
+    levelsOf: ok ? image : null,
+    ratio: Number.isFinite(ratio) && ratio > 0 ? Math.max(0.1, Math.min(10, ratio)) : 1,
+    seconds: CLUE_SECONDS.includes(Number(r.seconds)) ? Number(r.seconds) : CLUE_DEFAULT_SECONDS,
+  };
 }
 
 export function normalizeDesign(raw: unknown): JDesign {

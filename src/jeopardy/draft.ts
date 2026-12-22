@@ -1,5 +1,5 @@
 import type { PublicState } from '../../shared/types';
-import { DEFAULT_DESIGN, DEFAULT_VALUES, type JBoard, type JCategory, type JPublicState, type JQuestion } from '../../shared/jeopardy';
+import { CLUE_QUESTION, CLUE_STEPS, DEFAULT_DESIGN, DEFAULT_VALUES, type JBoard, type JCategory, type JPublicState, type JQuestion } from '../../shared/jeopardy';
 import { mediaKind, mediaUrl } from './api';
 
 export const newId = () => {
@@ -26,7 +26,7 @@ export function skeleton(title = 'Neues Board'): Partial<JBoard> {
 export const rowCount = (b: Pick<JBoard, 'categories'>) => Math.max(0, ...b.categories.map((c) => c.questions.length));
 
 /** Öffentlicher Stand für die Live-Vorschau, so wie die Streamview ihn später bekommt. */
-export function previewState(base: PublicState, b: JBoard, open: { ci: number; ri: number } | null, showAnswer: boolean): PublicState {
+export function previewState(base: PublicState, b: JBoard, open: { ci: number; ri: number } | null, showAnswer: boolean, cluePhase = 0): PublicState {
   const q = open ? b.categories[open.ci]?.questions[open.ri] : undefined;
   const media = (id: string | null | undefined) => (id && mediaKind(id) ? { id, kind: mediaKind(id)!, url: mediaUrl(id)! } : null);
   const scores: Record<string, number> = {};
@@ -45,11 +45,11 @@ export function previewState(base: PublicState, b: JBoard, open: { ci: number; r
             rowIndex: open.ri,
             categoryTitle: b.categories[open.ci].title || 'Kategorie',
             value: q.value,
-            question: q.question || 'Hier steht später die Frage.',
-            hint: q.hint ?? null,
-            image: media(q.image),
-            video: media(q.video),
-            audio: media(q.audio),
+            question: q.question || (q.clue ? CLUE_QUESTION[q.clue.kind] : 'Hier steht später die Frage.'),
+            hint: q.clue ? null : q.hint ?? null,
+            image: q.clue && !(q.clue.kind === 'pixel' && showAnswer) ? null : media(q.image),
+            video: q.clue ? null : media(q.video),
+            audio: q.clue ? null : media(q.audio),
             answer: showAnswer ? q.answer || '—' : null,
             explanation: showAnswer ? q.explanation ?? null : null,
             source: showAnswer ? q.source ?? null : null,
@@ -63,6 +63,22 @@ export function previewState(base: PublicState, b: JBoard, open: { ci: number; r
             mods: { half: false, cherry: false, star: false, oneUp: false, oneUpSpent: false, mine: false, chomp: false, booFrom: null },
             timer: null,
             lumaTip: q.lumaTip ?? null,
+            clue: q.clue
+              ? {
+                  kind: q.clue.kind,
+                  steps: CLUE_STEPS,
+                  stepMs: q.clue.seconds * 1000,
+                  phase: cluePhase,
+                  elapsed: (cluePhase + 0.4) * q.clue.seconds * 1000,
+                  at: 0,
+                  running: false,
+                  started: true,
+                  done: false,
+                  words: q.clue.kind === 'words' ? q.clue.words.slice(0, showAnswer ? undefined : cluePhase + 1).map((w) => w || '…') : [],
+                  pixel: q.clue.levels[cluePhase] ?? null,
+                  ratio: q.clue.ratio,
+                }
+              : null,
           }
         : null,
     buzzer: 'locked',
