@@ -98,6 +98,8 @@ Ein Feld hat eine Art: normale Frage, **Hinweise** (5 Wörter) oder **Pixelbild*
 - Buzzern hält den Balken an. Richtig: Punkte der Stufe. Falsch: halbe Punkte der Stufe Abzug, Person oder Team für dieses Feld gesperrt, Balken läuft für die anderen weiter.
 - Balken leer: Buzzer zu. Host löst auf oder gibt den Buzzer noch einmal für 100 frei.
 - Pause, "Brett zeigen", Sperren und manuelles Antwortrecht halten den Balken an. Rückgängig stellt ihn angehalten wieder her.
+- Pixelbild: Regler "Schärfe" (0,5× bis 2,5×) vervielfacht die Klötzchen aller fünf Stufen, pro Feld oder für eine ganze Pixelbild-Kategorie.
+- Der Balken wechselt mit dem Rest von Grün über Gelb nach Rot (`barColor`).
 - Geheimhaltung: Ein Hinweis oder eine Pixelstufe geht erst an Spieler und Stream, wenn die Stufe erreicht ist. Die Stufen sind winzige Bilder, die der Editor berechnet (`src/jeopardy/pixelate.ts`). Das echte Bild gibt es erst beim Auflösen.
 
 | Item | Auf einem Countdown-Feld |

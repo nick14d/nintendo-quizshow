@@ -70,6 +70,18 @@ test('Countdown-Felder: Editor, Hinweise, Pixelbild, alle buzzern', async ({ bro
   await expect(host.getByTestId('jed-question-form')).toContainText('Fehlt: Bild');
   await host.getByTestId('jed-file-image').setInputFiles(IMG);
   await expect(host.getByTestId('jed-pixel-strip').locator('image')).toHaveCount(5);
+  // Schärfe-Regler rechnet die Stufen neu
+  const level = host.getByTestId('jed-pixel-strip').locator('image').first();
+  const std = await level.getAttribute('href');
+  await host.getByTestId('jed-sharp').fill('2');
+  await expect(host.getByTestId('jed-sharp-value')).toHaveText('2,0×');
+  await expect(level).not.toHaveAttribute('href', std!);
+  await expect(host.getByTestId('jed-question-form')).toContainText('Vollständig');
+  await shot(host, 'editor-schaerfe-2');
+  await host.getByTestId('jed-sharp').fill('0.5');
+  await shot(host, 'editor-schaerfe-05');
+  await host.getByTestId('jed-sharp-reset').click();
+  await expect(level).toHaveAttribute('href', std!);
   await host.getByTestId('jed-tempo-5').click();
   await shot(host, 'editor-pixelbild');
   await host.getByTestId('jed-view-preview').click();

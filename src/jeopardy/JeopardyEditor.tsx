@@ -6,7 +6,7 @@ import { ApiError, jApi, mediaKind, mediaUrl, type AdminItem } from './api';
 import { ITEMS_PER_GAME } from '../../shared/items';
 import { ITEMBOX_IMG } from './ItemSlot';
 import { BoardView } from './BoardView';
-import { KindPicker, PixelStrip, TempoPicker, WordsForm } from './ClueForm';
+import { KindPicker, PixelStrip, SharpSlider, TempoPicker, WordsForm } from './ClueForm';
 import { CLUE_NAME } from './ClueStage';
 import { pixelate } from './pixelate';
 import { KeyGate } from './KeyGate';
@@ -104,23 +104,29 @@ export function JeopardyEditor({ hs, boardId, adminKey, setAdminKey, onClose }: 
     setMsg(null);
   }, []);
 
-  // Pixelbilder ohne Stufen nachrechnen: nach dem Hochladen, Austauschen oder Umstellen einer ganzen Kategorie
-  const todo = draft?.categories.flatMap((c) => c.questions).find((q) => needsLevels(q) && !badPixels.includes(q.image!))?.image ?? null;
+  // Pixelbilder ohne Stufen nachrechnen: nach Hochladen, Austauschen, neuer Schärfe oder Umstellen einer ganzen Kategorie
+  const todoQ = draft?.categories.flatMap((c) => c.questions).find((q) => needsLevels(q) && !badPixels.includes(q.image!));
+  const todo = todoQ?.image ?? null;
+  const todoSharp = todoQ?.clue?.sharp;
   useEffect(() => {
     if (!todo) return;
     let alive = true;
-    pixelate(mediaUrl(todo)!)
-      .then((r) => {
-        if (!alive) return;
-        update((b) => {
-          for (const c of b.categories) for (const q of c.questions) if (q.image === todo && q.clue?.kind === 'pixel') Object.assign(q.clue, r, { levelsOf: todo });
-        });
-      })
-      .catch(() => alive && setBadPixels((l) => [...l, todo]));
+    // Kurz warten: Beim Ziehen am Regler zählt nur der letzte Wert
+    const t = setTimeout(() => {
+      pixelate(mediaUrl(todo)!, todoSharp)
+        .then((r) => {
+          if (!alive) return;
+          update((b) => {
+            for (const c of b.categories) for (const q of c.questions) if (q.image === todo && q.clue?.kind === 'pixel' && q.clue.sharp === todoSharp) Object.assign(q.clue, r, { levelsOf: todo, levelsSharp: todoSharp });
+          });
+        })
+        .catch(() => alive && setBadPixels((l) => [...l, todo]));
+    }, 60);
     return () => {
       alive = false;
+      clearTimeout(t);
     };
-  }, [todo, update]);
+  }, [todo, todoSharp, update]);
 
   const save = useCallback(async () => {
     if (!draft || busy) return;
@@ -440,6 +446,7 @@ export function JeopardyEditor({ hs, boardId, adminKey, setAdminKey, onClose }: 
 /** Alle Felder einer Kategorie auf einmal umstellen, z. B. eine ganze Hinweis-Kategorie. */
 function CategoryKind({ questions, ask, setAsk, onChange }: { questions: JQuestion[]; ask: boolean; setAsk: (on: boolean) => void; onChange: (fn: (q: JQuestion) => void) => void }) {
   const kinds = new Set(questions.map((q) => q.clue?.kind ?? null));
+  const sharps = new Set(questions.map((q) => q.clue?.sharp));
   const tempi = new Set(questions.map((q) => q.clue?.seconds));
   const set = (kind: JClueKind | null) => onChange((q) => void (q.clue = kind ? { ...(q.clue ?? emptyClue(kind)), kind } : null));
   const loses = questions.some((q) => q.clue?.words.some((w) => w.trim()));
@@ -459,6 +466,7 @@ function CategoryKind({ questions, ask, setAsk, onChange }: { questions: JQuesti
           </div>
         </div>
       )}
+      {kinds.size === 1 && kinds.has('pixel') && <SharpSlider value={sharps.size === 1 ? [...sharps][0] : undefined} onPick={(s) => onChange((q) => void (q.clue && (q.clue.sharp = s)))} />}
       {!kinds.has(null) && <TempoPicker value={tempi.size === 1 ? [...tempi][0] : undefined} onPick={(s) => onChange((q) => void (q.clue && (q.clue.seconds = s)))} />}
     </>
   );
@@ -502,6 +510,7 @@ function QuestionForm({ q, catTitle, pos, adminKey, items, pixelError, usedItems
         <>
           <MediaField label="Bild *" kind="image" value={q.image ?? null} adminKey={adminKey} onChange={(id) => onChange((x) => void (x.image = id))} />
           <PixelStrip q={q} error={pixelError} />
+          <SharpSlider value={clue.sharp} onPick={(s) => onChange((x) => void (x.clue!.sharp = s))} />
         </>
       )}
       {clue && <TempoPicker value={clue.seconds} onPick={(s) => onChange((x) => void (x.clue!.seconds = s))} />}

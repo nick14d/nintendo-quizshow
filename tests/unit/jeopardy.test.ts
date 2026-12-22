@@ -874,4 +874,21 @@ describe('Countdown-Felder', () => {
     expect(saved.categories[0].questions[1].clue).toMatchObject({ levels: [], levelsOf: null, seconds: 8 });
     expect(boardProblems(saved).map((p) => p.what)).toEqual(['2 Hinweise', 'Bild']);
   });
+
+  it('Schärfe: begrenzt und gerundet, Stufen mit alter Schärfe zählen nicht, ältere Boards bleiben gültig', async () => {
+    const boards = new JeopardyBoards({ kind: 'local', loadAll: async () => new Map(), commit: async () => {} } as any);
+    await boards.ready;
+    const img = 'a'.repeat(16) + '.png';
+    const clue = (c: object) => {
+      const raw = board(1, 1);
+      raw.categories[0].questions[0].image = img;
+      raw.categories[0].questions[0].clue = { ...emptyClue('pixel'), levels: PX, levelsOf: img, ...c };
+      return boards.normalize(raw, 'aaaaaaaaaaaa', 1, true).categories[0].questions[0];
+    };
+    expect(clue({ sharp: 99 }).clue!.sharp).toBe(2.5);
+    expect(clue({ sharp: 0.01 }).clue!.sharp).toBe(0.5);
+    expect(clue({ sharp: 1.5000001, levelsSharp: 1.5 }).clue).toMatchObject({ sharp: 1.5, levels: PX });
+    expect(clue({ sharp: 1.5, levelsSharp: 1 }).clue!.levels).toEqual([]);
+    expect(clue({ sharp: undefined, levelsSharp: undefined }).clue).toMatchObject({ sharp: 1, levels: PX });
+  });
 });
