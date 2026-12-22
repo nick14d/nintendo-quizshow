@@ -3,7 +3,8 @@
  * Der Server hält pro Session höchstens eine Instanz. Das Board ist eine eingefrorene Kopie der Vorlage.
  * Alle Methoden liefern bei ungültigen Aktionen einen Fehlertext statt zu werfen.
  */
-import type { JBoard, JChompRun, JFinalRow, JHistoryEntry, JHostState, JItemEvent, JItemUse, JJudgement, JLensView, JMediaState, JPhase, JPrivateState, JPublicState, JQuestionMods, JStreamState, JTimer } from '../shared/jeopardy';
+import type { JBoard, JChompRun, JFinalRow, JHistoryEntry, JHostState, JItemEvent, JItemUse, JJudgement, JLensView, JMediaState, JPhase, JPrivateState, JPublicClue, JPublicState, JQuestion, JQuestionMods, JStreamState, JTimer } from '../shared/jeopardy';
+import { CLUE_QUESTION, CLUE_STEPS } from '../shared/jeopardy';
 import { INK_SECONDS, TIMER_OPTIONS, boardItems, itemDef, resolveItem, type PublicItem } from '../shared/items';
 import { mediaRef } from './jeopardyBoards';
 
@@ -37,6 +38,17 @@ interface Current {
   owner: string | null;
   mods: JQuestionMods;
   timer: JTimer | null;
+  /** Countdown-Feld: Stand des Balkens (null = normale Frage). */
+  clue: ClueRun | null;
+}
+
+/** elapsed = abgelaufene ms zum Zeitpunkt at; läuft running, kommt jetzt − at dazu. */
+interface ClueRun {
+  elapsed: number;
+  at: number;
+  running: boolean;
+  started: boolean;
+  stepMs: number;
 }
 
 /** Ausstehende Wirkungen je Spieler. */
@@ -236,6 +248,8 @@ export class JeopardyGame {
 
   private pushUndo(withStage = false) {
     const snap: PlayState & { stage?: BoardStage } = structuredClone({ ...this.s, historyLen: this.history.length });
+    // Nach dem Rückgängigmachen steht der Balken genau dort, wo er jetzt ist
+    if (snap.current?.clue) snap.current.clue = this.frozen(snap.current.clue);
     // Das Board selbst wird nie verändert: eine Referenz reicht für das Rückgängigmachen eines Board-Wechsels.
     if (withStage) snap.stage = { playedItemIds: this.playedItemIds, plannedItemIds: this.plannedItemIds, board: this.board, boardId: this.boardId, round: this.round, double: this.double };
     this.undoStack.push(snap);
@@ -290,6 +304,63 @@ export class JeopardyGame {
     this.s.turnId = ps[(i + 1) % ps.length].id;
   }
 
+  // ---------- Countdown-Felder ----------
+
+  private clueElapsed(c: ClueRun) {
+    const total = c.stepMs * CLUE_STEPS.length;
+    return Math.min(total, c.elapsed + (c.running ? Math.max(0, this.now() - c.at) : 0));
+  }
+
+  private frozen(c: ClueRun): ClueRun {
+    return { ...c, elapsed: this.clueElapsed(c), at: this.now(), running: false };
+  }
+
+  private freezeClue(cur: Current) {
+    if (cur.clue) cur.clue = this.frozen(cur.clue);
+  }
+
+  private clueDone(c: ClueRun) {
+    return this.clueElapsed(c) >= c.stepMs * CLUE_STEPS.length;
+  }
+
+  private cluePhase(c: ClueRun) {
+    return Math.min(CLUE_STEPS.length - 1, Math.floor(this.clueElapsed(c) / c.stepMs));
+  }
+
+  private clueSteps() {
+    return CLUE_STEPS.map((v) => (this.double ? v * 2 : v));
+  }
+
+  /** Balken läuft (weiter) und alle, die noch dürfen, können buzzern. */
+  private runClue(c: ClueRun): ClueRun {
+    this.s.buzzer = 'open';
+    this.s.buzzerRound++;
+    this.s.buzzOrder = [];
+    this.s.answeringId = null;
+    this.s.answeringBy = null;
+    const f = this.frozen(c);
+    return { ...f, running: !this.clueDone(f), started: true };
+  }
+
+  /** Wann der Server als Nächstes eine neue Stufe zeigen (oder den Balken beenden) muss. */
+  clueNextAt(): number | null {
+    const c = this.s.current?.clue;
+    if (!c?.running) return null;
+    return c.at - c.elapsed + (Math.floor(this.clueElapsed(c) / c.stepMs) + 1) * c.stepMs;
+  }
+
+  /** Zum fälligen Zeitpunkt: true = neuer Stand für alle. Ist der Balken leer, schließt der Buzzer. */
+  tickClue(dueAt: number): boolean {
+    const cur = this.s.current;
+    if (!cur?.clue?.running || this.now() < dueAt) return false;
+    if (this.clueDone(cur.clue)) {
+      this.freezeClue(cur);
+      this.s.buzzer = 'locked';
+      this.log('info', 'Countdown abgelaufen');
+    }
+    return true;
+  }
+
   /** Punkte für die aktuelle Antwort: voll für den Wählenden, halb beim Klauen. */
   private valueNow(base: number) {
     return this.s.steal ? Math.round(base / 2) : base;
@@ -337,6 +408,9 @@ export class JeopardyGame {
     const mine = !!this.s.mines[ci as number][ri as number];
     this.s.mines[ci as number][ri as number] = null;
     const now = this.now();
+    // Countdown-Feld: gehört niemandem, alle dürfen buzzern. Bowser, Doppelkirsche und Superstern
+    // bleiben deshalb aufgehoben und gelten für die nächste normale Frage der Person.
+    const isClue = !!q.clue;
     this.s.current = {
       ci: ci as number,
       ri: ri as number,
@@ -346,10 +420,12 @@ export class JeopardyGame {
       openedAt: now,
       media: { playing: false, seq: 0, at: 0, pos: 0, volume: 1 },
       peek: false,
-      owner: chooser,
-      mods: { half: take(fx.bowser), cherry: take(fx.cherry), star: take(fx.star), oneUp: false, oneUpSpent: false, mine, chomp: viaChomp, booFrom: null },
+      owner: isClue ? null : chooser,
+      mods: { half: !isClue && take(fx.bowser), cherry: !isClue && take(fx.cherry), star: !isClue && take(fx.star), oneUp: false, oneUpSpent: false, mine, chomp: viaChomp, booFrom: null },
       // Die Mine-Zeit läuft erst, wenn die Frage für alle sichtbar ist (beim Kettenhund nach der Animation)
-      timer: mine ? { durationMs: INK_SECONDS * 1000, endsAt: now + (viaChomp ? CHOMP_MS : 0) + INK_SECONDS * 1000, ink: true } : null,
+      // Auf einem Countdown-Feld läuft bei einer Mine stattdessen der ganze Balken in dieser Zeit ab
+      timer: mine && !isClue ? { durationMs: INK_SECONDS * 1000, endsAt: now + (viaChomp ? CHOMP_MS : 0) + INK_SECONDS * 1000, ink: true } : null,
+      clue: q.clue ? { elapsed: 0, at: now, running: false, started: false, stepMs: ((mine ? INK_SECONDS : q.clue.seconds * CLUE_STEPS.length) * 1000) / CLUE_STEPS.length } : null,
     };
     this.s.phase = 'question';
     this.s.lens = null;
@@ -358,7 +434,7 @@ export class JeopardyGame {
     this.s.lastJudgement = null;
     this.s.steal = false;
     this.s.chooserId = chooser;
-    if (chooser) {
+    if (chooser && !isClue) {
       this.s.answeringId = chooser;
       this.s.answeringBy = 'turn';
     }
@@ -379,12 +455,20 @@ export class JeopardyGame {
     if (open) {
       if (cur.resolved) return 'Die Frage ist schon abgeschlossen.';
       if (this.paused) return 'Das Spiel ist pausiert.';
+      if (cur.clue) {
+        // Countdown-Feld: Buzzer frei = Balken läuft (ist er leer, gelten die letzten Punkte)
+        if (cur.mods.chomp && this.now() < cur.openedAt + CHOMP_MS) return 'Der Kettenhund läuft noch. Warte kurz, bis das Feld für alle offen ist.';
+        cur.peek = false;
+        cur.clue = this.runClue(cur.clue);
+        return null;
+      }
       this.s.buzzer = 'open';
       this.s.buzzerRound++;
       this.s.buzzOrder = [];
       this.s.answeringId = null;
       this.s.answeringBy = null;
     } else {
+      this.freezeClue(cur);
       this.s.buzzer = 'locked';
     }
     return null;
@@ -402,6 +486,9 @@ export class JeopardyGame {
     if (this.isLockedOut(playerId)) return { ok: false, error: 'Dein Team hat bei dieser Frage schon geantwortet.' };
     if (this.s.buzzer !== 'open') return { ok: false, error: this.s.answeringId ? 'Zu spät.' : 'Buzzer ist gesperrt.' };
     if (this.s.buzzOrder.includes(playerId)) return { ok: false, error: 'Schon gebuzzert.' };
+    const clue = this.s.current.clue;
+    if (clue?.running && this.clueDone(clue)) return { ok: false, error: 'Zeit abgelaufen.' };
+    this.freezeClue(this.s.current);
     this.s.buzzOrder.push(playerId);
     this.s.answeringId = playerId;
     this.s.answeringBy = 'buzzer';
@@ -421,6 +508,7 @@ export class JeopardyGame {
       return null;
     }
     if (typeof playerId !== 'string' || !this.players().some((p) => p.id === playerId)) return 'Spieler nicht gefunden.';
+    this.freezeClue(cur);
     this.s.buzzer = 'locked';
     this.s.answeringId = playerId;
     this.s.answeringBy = 'host';
@@ -436,7 +524,8 @@ export class JeopardyGame {
     if (!pid) return 'Niemand hat gerade das Antwortrecht.';
     const q = this.q(cur.ci, cur.ri)!;
     this.pushUndo();
-    const base = this.valueNow(q.value);
+    // Countdown-Feld: Es zählt die Stufe, bei der gebuzzert wurde, nicht der Feldwert
+    const base = cur.clue ? this.clueSteps()[this.cluePhase(cur.clue)] : this.valueNow(q.value);
     let gain = base;
     // Klauen: Gewinn und Abzug je die Hälfte; eigene Frage: voller Gewinn, halber Abzug
     let loss = this.s.steal ? base : Math.round(base * WRONG_FACTOR);
@@ -495,9 +584,14 @@ export class JeopardyGame {
       this.s.buzzer = 'locked';
       cur.timer = null;
       this.log('wrong', `${this.name(pid)} falsch: −${loss}${extra}`);
+      const left = this.players().filter((p) => !this.isLockedOut(p.id));
+      if (cur.clue) {
+        // Countdown-Feld: kein Klauen, der Balken läuft für die Übrigen einfach weiter
+        if (left.length && !this.paused) cur.clue = this.runClue(cur.clue);
+        return null;
+      }
       // Jetzt dürfen die anderen für die halben Punkte klauen: Buzzer geht sofort auf.
       this.s.steal = true;
-      const left = this.players().filter((p) => !this.isLockedOut(p.id));
       if (left.length && !this.paused) {
         this.s.buzzer = 'open';
         this.s.buzzerRound++;
@@ -512,6 +606,7 @@ export class JeopardyGame {
     if (typeof cur === 'string') return cur;
     if (cur.revealed) return 'Die Antwort ist schon aufgedeckt.';
     this.pushUndo();
+    this.freezeClue(cur);
     cur.revealed = true;
     cur.resolved = true;
     cur.timer = null;
@@ -532,7 +627,8 @@ export class JeopardyGame {
     const cur = this.requireQuestion();
     if (typeof cur === 'string') return cur;
     this.pushUndo();
-    if ((cur.resolved || cur.judged) && !this.s.played[cur.ci][cur.ri]) this.s.played[cur.ci][cur.ri] = { wonBy: null };
+    // Ein gestartetes Countdown-Feld ist verbraucht: die Hinweise kennen schon alle
+    if ((cur.resolved || cur.judged || cur.clue?.started) && !this.s.played[cur.ci][cur.ri]) this.s.played[cur.ci][cur.ri] = { wonBy: null };
     const kept = !this.s.played[cur.ci][cur.ri];
     if (!kept) this.dropFieldItem(cur.ci, cur.ri);
     if (!kept) this.advanceTurn(this.s.chooserId);
@@ -644,7 +740,7 @@ export class JeopardyGame {
     if (!l || l.ci === null || l.ri === null) return null;
     const q = this.q(l.ci, l.ri);
     if (!q) return null;
-    return { playerId: l.playerId, ci: l.ci, ri: l.ri, categoryTitle: this.board.categories[l.ci].title, value: q.value, question: q.question };
+    return { playerId: l.playerId, ci: l.ci, ri: l.ri, categoryTitle: this.board.categories[l.ci].title, value: q.value, question: q.question || (q.clue ? CLUE_QUESTION[q.clue.kind] : ''), clue: q.clue ? { kind: q.clue.kind, word: q.clue.kind === 'words' ? q.clue.words[0] : null, pixel: q.clue.kind === 'pixel' ? q.clue.levels[0] : null, ratio: q.clue.ratio } : null };
   }
 
   /** Nur Host und Streamview: Minen, Auge der Wahrheit, ausstehende Wirkungen. */
@@ -703,10 +799,12 @@ export class JeopardyGame {
         if (fx.chomp.includes(targetUnit)) return 'Dieser Spieler wird schon vom Kettenhund gejagt.';
         break;
       case 'oneup':
+        if (questionOpen && cur!.clue) return 'Bei Countdown-Feldern geht 1-UP nicht, hier dürfen alle buzzern.';
         if (!myOpenQuestion) return '1-UP geht nur, wenn deine eigene Frage offen ist und du noch nicht geantwortet hast.';
         if (cur!.judged) return '1-UP musst du vor deiner Antwort einsetzen.';
         break;
       case 'boo':
+        if (questionOpen && cur!.clue) return 'Bei Countdown-Feldern geht Boo-Hoo nicht, hier dürfen alle buzzern.';
         if (!myOpenQuestion || cur!.judged) return 'Boo-Hoo geht nur, wenn deine eigene Frage offen ist und bevor du antwortest.';
         if (cur!.mods.mine) return 'Auf einer Tintenmine kannst du Boo-Hoo nicht einsetzen.';
         break;
@@ -850,7 +948,7 @@ export class JeopardyGame {
     const cur = this.requireQuestion();
     if (typeof cur === 'string') return cur;
     const q = this.q(cur.ci, cur.ri)!;
-    if (!q.audio && !q.video) return 'Diese Frage hat keinen Ton und kein Video.';
+    if (q.clue || (!q.audio && !q.video)) return 'Diese Frage hat keinen Ton und kein Video.';
     const m = cur.media;
     const now = this.now();
     const here = m.playing ? m.pos + (now - m.at) / 1000 : m.pos;
@@ -869,6 +967,11 @@ export class JeopardyGame {
     const cur = this.requireQuestion();
     if (typeof cur === 'string') return cur;
     cur.peek = !!board;
+    // Solange das Brett zu sehen ist, steht der Balken
+    if (cur.peek && cur.clue?.running) {
+      this.freezeClue(cur);
+      this.s.buzzer = 'locked';
+    }
     return null;
   }
 
@@ -904,7 +1007,10 @@ export class JeopardyGame {
 
   setPaused(p: boolean): string | null {
     this.paused = !!p;
-    if (this.paused) this.s.buzzer = 'locked';
+    if (this.paused) {
+      this.s.buzzer = 'locked';
+      if (this.s.current) this.freezeClue(this.s.current);
+    }
     return null;
   }
 
@@ -992,11 +1098,12 @@ export class JeopardyGame {
               rowIndex: cur.ri,
               categoryTitle: this.board.categories[cur.ci].title,
               value: q.value,
-              question: q.question,
-              hint: q.hint ?? null,
-              image: mediaRef(q.image),
-              video: mediaRef(q.video),
-              audio: mediaRef(q.audio),
+              question: q.question || (q.clue ? CLUE_QUESTION[q.clue.kind] : ''),
+              hint: q.clue ? null : q.hint ?? null,
+              // Pixelbild: das echte Bild erst beim Auflösen
+              image: q.clue && !(q.clue.kind === 'pixel' && cur.revealed) ? null : mediaRef(q.image),
+              video: q.clue ? null : mediaRef(q.video),
+              audio: q.clue ? null : mediaRef(q.audio),
               answer: cur.revealed ? q.answer : null,
               explanation: cur.revealed ? q.explanation ?? null : null,
               source: cur.revealed ? q.source ?? null : null,
@@ -1009,7 +1116,8 @@ export class JeopardyGame {
               ownerId: cur.owner,
               mods: cur.mods,
               timer: cur.timer,
-              lumaTip: this.s.luma && q.lumaTip ? q.lumaTip : null,
+              lumaTip: this.s.luma && q.lumaTip && (!cur.clue || cur.clue.started) ? q.lumaTip : null,
+              clue: this.publicClue(cur, q),
             }
           : null,
       buzzer: this.s.buzzer,
@@ -1040,6 +1148,28 @@ export class JeopardyGame {
       lensBy: this.s.lens?.playerId ?? null,
       lensShown: !!this.s.lens && this.s.lens.ci !== null,
       chompRun: this.s.chompRun,
+    };
+  }
+
+  /** WICHTIG: enthält nur die Hinweise, die schon dran waren. */
+  private publicClue(cur: Current, q: JQuestion): JPublicClue | null {
+    const c = cur.clue;
+    if (!c || !q.clue) return null;
+    const phase = this.cluePhase(c);
+    const shown = cur.revealed ? CLUE_STEPS.length : c.started ? phase + 1 : 0;
+    return {
+      kind: q.clue.kind,
+      steps: this.clueSteps(),
+      stepMs: c.stepMs,
+      phase,
+      elapsed: c.elapsed,
+      at: c.at,
+      running: c.running,
+      started: c.started,
+      done: this.clueDone(c),
+      words: q.clue.kind === 'words' ? q.clue.words.slice(0, shown) : [],
+      pixel: q.clue.kind === 'pixel' && shown ? q.clue.levels[phase] ?? null : null,
+      ratio: q.clue.ratio,
     };
   }
 

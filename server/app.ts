@@ -53,7 +53,7 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
   const smallJson = express.json({ limit: '10kb' });
   // Die Admin-Seite schickt Bilder mit, Jeopardy-Boards sind etwas größer, Medien kommen als Rohdaten; alles andere bleibt klein
   const adminJson = express.json({ limit: '40mb' });
-  const boardJson = express.json({ limit: '1mb' });
+  const boardJson = express.json({ limit: '3mb' });
   const mediaRaw = express.raw({ type: () => true, limit: '52mb' });
   app.use((req, res, next) => {
     if (req.path.startsWith('/api/admin/')) return adminJson(req, res, next);
@@ -113,11 +113,12 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
   function scheduleCountdown(s: Session) {
     if (s.countdownTimer) clearTimeout(s.countdownTimer);
     s.countdownTimer = null;
-    const endsAt = s.game.countdownEndsAt();
+    // Letztes Herz: Countdown läuft ab. Jeopardy: nächste Stufe eines Countdown-Felds
+    const endsAt = s.game.countdownEndsAt() ?? s.game.jeopardy?.clueNextAt() ?? null;
     if (endsAt) {
       s.countdownTimer = setTimeout(() => {
         s.countdownTimer = null;
-        if (s.game.tickCountdown()) broadcast(s);
+        if (s.game.tickCountdown() || s.game.jeopardy?.tickClue(endsAt)) broadcast(s);
         else scheduleCountdown(s);
       }, Math.max(0, endsAt - Date.now()) + 5);
     }

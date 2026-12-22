@@ -1,3 +1,4 @@
+import { PixelImage } from './ClueStage';
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { PublicState } from '../../shared/types';
 import type { JChompRun, JItemUse, JLensView, JPublicQuestion, JPublicState, JTimer } from '../../shared/jeopardy';
@@ -360,6 +361,13 @@ export function LensCard({ lens, state, silent }: { lens: JLensView; state: Publ
         <span className="fx-lens-label">Auge der Wahrheit · {who}</span>
         <span className="fx-lens-cat display">{lens.categoryTitle} · {lens.value}</span>
         <p className="fx-lens-q">{lens.question}</p>
+        {lens.clue && (
+          <div className="fx-lens-clue" data-testid="lens-clue">
+            {lens.clue.word && <span className="clue-word display">{lens.clue.word}</span>}
+            {lens.clue.pixel && <PixelImage src={lens.clue.pixel} ratio={lens.clue.ratio} />}
+            <span className="fx-lens-label">Countdown-Feld: Hier dürfen alle buzzern. Das ist nur der erste Hinweis.</span>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -375,7 +383,7 @@ export function ModBadges({ q, state }: { q: JPublicQuestion; state: PublicState
   if (m.star) list.push({ key: 'star', img: '/items/star.webp', text: 'Kein Abzug' });
   if (m.oneUp) list.push({ key: 'oneup', img: '/items/oneup.webp', text: m.oneUpSpent ? '1-UP: zweiter Versuch' : '1-UP aktiv' });
   if (m.booFrom) list.push({ key: 'boo', img: '/items/boo.webp', text: `Von ${name(m.booFrom)}: ${name(q.ownerId)} antwortet` });
-  if (m.mine) list.push({ key: 'ink', img: '/items/ink.webp', text: 'Tintenmine' });
+  if (m.mine) list.push({ key: 'ink', img: '/items/ink.webp', text: q.clue ? 'Tintenmine: nur 10 Sekunden' : 'Tintenmine' });
   if (!list.length) return null;
   return (
     <div className="jq-mods" data-testid="jq-mods">
@@ -391,7 +399,7 @@ export function ModBadges({ q, state }: { q: JPublicQuestion; state: PublicState
 
 /** Nach dem Kettenhund: kurz einblenden, welches Feld er ausgesucht hat und wer antworten muss. */
 const CALLOUT_MS = 4200;
-export function ChompCallout({ run, clockOffset, category, value, who }: { run: JChompRun; clockOffset: number; category: string; value: number; who: string }) {
+export function ChompCallout({ run, clockOffset, category, value, who, everyone }: { run: JChompRun; clockOffset: number; category: string; value: number; who: string; everyone?: boolean }) {
   const start = run.at + CHOMP_MS;
   const [show, setShow] = useState(() => {
     const now = Date.now() + clockOffset;
@@ -414,7 +422,7 @@ export function ChompCallout({ run, clockOffset, category, value, who }: { run: 
       <img src="/items/chomp.webp" alt="" />
       <div>
         <span className="fx-chomp-callout-top">Der Kettenhund hat {category} {value} ausgesucht!</span>
-        <span className="fx-chomp-callout-main display">{who} muss antworten</span>
+        <span className="fx-chomp-callout-main display">{everyone ? 'Alle dürfen buzzern' : `${who} muss antworten`}</span>
       </div>
     </div>
   );

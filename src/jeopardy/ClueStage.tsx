@@ -1,0 +1,78 @@
+import { useEffect, useRef } from 'react';
+import { CLUE_STEPS, type JClueKind, type JPublicClue, type JPublicQuestion } from '../../shared/jeopardy';
+import { SmoothImg } from '../components/SmoothImg';
+import { sfx } from '../lib/sound';
+
+export const CLUE_NAME: Record<JClueKind, string> = { words: 'Hinweise', pixel: 'Pixelbild' };
+
+/** Verpixeltes Bild: füllt den Platz, das Seitenverhältnis kommt vom Original (die Stufen selbst sind gerundet). */
+export function PixelImage({ src, ratio, className, testId }: { src: string; ratio: number; className?: string; testId?: string }) {
+  return (
+    <span className={`clue-pixel ${className ?? ''}`} data-testid={testId}>
+      <svg viewBox={`0 0 ${ratio * 100} 100`} aria-hidden="true">
+        <image href={src} width={ratio * 100} height={100} preserveAspectRatio="none" style={{ imageRendering: 'pixelated' }} />
+      </svg>
+    </span>
+  );
+}
+
+/** Inhalt eines Countdown-Felds: Hinweiswörter oder Pixelbild, darunter der ablaufende Balken mit den Punkten. */
+export function ClueStage({ q, clue, clockOffset, silent }: { q: JPublicQuestion; clue: JPublicClue; clockOffset: number; silent: boolean }) {
+  // Kleiner Ton bei jeder neuen Stufe (nicht beim Nachladen mittendrin)
+  const prev = useRef(clue.phase);
+  useEffect(() => {
+    if (clue.phase > prev.current && !silent && !q.resolved) sfx.tick();
+    prev.current = clue.phase;
+  }, [clue.phase, silent, q.resolved]);
+  return (
+    <div className={`clue is-${clue.kind} ${q.revealed ? 'is-revealed' : ''}`} data-testid="jq-clue" data-phase={clue.phase}>
+      <div className="clue-main">
+        {!clue.started && !q.revealed && (
+          <div className="clue-intro" data-testid="clue-intro">
+            <span className="clue-intro-title display">Alle dürfen buzzern!</span>
+            <span className="clue-intro-sub">{clue.kind === 'words' ? 'Nach und nach kommen Hinweise dazu.' : 'Das Bild wird nach und nach schärfer.'} Je früher du buzzerst, desto mehr Punkte.</span>
+          </div>
+        )}
+        {clue.kind === 'words' && clue.words.length > 0 && (
+          <div className="clue-words">
+            {clue.words.map((w, i) => (
+              <span key={i} className={`clue-word display ${i === clue.words.length - 1 && !q.revealed ? 'is-new' : ''}`} data-testid={`clue-word-${i}`}>{w}</span>
+            ))}
+          </div>
+        )}
+        {q.image && q.revealed ? (
+          <SmoothImg className="clue-full" src={q.image.url} alt="" data-testid="clue-full" />
+        ) : (
+          clue.pixel && <PixelImage key={clue.phase} src={clue.pixel} ratio={clue.ratio} testId="clue-pixel" />
+        )}
+      </div>
+      {!q.resolved && <ClueBar clue={clue} clockOffset={clockOffset} />}
+    </div>
+  );
+}
+
+/** Der Balken läuft von links leer: Was noch gefüllt ist, liegt über den Punkten, die es noch gibt. */
+export function ClueBar({ clue, clockOffset }: { clue: JPublicClue; clockOffset: number }) {
+  const fill = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    let raf = 0;
+    const total = clue.stepMs * CLUE_STEPS.length;
+    const draw = () => {
+      const e = clue.elapsed + (clue.running ? Math.max(0, Date.now() + clockOffset - clue.at) : 0);
+      if (fill.current) fill.current.style.transform = `scaleX(${Math.max(0, 1 - e / total)})`;
+      if (clue.running && e < total) raf = requestAnimationFrame(draw);
+    };
+    draw();
+    return () => cancelAnimationFrame(raf);
+  }, [clue.elapsed, clue.at, clue.running, clue.stepMs, clockOffset]);
+  return (
+    <div className={`clue-bar ${clue.running ? 'is-running' : ''} ${clue.done ? 'is-done' : ''}`} data-testid="clue-bar">
+      <div className="clue-track"><span className="clue-fill" ref={fill} /></div>
+      <div className="clue-steps">
+        {clue.steps.map((v, i) => (
+          <span key={i} className={`clue-step display ${i === clue.phase ? 'is-now' : i < clue.phase ? 'is-gone' : ''}`} data-testid={`clue-step-${i}`}>{v}</span>
+        ))}
+      </div>
+    </div>
+  );
+}

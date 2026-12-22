@@ -26,6 +26,41 @@ export const DEFAULT_VALUES = [100, 200, 300, 400, 500];
 
 export type MediaKind = 'image' | 'audio' | 'video';
 
+// ---------- Countdown-Felder (Nick und Naives, 22.12.2026) ----------
+// Alle dürfen buzzern, während ein Balken in fünf Stufen abläuft. Pro Stufe kommt ein Hinweiswort dazu
+// ('words') oder das Bild wird schärfer ('pixel'), und die Punkte sinken.
+
+/** Punkte je Stufe. Der Feldwert auf dem Brett ist hier nur ein Köder und zählt nicht. */
+export const CLUE_STEPS = [500, 400, 300, 200, 100];
+/** Tempo: Sekunden je Stufe. */
+export const CLUE_SECONDS = [5, 8, 12];
+export const CLUE_DEFAULT_SECONDS = 8;
+export const CLUE_MAX_WORD = 40;
+/** Größte erlaubte Länge einer Pixelstufe (kleine Bilddatei als Data-URL). */
+export const CLUE_MAX_LEVEL = 24_000;
+
+export type JClueKind = 'words' | 'pixel';
+
+export interface JClue {
+  kind: JClueKind;
+  /** Hinweiswörter, eins je Stufe (schwer → leicht). */
+  words: string[];
+  /** Verpixelte Fassungen von image (Data-URLs, grob → fein). Entstehen im Editor, damit das echte Bild vor dem Auflösen nie bei Spielern landet. */
+  levels: string[];
+  /** Medien-ID, aus der levels berechnet wurde. */
+  levelsOf: string | null;
+  /** Seitenverhältnis des Bilds (Breite / Höhe). */
+  ratio: number;
+  seconds: number;
+}
+
+export const CLUE_QUESTION: Record<JClueKind, string> = { words: 'Was wird hier gesucht?', pixel: 'Was ist auf dem Bild zu sehen?' };
+
+export const emptyClue = (kind: JClueKind): JClue => ({ kind, words: CLUE_STEPS.map(() => ''), levels: [], levelsOf: null, ratio: 1, seconds: CLUE_DEFAULT_SECONDS });
+
+/** Pixelbild ohne passende Stufen (neu, ausgetauscht oder ganze Kategorie umgestellt). */
+export const needsLevels = (q: Pick<JQuestion, 'clue' | 'image'>) => q.clue?.kind === 'pixel' && !!q.image && (q.clue.levelsOf !== q.image || q.clue.levels.length !== CLUE_STEPS.length);
+
 /**
  * Wiedergabe von Ton/Video, vom Host gesteuert. Position zum Zeitpunkt at (Serverzeit) ist pos Sekunden;
  * läuft playing, ist die aktuelle Stelle pos + (jetzt − at). volume 0–1 gilt zusätzlich zum eigenen Regler.
@@ -62,6 +97,8 @@ export interface JQuestion {
   item?: string | null;
   /** Luma-Tipp: sichtbar, sobald jemand Luma eingesetzt hat. */
   lumaTip?: string | null;
+  /** Countdown-Feld (Hinweiswörter oder Pixelbild), null = normale Frage. */
+  clue?: JClue | null;
 }
 
 export interface JCategory {
@@ -155,11 +192,20 @@ export function boardProblems(b: Pick<JBoard, 'title' | 'categories'>): MissingI
   return out;
 }
 
-export function questionMissing(q: Pick<JQuestion, 'question' | 'answer' | 'value' | 'image' | 'video' | 'audio'>): string[] {
+export function questionMissing(q: Pick<JQuestion, 'question' | 'answer' | 'value' | 'image' | 'video' | 'audio' | 'clue'>): string[] {
   const miss: string[] = [];
   // Eine Frage darf auch nur aus einem Bild/Ton/Video bestehen (z. B. "Wer ist das?" steht dann im Text) –
   // ein Fragetext ist trotzdem Pflicht, damit der Stream nie eine leere Karte zeigt.
-  if (!q.question.trim()) miss.push('Fragetext');
+  // Countdown-Felder haben einen Standardtext.
+  if (!q.question.trim() && !q.clue) miss.push('Fragetext');
+  if (q.clue?.kind === 'words') {
+    const n = CLUE_STEPS.filter((_, i) => !q.clue!.words[i]?.trim()).length;
+    if (n) miss.push(n === 1 ? '1 Hinweis' : `${n} Hinweise`);
+  }
+  if (q.clue?.kind === 'pixel') {
+    if (!q.image) miss.push('Bild');
+    else if (needsLevels(q)) miss.push('Pixelstufen');
+  }
   if (!q.answer.trim()) miss.push('Antwort');
   if (!Number.isInteger(q.value) || q.value < J_LIMITS.minValue || q.value > J_LIMITS.maxValue) miss.push('Punktwert');
   return miss;
@@ -229,6 +275,28 @@ export interface JPublicQuestion {
   timer: JTimer | null;
   /** Tipp eines Luma-Felds (nur wenn Luma eingesetzt wurde). */
   lumaTip: string | null;
+  /** Countdown-Feld: Stand des Balkens und nur die schon erreichten Hinweise. */
+  clue: JPublicClue | null;
+}
+
+export interface JPublicClue {
+  kind: JClueKind;
+  /** Punkte je Stufe (im Doppelte-Punkte-Board verdoppelt). */
+  steps: number[];
+  stepMs: number;
+  /** Aktuelle Stufe (0–4) laut Server. */
+  phase: number;
+  /** Abgelaufene Zeit zum Zeitpunkt at (Serverzeit); läuft running, kommt jetzt − at dazu. */
+  elapsed: number;
+  at: number;
+  running: boolean;
+  started: boolean;
+  /** Balken ist leer. */
+  done: boolean;
+  words: string[];
+  /** Verpixeltes Bild der aktuellen Stufe. */
+  pixel: string | null;
+  ratio: number;
 }
 
 export interface JQuestionMods {
@@ -349,6 +417,8 @@ export interface JLensView {
   categoryTitle: string;
   value: number;
   question: string;
+  /** Countdown-Feld: der erste Hinweis bzw. die gröbste Pixelstufe. */
+  clue: { kind: JClueKind; word: string | null; pixel: string | null; ratio: number } | null;
 }
 
 export interface JItemEvent {

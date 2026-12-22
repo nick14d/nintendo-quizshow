@@ -674,3 +674,61 @@
 .jpod-team { font-size: 24px; line-height: 1.1; padding: 4px 14px 6px; border-radius: 10px; margin: 6px 0 4px; max-width: 92%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .jc-teams { display: flex; gap: 6px; flex-wrap: wrap; }
 .jc-team { padding: 4px 10px; border-radius: 8px; background: var(--pc); color: var(--pc-ink); font-weight: 850; font-size: 14px; }
+
+/* ---------- Countdown-Felder: Hinweise und Pixelbild ---------- */
+.jq-card.is-clue .jq-body { justify-content: flex-start; padding: 20px 56px 8px; gap: 14px; }
+.jq-card.is-clue .jq-value { animation: clue-drop .35s var(--ease); }
+.jq-card.is-clue .jtimer { bottom: 210px; }
+@keyframes clue-drop { from { opacity: 0; transform: translateY(-10px); } }
+.clue { flex: 1 1 0; min-height: 0; width: 100%; display: flex; flex-direction: column; gap: 18px; }
+.clue.is-revealed { flex: 1 1 0; }
+.clue-main { flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.clue-intro { display: flex; flex-direction: column; gap: 12px; align-items: center; }
+.clue-intro-title { font-size: 68px; line-height: 1.05; color: var(--jb-value); }
+.clue-intro-sub { font-size: 25px; font-weight: 750; max-width: 860px; text-wrap: balance; }
+.clue-words { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px 18px; }
+.clue-word { font-size: 46px; line-height: 1.1; padding: 12px 26px 15px; border-radius: var(--r-card); color: var(--jb-text); background: rgba(0,0,0,.28); box-shadow: inset 0 0 0 2px var(--jb-border); animation: clue-word-in .45s cubic-bezier(.2,1.3,.4,1) both; overflow-wrap: anywhere; }
+.clue-word.is-new { box-shadow: inset 0 0 0 3px var(--jb-accent); }
+.clue.is-revealed .clue-word { font-size: 28px; padding: 8px 18px 10px; animation: none; }
+@keyframes clue-word-in { from { opacity: 0; transform: translateY(18px) scale(.9); } }
+.clue-pixel { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; min-height: 0; }
+.clue-pixel svg { width: 100%; height: 100%; display: block; }
+.clue-main > .clue-pixel { animation: clue-sharpen .35s ease-out; }
+@keyframes clue-sharpen { from { opacity: .35; } }
+.clue-full { max-width: 100%; height: 100%; object-fit: contain; }
+.clue-bar { flex: none; width: 100%; display: flex; flex-direction: column; gap: 8px; }
+.clue-track { height: 30px; border-radius: 9px; overflow: hidden; background: rgba(0,0,0,.36); box-shadow: inset 0 0 0 1px var(--jb-border); }
+.clue-fill { display: block; width: 100%; height: 100%; background: var(--jb-accent); transform-origin: right; }
+.clue-steps { display: grid; grid-template-columns: repeat(5, 1fr); }
+.clue-step { font-size: 36px; line-height: 1.15; text-align: center; color: color-mix(in srgb, var(--jb-text) 55%, transparent); transition: color .2s, transform .25s var(--ease); }
+.clue-step.is-now { color: var(--jb-value); transform: scale(1.28); }
+.clue-step.is-gone { opacity: .35; text-decoration: line-through; text-decoration-thickness: 3px; }
+.clue-bar.is-done .clue-step.is-now { transform: none; }
+.fx-lens-clue { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.fx-lens-clue .clue-pixel { height: 240px; }
+/* Host-Pult */
+.jc-clue { --jb-accent: var(--yellow); --jb-value: var(--yellow); --jb-text: #fff; --jb-border: var(--line-strong); display: flex; flex-direction: column; gap: 12px; }
+.jc-clue .clue-track { height: 14px; }
+.jc-clue .clue-step { font-size: 20px; }
+.jc-clue-words { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.jc-clue-words li { padding: 8px 6px; text-align: center; font-weight: 800; font-size: 15px; border-radius: 8px; background: var(--bg-2); color: var(--text-2); border: 1px dashed var(--line-strong); overflow-wrap: anywhere; }
+.jc-clue-words li.is-shown { color: #fff; border: 1px solid var(--yellow); }
+.jc-clue-img { max-height: 200px; max-width: 100%; object-fit: contain; align-self: flex-start; border-radius: 10px; }
+.jc-tile-clue { color: var(--jb-accent); font-weight: 900; }
+/* Editor */
+.ckinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ckind { display: flex; flex-direction: column; gap: 3px; padding: 10px; border-radius: 10px; background: var(--bg-2); border: 2px solid var(--line-strong); color: var(--text-2); font: inherit; font-size: 12px; font-weight: 700; line-height: 1.25; text-align: left; cursor: pointer; }
+.ckind b { font-size: 14px; color: #fff; }
+.ckind:hover { border-color: var(--muted); }
+.ckind.is-on { border-color: var(--yellow); background: #2a2412; }
+.ctempo { align-self: flex-start; }
+.cwords { display: flex; flex-direction: column; gap: 6px; }
+.cword { display: grid; grid-template-columns: 58px 1fr; align-items: center; gap: 8px; }
+.cword-pts { font-size: 20px; color: var(--yellow); text-align: right; }
+.cstrip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.cstrip-item { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.cstrip-item .clue-pixel { height: 64px; border-radius: 8px; background: var(--bg-2); }
+.cstrip-item b { font-weight: 400; font-size: 15px; color: var(--yellow); }
+.jbait { margin-top: -6px; }
+.jmedia.is-over { border-color: var(--yellow); background: #2a2412; }
+.jed-tile-media.has-luma { right: 34px; }

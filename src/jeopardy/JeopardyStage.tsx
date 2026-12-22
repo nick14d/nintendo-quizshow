@@ -8,6 +8,7 @@ import { camGroups, jTeamRows, sameTeam, TEAM_BOX_PAD, teamHex, teamOfPlayer, un
 import { CamRow } from '../components/CamRow';
 import { PodiumRestCams, PodiumView, TeamPodiumView } from '../components/Podium';
 import { BoardView, designVars } from './BoardView';
+import { ClueStage } from './ClueStage';
 import { SmoothImg } from '../components/SmoothImg';
 import { ItemSlot, ItemIcon, ITEMBOX_IMG } from './ItemSlot';
 import type { JPrivateState, JStreamState, JChompRun } from '../../shared/jeopardy';
@@ -157,7 +158,7 @@ export function JeopardyStage({ state, clockOffset, streams, selfId, localStream
             />
           )}
           {j.chompRun && q && j.phase === 'question' && q.categoryIndex === j.chompRun.ci && q.rowIndex === j.chompRun.ri && (
-            <ChompCallout key={`cc${j.chompRun.seq}`} run={j.chompRun} clockOffset={clockOffset} category={q.categoryTitle} value={q.value} who={unitName(state, j.chompRun!.targetId)} />
+            <ChompCallout key={`cc${j.chompRun.seq}`} run={j.chompRun} clockOffset={clockOffset} category={q.categoryTitle} value={q.value} everyone={!!q.clue} who={unitName(state, j.chompRun!.targetId)} />
           )}
           {chomp.run && <ChompRun key={chomp.run.seq} run={chomp.run} mainRef={mainRef} clockOffset={clockOffset} silent={silent} onDone={chomp.done} />}
           {lens && j.phase !== 'final' && <LensCard lens={lens} state={state} silent={silent} />}
@@ -279,7 +280,7 @@ function JSidebar({ state, j, hostStream, chompHold }: { state: PublicState; j: 
               {j.double && <span className="round-badge double">Doppelte Punkte</span>}
             </div>
           )}
-          <span className="status-label">{j.phase === 'final' ? 'Endstand' : j.phase === 'question' && q && !chompHold ? `${q.categoryTitle} · ${q.value}` : 'Spielbrett'}</span>
+          <span className="status-label">{j.phase === 'final' ? 'Endstand' : j.phase === 'question' && q && !chompHold ? (q.clue ? q.categoryTitle : `${q.categoryTitle} · ${q.value}`) : 'Spielbrett'}</span>
           <span className={`jstatus-text display ${answering ? 'is-answering' : j.buzzer === 'open' ? 'is-open' : ''}`} key={`${j.phase}-${j.answeringId}-${j.buzzer}`}>
             {chompHold
               ? 'Der Kettenhund wählt!'
@@ -299,7 +300,11 @@ function JSidebar({ state, j, hostStream, chompHold }: { state: PublicState; j: 
                       ? j.steal
                         ? `Klauen: ${j.stealValue}`
                         : 'Buzzer frei'
-                      : 'Buzzer gesperrt'}
+                      : q?.clue && !q.clue.started
+                        ? 'Gleich geht’s los'
+                        : q?.clue?.done
+                          ? 'Zeit abgelaufen'
+                          : 'Buzzer gesperrt'}
           </span>
         </div>
         <div className="jrank" ref={rankRef} data-testid="jeopardy-ranking">
@@ -361,7 +366,7 @@ function QuestionCard({ q, j, state, width, height, clockOffset, silent }: { q: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
-    <div className="jq-card" style={{ width, height, ...(cat?.color ? { ['--jb-cat' as string]: cat.color } : {}) }} data-testid="jeopardy-question">
+    <div className={`jq-card ${q.clue ? 'is-clue' : ''}`} style={{ width, height, ...(cat?.color ? { ['--jb-cat' as string]: cat.color } : {}) }} data-testid="jeopardy-question">
       {q.hasItem && <img className="jq-itembox" src={ITEMBOX_IMG} alt="Itembox" data-testid="jq-itembox" draggable={false} />}
       {q.timer && !q.resolved && <BigTimer key={q.timer.endsAt} timer={q.timer} clockOffset={clockOffset} />}
       <div className="jq-head">
@@ -371,13 +376,15 @@ function QuestionCard({ q, j, state, width, height, clockOffset, silent }: { q: 
             <small>Klauen</small> {j.stealValue}
           </span>
         ) : (
-          <span className="jq-value display">{q.value}</span>
+          // Countdown-Feld: hier stehen die echten Punkte der aktuellen Stufe, nicht der Köder vom Brett
+          <span className="jq-value display" key={q.clue?.phase} data-testid="jq-value">{q.clue ? q.clue.steps[q.clue.phase] : q.value}</span>
         )}
       </div>
       <div className={`jq-body ${hasVisual ? 'has-visual' : ''} ${q.video ? 'has-video' : ''} ${q.revealed ? 'is-revealed' : ''}`}>
-        {q.image && <SmoothImg className="jq-image" src={q.image.url} alt="" data-testid="jq-image" />}
+        {q.image && !q.clue && <SmoothImg className="jq-image" src={q.image.url} alt="" data-testid="jq-image" />}
         {q.video && <SyncedMedia kind="video" url={q.video.url} media={q.media} clockOffset={clockOffset} silent={silent} />}
-        <p className="jq-text" style={{ fontSize: font }} data-testid="jq-text">{q.question}</p>
+        <p className="jq-text" style={{ fontSize: q.clue ? Math.min(font, 38) : font }} data-testid="jq-text">{q.question}</p>
+        {q.clue && <ClueStage q={q} clue={q.clue} clockOffset={clockOffset} silent={silent} />}
         {q.audio && (
           <div className={`jq-audio ${q.media.playing ? 'is-playing' : ''}`}>
             <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" /><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>

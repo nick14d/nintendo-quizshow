@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { HostState } from '../../shared/types';
-import type { JeopardyCommand, JMediaState } from '../../shared/jeopardy';
+import type { JeopardyCommand, JMediaState, JPublicClue } from '../../shared/jeopardy';
 import { mediaPosition } from './JeopardyStage';
 import { colorFor } from '../../shared/colors';
 import { jTeamRows, sameTeam, teamHex, unitName } from '../lib/teams';
 import { BoardView } from './BoardView';
+import { CLUE_NAME, ClueBar } from './ClueStage';
 import { SmoothImg } from '../components/SmoothImg';
 import { mediaUrl, jApi } from './api';
 import type { JBoardSummary } from '../../shared/jeopardy';
@@ -83,12 +84,15 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
   );
 
   const [stepMode, setStepMode] = useState<StepMode>('q');
-  const qValue = q?.value ?? (j.double ? 200 : 100);
+  /** Countdown-Feld: Punkte der aktuellen Stufe. */
+  const clue = q?.clue ?? null;
+  const clueNow = clue ? clue.steps[clue.phase] : null;
+  const qValue = clueNow ?? q?.value ?? (j.double ? 200 : 100);
   const step = stepMode === 'q' ? qValue : stepMode === 'half' ? Math.max(1, Math.round(qValue / 2)) : stepMode;
   /** Punkte, um die es bei der aktuellen Antwort geht (beim Klauen die Hälfte). */
-  const pts = q ? (j.steal ? j.stealValue ?? q.value : q.value) : 0;
+  const pts = clueNow ?? (q ? (j.steal ? j.stealValue ?? q.value : q.value) : 0);
   /** Abzug bei Falsch: immer die Hälfte des Feldwerts (beim Klauen ebenso). */
-  const wrongPts = q ? (j.steal ? j.stealValue ?? Math.round(q.value / 2) : Math.round(q.value / 2)) : 0;
+  const wrongPts = clueNow !== null ? clueNow / 2 : q ? (j.steal ? j.stealValue ?? Math.round(q.value / 2) : Math.round(q.value / 2)) : 0;
 
   return (
     <div className="host-body jcontrol" data-testid="jeopardy-control">
@@ -212,7 +216,8 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
                       {fq.item && <span className="jc-tile-item">Item {itemName(fq.item)} · </span>}
                       {mineAt(ci, ri) && <span className="jc-tile-item">Mine · </span>}
                       {fq.lumaTip && <span className="jc-tile-item">Luma · </span>}
-                      {[fq.image && 'Bild', fq.audio && 'Ton', fq.video && 'Video'].filter(Boolean).map((m) => (
+                      {fq.clue && <span className="jc-tile-clue" data-testid={`jc-tile-clue-${ci}-${ri}`}>{CLUE_NAME[fq.clue.kind]} · </span>}
+                      {!fq.clue && [fq.image && 'Bild', fq.audio && 'Ton', fq.video && 'Video'].filter(Boolean).map((m) => (
                         <span key={m as string} className="jc-tile-media" data-testid={`jc-tile-media-${ci}-${ri}`}>{m} · </span>
                       ))}
                       {fq.answer}
@@ -228,7 +233,8 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
           <div className="panel jc-question" data-testid="jc-question">
             <div className="jc-q-head">
               <span className="jc-q-cat">{q.categoryTitle}</span>
-              <span className="jc-q-value display">{q.value}</span>
+              <span className="jc-q-value display" data-testid="jc-q-value">{clueNow ?? q.value}</span>
+              {clue && <span className="pm-tag turn">Countdown-Feld · {CLUE_NAME[clue.kind]}</span>}
               {j.steal && !q.resolved && <span className="pm-tag turn" data-testid="jc-steal">Klauen · halbe Punkte: {j.stealValue}</span>}
               {q.peek && <span className="pm-tag turn">Streamview zeigt gerade das Brett</span>}
               {fullQ.item && <span className="pm-tag item" data-testid="jc-q-item">Item: {itemName(fullQ.item)}</span>}
@@ -240,7 +246,7 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
               {q.mods.mine && <span className="pm-tag fx">Tintenmine</span>}
             </div>
             {q.lumaTip && <p className="small muted">Luma-Tipp (für alle sichtbar): {q.lumaTip}</p>}
-            {!q.resolved && (
+            {!q.resolved && (!clue || answering) && (
               <div className="jc-timer" data-testid="jc-timer">
                 <span className="small muted">Antwort-Timer</span>
                 <div className="segmented small">
@@ -252,8 +258,21 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
                 {q.timer?.ink && <span className="small muted">Tintenmine: {q.timer.durationMs / 1000} s laufen</span>}
               </div>
             )}
-            <p className="jc-q-text">{fullQ.question}</p>
-            {(fullQ.image || fullQ.audio || fullQ.video) && (
+            <p className="jc-q-text">{q.question}</p>
+            {clue && fullQ.clue && (
+              <div className="jc-clue" data-testid="jc-clue">
+                {!q.resolved && <ClueBar clue={clue} clockOffset={clockOffset} />}
+                {clue.kind === 'words' && (
+                  <ol className="jc-clue-words">
+                    {fullQ.clue.words.map((w, i) => (
+                      <li key={i} className={clue.started && i <= clue.phase ? 'is-shown' : ''}>{w}</li>
+                    ))}
+                  </ol>
+                )}
+                {clue.kind === 'pixel' && fullQ.image && <img className="jc-clue-img" src={mediaUrl(fullQ.image)!} alt="Lösungsbild, nur für dich" />}
+              </div>
+            )}
+            {!clue && (fullQ.image || fullQ.audio || fullQ.video) && (
               <div className="jc-q-media">
                 {fullQ.image && <SmoothImg src={mediaUrl(fullQ.image)!} alt="" />}
                 {(fullQ.audio || fullQ.video) && (
@@ -265,7 +284,7 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
               <span className="jc-sol-label">Lösung {q.revealed ? '· in der Streamview sichtbar' : '· nur für dich'}</span>
               <span className="jc-sol-answer display">{fullQ.answer}</span>
               {fullQ.alt.length > 0 && <span className="jc-sol-alt">Auch richtig: {fullQ.alt.join(', ')}</span>}
-              {fullQ.hint && <span className="jc-sol-extra">Hinweis für die Streamview: {fullQ.hint}</span>}
+              {fullQ.hint && !clue && <span className="jc-sol-extra">Hinweis für die Streamview: {fullQ.hint}</span>}
               {fullQ.explanation && <span className="jc-sol-extra">Erklärung: {fullQ.explanation}</span>}
             </div>
 
@@ -286,10 +305,10 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
               ) : (
                 <>
                   <span className="jc-turn-text">
-                    {j.buzzer === 'open' ? (j.steal ? `Gesperrt: ${j.lockedOut.map(nameOf).join(', ')}. Buzzer ist frei. Die anderen können ${j.stealValue} Punkte klauen.` : 'Buzzer ist frei. Warte auf den ersten Buzzer …') : j.lockedOut.length ? `Gesperrt: ${j.lockedOut.map(nameOf).join(', ')}. Buzzer erneut freigeben oder Antwort aufdecken.` : 'Lies die Frage vor und gib dann den Buzzer frei.'}
+                    {clue ? clueText(clue, j.lockedOut.map(nameOf)) : j.buzzer === 'open' ? (j.steal ? `Gesperrt: ${j.lockedOut.map(nameOf).join(', ')}. Buzzer ist frei. Die anderen können ${j.stealValue} Punkte klauen.` : 'Buzzer ist frei. Warte auf den ersten Buzzer …') : j.lockedOut.length ? `Gesperrt: ${j.lockedOut.map(nameOf).join(', ')}. Buzzer erneut freigeben oder Antwort aufdecken.` : 'Lies die Frage vor und gib dann den Buzzer frei.'}
                   </span>
                   <button className={`btn btn-lg ${j.buzzer === 'open' ? '' : 'btn-success'}`} onClick={() => fire({ type: 'jBuzzer', open: j.buzzer !== 'open' })} disabled={j.paused} data-testid="jc-buzzer">
-                    {j.buzzer === 'open' ? 'Buzzer sperren' : j.lockedOut.length ? 'Buzzer wieder freigeben' : 'Buzzer freigeben'} <kbd>B</kbd>
+                    {clue ? (j.buzzer === 'open' ? 'Countdown anhalten' : clue.done ? `Buzzer nochmal freigeben (${clueNow})` : clue.started ? 'Countdown weiterlaufen lassen' : 'Countdown starten') : j.buzzer === 'open' ? 'Buzzer sperren' : j.lockedOut.length ? 'Buzzer wieder freigeben' : 'Buzzer freigeben'} <kbd>B</kbd>
                   </button>
                 </>
               )}
@@ -298,7 +317,7 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
             <div className="jc-q-actions">
               {!q.revealed && <button className="btn" onClick={() => fire({ type: 'jReveal' })} data-testid="jc-reveal">Antwort aufdecken <kbd>A</kbd></button>}
               <button className={`btn ${q.resolved ? 'btn-primary' : ''}`} onClick={() => fire({ type: 'jClose' })} data-testid="jc-close">
-                {q.resolved || j.lockedOut.length ? 'Zurück zum Brett' : 'Frage zurücklegen'}
+                {q.resolved || j.lockedOut.length || clue?.started ? 'Zurück zum Brett' : 'Frage zurücklegen'}
               </button>
               {!q.resolved && <button className="btn btn-ghost" onClick={() => fire({ type: 'jSkip' })} data-testid="jc-skip">Überspringen</button>}
               <button className="btn btn-ghost" onClick={() => fire({ type: 'jPeek', board: !q.peek })} data-testid="jc-peek">{q.peek ? 'Frage in der Streamview zeigen' : 'Brett in der Streamview zeigen'}</button>
@@ -369,6 +388,15 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
       </section>
     </div>
   );
+}
+
+/** Was der Host bei einem Countdown-Feld gerade tun kann. */
+function clueText(c: JPublicClue, locked: string[]) {
+  const out = locked.length ? `Gesperrt: ${locked.join(', ')}. ` : '';
+  if (!c.started) return 'Lies die Frage vor und starte dann den Countdown. Alle dürfen buzzern, egal wer das Feld gewählt hat.';
+  if (c.running) return `${out}Der Countdown läuft. Wer buzzert, hält ihn an.`;
+  if (c.done) return `${out}Die Zeit ist um. Deck die Antwort auf oder gib den Buzzer noch einmal frei.`;
+  return `${out}Der Countdown steht.`;
 }
 
 /**

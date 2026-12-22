@@ -5,7 +5,7 @@ import path from 'node:path';
 import { JeopardyGame } from '../../server/jeopardy';
 import { JeopardyBoards, sniffMedia } from '../../server/jeopardyBoards';
 import { createStore } from '../../server/storage';
-import { boardProblems, DEFAULT_DESIGN, type JBoard } from '../../shared/jeopardy';
+import { boardProblems, DEFAULT_DESIGN, emptyClue, type JBoard } from '../../shared/jeopardy';
 
 function board(cats = 2, rows = 3): JBoard {
   return {
@@ -621,5 +621,257 @@ describe('Ton/Video-Steuerung durch den Host', () => {
     expect(g.media({ seek: 'x' })).toMatch(/Ungültig/);
     expect(g.media({ seek: -3 })).toBeNull();
     expect(m().pos).toBe(0);
+  });
+});
+
+describe('Countdown-Felder', () => {
+  const WORDS = ['weiblich', 'adlig', 'blond', 'pink', 'Schloss'];
+  const PX = ['a', 'b', 'c', 'd', 'e'].map((x) => `data:image/png;base64,${x.repeat(8)}`);
+  let t = 1000;
+  let j: JeopardyGame;
+  let b: JBoard;
+  const make = (over: Partial<JBoard> = {}) => {
+    b = { ...board(), ...over };
+    b.categories[0].questions[2].clue = { ...emptyClue('words'), words: WORDS }; // Feld zeigt 300
+    b.categories[0].questions[1].clue = { ...emptyClue('pixel'), levels: PX, levelsOf: 'x.png', ratio: 1.5 };
+    b.categories[0].questions[1].image = 'abcdefabcdefabcd.png';
+    t = 1000;
+    const g = new JeopardyGame(b, () => players);
+    g.now = () => t;
+    return g;
+  };
+  /** Wie der Server: bis zum Zeitpunkt t alle fälligen Stufen abarbeiten. */
+  const go = (ms: number) => {
+    const end = t + ms;
+    for (let due = j.clueNextAt(); due !== null && due <= end; due = j.clueNextAt()) {
+      t = due;
+      expect(j.tickClue(due)).toBe(true);
+    }
+    t = end;
+  };
+  const q = () => j.publicState().question!;
+  const give = (pid: string, item: string) => ((j as any).s.held[pid] = item);
+  beforeEach(() => void (j = make()));
+
+  it('gehört niemandem: alle dürfen buzzern, Hinweise und Punkte kommen stufenweise', () => {
+    j.open(0, 2);
+    expect(j.publicState().answeringId).toBeNull();
+    expect(j.buzz('p2').ok).toBe(false); // noch nicht gestartet
+    expect(JSON.stringify(j.publicState())).not.toContain('weiblich');
+    expect(j.setBuzzer(true)).toBeNull();
+    expect(q().clue).toMatchObject({ phase: 0, words: ['weiblich'], running: true, steps: [500, 400, 300, 200, 100] });
+    go(8000 * 2 + 10);
+    expect(q().clue).toMatchObject({ phase: 2, words: WORDS.slice(0, 3) });
+    expect(JSON.stringify(j.publicState())).not.toContain('pink');
+    expect(j.buzz('p3').ok).toBe(true);
+    go(20_000); // Balken steht, solange geantwortet wird
+    j.judge(true);
+    expect(j.publicState().scores.p3).toBe(300);
+    j.close();
+    expect(j.publicState().turnId).toBe('p2'); // Zug geht reihum weiter, egal wer gewonnen hat
+  });
+
+  it('der Feldwert zählt nicht, falsch kostet die halbe Stufe und der Balken läuft für die anderen weiter', () => {
+    j.open(0, 2);
+    j.setBuzzer(true);
+    go(1000);
+    j.buzz('p1');
+    j.judge(false);
+    let st = j.publicState();
+    expect(st.scores.p1).toBe(-250);
+    expect(st.steal).toBe(false);
+    expect(st.buzzer).toBe('open');
+    expect(st.question!.clue!.running).toBe(true);
+    expect(j.buzz('p1').ok).toBe(false);
+    go(7000);
+    expect(q().clue!.phase).toBe(1);
+    j.buzz('p2');
+    j.judge(true);
+    st = j.publicState();
+    expect(st.scores.p2).toBe(400);
+  });
+
+  it('leerer Balken schließt den Buzzer, der Host kann für die letzten Punkte wieder öffnen', () => {
+    j.open(0, 2);
+    j.setBuzzer(true);
+    go(60_000);
+    expect(j.publicState().buzzer).toBe('locked');
+    expect(q().clue).toMatchObject({ done: true, running: false, phase: 4 });
+    expect(j.buzz('p2').ok).toBe(false);
+    j.setBuzzer(true);
+    expect(j.clueNextAt()).toBeNull();
+    expect(j.buzz('p2').ok).toBe(true);
+    j.judge(true);
+    expect(j.publicState().scores.p2).toBe(100);
+  });
+
+  it('Pause, Brett zeigen, Sperren und Rückgängig halten den Balken an', () => {
+    j.open(0, 2);
+    j.setBuzzer(true);
+    go(9000);
+    j.setPaused(true);
+    go(50_000);
+    expect(q().clue!.phase).toBe(1);
+    j.setPaused(false);
+    j.setBuzzer(true);
+    j.peek(true);
+    go(50_000);
+    expect(q().clue!.phase).toBe(1);
+    j.setBuzzer(true);
+    expect(q().peek).toBe(false);
+    j.buzz('p2');
+    j.judge(false); // Balken läuft weiter
+    go(8000);
+    j.undo();
+    expect(q().clue).toMatchObject({ phase: 1, running: false });
+    expect(j.publicState().answeringId).toBe('p2');
+    expect(j.publicState().scores.p2 ?? 0).toBe(0);
+  });
+
+  it('Pixelbild: das echte Bild kommt erst beim Auflösen', () => {
+    j.open(0, 1);
+    expect(q().clue!.pixel).toBeNull();
+    j.setBuzzer(true);
+    expect(q().clue!.pixel).toBe(PX[0]);
+    go(8000 * 4 + 1);
+    expect(q().clue!.pixel).toBe(PX[4]);
+    expect(JSON.stringify(j.publicState())).not.toContain('abcdefabcdefabcd');
+    j.reveal();
+    expect(q().image!.id).toBe('abcdefabcdefabcd.png');
+  });
+
+  it('gestartetes Feld ist verbraucht, ungestartetes lässt sich zurücklegen', () => {
+    j.open(0, 2);
+    j.close();
+    expect(j.publicState().categories[0].tiles[2].played).toBe(false);
+    j.open(0, 2);
+    j.setBuzzer(true);
+    j.close();
+    expect(j.publicState().categories[0].tiles[2].played).toBe(true);
+  });
+
+  it('doppelte Punkte: Stufen verdoppelt', () => {
+    j.nextBoard({ ...b, id: 'bbbbbbbbbbbb' }, true);
+    j.open(0, 2);
+    expect(q().clue!.steps).toEqual([1000, 800, 600, 400, 200]);
+  });
+
+  it('Items: Kirsche, Stern und Bowser bleiben für die nächste normale Frage', () => {
+    for (const it of ['cherry', 'star']) {
+      give('p1', it);
+      expect(j.useItem('p1')).toBeNull();
+    }
+    give('p2', 'bowser');
+    expect(j.useItem('p2', 'p1')).toBeNull();
+    j.open(0, 2);
+    expect(q().mods).toMatchObject({ half: false, cherry: false, star: false });
+    j.setBuzzer(true);
+    j.buzz('p1');
+    j.judge(true);
+    expect(j.publicState().scores.p1).toBe(500);
+    expect(j.streamState().pending.p1.sort()).toEqual(['bowser', 'cherry', 'star']);
+    j.close();
+    j.setTurn('p1');
+    j.open(1, 0);
+    expect(q().mods).toMatchObject({ half: true, cherry: true, star: true });
+  });
+
+  it('Items: 1-UP und Boo-Hoo gehen nicht und bleiben erhalten', () => {
+    give('p1', 'oneup');
+    give('p2', 'boo');
+    j.open(0, 2);
+    j.setBuzzer(true);
+    j.buzz('p1');
+    expect(j.useItem('p1')).toMatch(/Countdown-Feld/);
+    expect(j.useItem('p2', 'p3')).toMatch(/Countdown-Feld/);
+    expect(j.privateState('p1').held).toBe('oneup');
+  });
+
+  it('Items: Blitz verdoppelt den Abzug und bleibt bis zur eigenen normalen Frage', () => {
+    give('p2', 'lightning');
+    j.useItem('p2');
+    j.open(0, 2);
+    j.setBuzzer(true);
+    j.buzz('p1');
+    j.judge(false);
+    expect(j.publicState().scores.p1).toBe(-500);
+    expect(j.publicState().paralyzed).toContain('p1');
+  });
+
+  it('Items: Tintenmine lässt den ganzen Balken in 10 Sekunden ablaufen', () => {
+    give('p2', 'ink');
+    j.useItem('p2', { ci: 0, ri: 2 });
+    j.open(0, 2);
+    expect(q().timer).toBeNull();
+    expect(q().clue!.stepMs).toBe(2000);
+    j.setBuzzer(true);
+    go(10_000);
+    expect(q().clue!.done).toBe(true);
+  });
+
+  it('Items: Kettenhund darf ein Countdown-Feld schnappen, Start erst nach der Animation', () => {
+    b.categories[0].questions = [b.categories[0].questions[2]];
+    b.categories = [b.categories[0]];
+    j = new JeopardyGame(b, () => players);
+    j.now = () => t;
+    give('p2', 'chomp');
+    j.useItem('p2', 'p1');
+    expect(j.phase).toBe('question');
+    expect(j.setBuzzer(true)).toMatch(/Kettenhund/);
+    t += 6300;
+    expect(j.setBuzzer(true)).toBeNull();
+    expect(j.buzz('p4').ok).toBe(true);
+  });
+
+  it('Items: Auge der Wahrheit zeigt nur den ersten Hinweis, Luma-Tipp erst nach dem Start', () => {
+    b.categories[0].questions[2].lumaTip = 'Peachs Tipp';
+    j = new JeopardyGame(b, () => players);
+    j.now = () => t;
+    give('p1', 'lens');
+    j.useItem('p1');
+    j.lensShow(0, 2);
+    expect(j.privateState('p1').lens!.clue).toMatchObject({ kind: 'words', word: 'weiblich' });
+    expect(JSON.stringify(j.privateState('p1'))).not.toContain('adlig');
+    j.lensClose();
+    give('p3', 'luma');
+    j.useItem('p3');
+    j.open(0, 2);
+    expect(q().lumaTip).toBeNull();
+    j.setBuzzer(true);
+    expect(q().lumaTip).toBe('Peachs Tipp');
+  });
+
+  it('Items: Itembox geht an den, der richtig buzzert, sonst fliegt sie raus', () => {
+    b.categories[0].questions[2].item = 'star';
+    j = new JeopardyGame(b, () => players);
+    j.open(0, 2);
+    j.setBuzzer(true);
+    j.buzz('p4');
+    j.judge(true);
+    expect(j.privateState('p4').held).toBe('star');
+  });
+
+  it('Teams: nach einer falschen Antwort ist das ganze Team gesperrt', () => {
+    const team = players.map((p, i) => ({ ...p, teamId: i < 2 ? 'a' : 'b' }));
+    j = new JeopardyGame(b, () => team);
+    j.open(0, 2);
+    j.setBuzzer(true);
+    j.buzz('p2');
+    j.judge(false);
+    expect(j.buzz('p1').ok).toBe(false);
+    expect(j.buzz('p3').ok).toBe(true);
+  });
+
+  it('Vollständigkeit und Speichern: fünf Hinweise Pflicht, fremde Pixeldaten fliegen raus', async () => {
+    const boards = new JeopardyBoards({ kind: 'local', loadAll: async () => new Map(), commit: async () => {} } as any);
+    await boards.ready;
+    const raw = board(1, 2);
+    raw.categories[0].questions[0].question = '';
+    raw.categories[0].questions[0].clue = { ...emptyClue('words'), words: ['a', 'b', ' ', 'd'] };
+    raw.categories[0].questions[1].clue = { ...emptyClue('pixel'), levels: ['javascript:1', ...PX.slice(1)], levelsOf: 'x.png', seconds: 999 };
+    const saved = boards.normalize(raw, 'aaaaaaaaaaaa', 1);
+    expect(saved.categories[0].questions[0].clue!.words).toEqual(['a', 'b', '', 'd', '']);
+    expect(saved.categories[0].questions[1].clue).toMatchObject({ levels: [], levelsOf: null, seconds: 8 });
+    expect(boardProblems(saved).map((p) => p.what)).toEqual(['2 Hinweise', 'Bild']);
   });
 });

@@ -115,7 +115,7 @@ export const ITEM_DEFS: ItemDefFull[] = [
   {
     id: 'ink',
     name: 'Tintenmine',
-    description: 'Leg eine Mine auf ein Feld: Wer es wählt, hat nur 10 Sekunden für die Antwort.',
+    description: 'Leg eine Mine auf ein Feld: Wer es wählt, hat nur 10 Sekunden für die Antwort. Auf einem Countdown-Feld läuft der ganze Balken in 10 Sekunden ab.',
     usage: 'Wenn keine Frage offen ist. Klick danach das Feld an.',
     image: '/items/ink.webp',
     target: 'field',
