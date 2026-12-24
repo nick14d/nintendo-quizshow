@@ -513,7 +513,7 @@ function ItemFx({ j, state, itemById, silent, selfId }: { j: JPublicState; state
   );
 }
 
-/** Töne: richtig/falsch wie bei Letztes Herz, leiser Tick beim Buzzern, Fanfare beim Endstand. */
+/** Töne: richtig/falsch wie bei Letztes Herz, lauter Buzzer, sobald jemand gebuzzert hat, Fanfare beim Endstand. */
 function useJeopardySounds(j: JPublicState, enabled: boolean) {
   const prev = useRef<{ judge: number | null; answering: string | null; phase: string } | null>(null);
   useEffect(() => {
@@ -523,7 +523,7 @@ function useJeopardySounds(j: JPublicState, enabled: boolean) {
     if (!p || !enabled || !soundEnabled() || soundVolume() === 0) return;
     if (cur.phase === 'final' && p.phase !== 'final') return sfx.final();
     if (cur.judge !== null && cur.judge !== p.judge) return j.lastJudgement!.correct ? sfx.correct() : sfx.wrong();
-    if (cur.answering && cur.answering !== p.answering && j.answeringBy === 'buzzer') sfx.tick();
+    if (cur.answering && cur.answering !== p.answering && j.answeringBy === 'buzzer') sfx.buzzer();
   }, [j, enabled]);
 }
 

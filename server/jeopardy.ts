@@ -47,8 +47,11 @@ interface ClueRun {
   elapsed: number;
   at: number;
   running: boolean;
+  /** Buzzer war mindestens einmal frei. */
   started: boolean;
   stepMs: number;
+  /** Vom Host gezeigte Hinweise bzw. die gezeigte Pixelstufe. */
+  shown: number[];
 }
 
 /** Ausstehende Wirkungen je Spieler. */
@@ -67,6 +70,7 @@ interface Effects {
 export const WRONG_FACTOR = 0.5;
 /** Dauer der Kettenhund-Animation, bevor die Frage für alle erscheint (ms). */
 export const CHOMP_MS = 6200;
+const CHOMP_WAIT = 'Der Kettenhund läuft noch. Warte kurz, bis das Feld für alle offen ist.';
 
 interface PlayState {
   phase: JPhase;
@@ -331,18 +335,50 @@ export class JeopardyGame {
     return CLUE_STEPS.map((v) => (this.double ? v * 2 : v));
   }
 
-  /** Balken läuft (weiter) und alle, die noch dürfen, können buzzern. */
-  private runClue(c: ClueRun): ClueRun {
+  /** Alle, die noch dürfen, können buzzern. Der Balken bleibt, wie er ist: Den steuert nur der Host. */
+  private openClueBuzzer(c: ClueRun) {
     this.s.buzzer = 'open';
     this.s.buzzerRound++;
     this.s.buzzOrder = [];
     this.s.answeringId = null;
     this.s.answeringBy = null;
-    const f = this.frozen(c);
-    return { ...f, running: !this.clueDone(f), started: true };
+    c.started = true;
   }
 
-  /** Wann der Server als Nächstes eine neue Stufe zeigen (oder den Balken beenden) muss. */
+  /** Host steuert ein Countdown-Feld: Balken starten, anhalten, fortsetzen und Hinweise zeigen. */
+  clueControl(action: unknown): string | null {
+    const cur = this.requireQuestion();
+    if (typeof cur === 'string') return cur;
+    const c = cur.clue;
+    if (!c) return 'Das ist kein Countdown-Feld.';
+    if (cur.resolved) return 'Die Frage ist schon abgeschlossen.';
+    if (action === 'pause') {
+      this.freezeClue(cur);
+      return null;
+    }
+    if (this.chompRunning(cur)) return CHOMP_WAIT;
+    if (action === 'run') {
+      if (this.paused) return 'Das Spiel ist pausiert.';
+      if (this.s.answeringId) return 'Bewerte zuerst die Antwort.';
+      if (this.clueDone(c)) return 'Der Balken ist schon leer.';
+      cur.peek = false;
+      if (this.s.buzzer !== 'open') this.openClueBuzzer(c);
+      cur.clue = { ...this.frozen(c), running: true };
+      return null;
+    }
+    const i = (action as { hint?: unknown } | null)?.hint;
+    if (typeof i !== 'number' || !Number.isInteger(i) || i < 0 || i >= CLUE_STEPS.length) return 'Ungültige Aktion.';
+    // Noch einmal derselbe Hinweis = wieder verbergen (verklickt). Beim Pixelbild ist immer nur eine Stufe zu sehen.
+    if (c.shown.includes(i)) c.shown = c.shown.filter((x) => x !== i);
+    else c.shown = this.q(cur.ci, cur.ri)!.clue!.kind === 'pixel' ? [i] : [...c.shown, i];
+    return null;
+  }
+
+  private chompRunning(cur: Current) {
+    return cur.mods.chomp && this.now() < cur.openedAt + CHOMP_MS;
+  }
+
+  /** Wann der Server als Nächstes die Punkte senken (oder den Balken beenden) muss. */
   clueNextAt(): number | null {
     const c = this.s.current?.clue;
     if (!c?.running) return null;
@@ -425,7 +461,7 @@ export class JeopardyGame {
       // Die Mine-Zeit läuft erst, wenn die Frage für alle sichtbar ist (beim Kettenhund nach der Animation)
       // Auf einem Countdown-Feld läuft bei einer Mine stattdessen der ganze Balken in dieser Zeit ab
       timer: mine && !isClue ? { durationMs: INK_SECONDS * 1000, endsAt: now + (viaChomp ? CHOMP_MS : 0) + INK_SECONDS * 1000, ink: true } : null,
-      clue: q.clue ? { elapsed: 0, at: now, running: false, started: false, stepMs: ((mine ? INK_SECONDS : q.clue.seconds * CLUE_STEPS.length) * 1000) / CLUE_STEPS.length } : null,
+      clue: q.clue ? { elapsed: 0, at: now, running: false, started: false, shown: [], stepMs: ((mine ? INK_SECONDS : q.clue.seconds * CLUE_STEPS.length) * 1000) / CLUE_STEPS.length } : null,
     };
     this.s.phase = 'question';
     this.s.lens = null;
@@ -456,10 +492,10 @@ export class JeopardyGame {
       if (cur.resolved) return 'Die Frage ist schon abgeschlossen.';
       if (this.paused) return 'Das Spiel ist pausiert.';
       if (cur.clue) {
-        // Countdown-Feld: Buzzer frei = Balken läuft (ist er leer, gelten die letzten Punkte)
-        if (cur.mods.chomp && this.now() < cur.openedAt + CHOMP_MS) return 'Der Kettenhund läuft noch. Warte kurz, bis das Feld für alle offen ist.';
+        // Countdown-Feld: Es gelten die Punkte, bei denen der Balken gerade steht (ist er leer, die letzten)
+        if (this.chompRunning(cur)) return CHOMP_WAIT;
         cur.peek = false;
-        cur.clue = this.runClue(cur.clue);
+        this.openClueBuzzer(cur.clue);
         return null;
       }
       this.s.buzzer = 'open';
@@ -586,8 +622,8 @@ export class JeopardyGame {
       this.log('wrong', `${this.name(pid)} falsch: −${loss}${extra}`);
       const left = this.players().filter((p) => !this.isLockedOut(p.id));
       if (cur.clue) {
-        // Countdown-Feld: kein Klauen, der Balken läuft für die Übrigen einfach weiter
-        if (left.length && !this.paused) cur.clue = this.runClue(cur.clue);
+        // Countdown-Feld: kein Klauen, die Übrigen dürfen gleich wieder buzzern. Den Balken setzt der Host fort.
+        if (left.length && !this.paused) this.openClueBuzzer(cur.clue);
         return null;
       }
       // Jetzt dürfen die anderen für die halben Punkte klauen: Buzzer geht sofort auf.
@@ -628,7 +664,7 @@ export class JeopardyGame {
     if (typeof cur === 'string') return cur;
     this.pushUndo();
     // Ein gestartetes Countdown-Feld ist verbraucht: die Hinweise kennen schon alle
-    if ((cur.resolved || cur.judged || cur.clue?.started) && !this.s.played[cur.ci][cur.ri]) this.s.played[cur.ci][cur.ri] = { wonBy: null };
+    if ((cur.resolved || cur.judged || cur.clue?.started || cur.clue?.shown.length) && !this.s.played[cur.ci][cur.ri]) this.s.played[cur.ci][cur.ri] = { wonBy: null };
     const kept = !this.s.played[cur.ci][cur.ri];
     if (!kept) this.dropFieldItem(cur.ci, cur.ri);
     if (!kept) this.advanceTurn(this.s.chooserId);
@@ -968,7 +1004,7 @@ export class JeopardyGame {
     if (typeof cur === 'string') return cur;
     cur.peek = !!board;
     // Solange das Brett zu sehen ist, steht der Balken
-    if (cur.peek && cur.clue?.running) {
+    if (cur.peek && cur.clue) {
       this.freezeClue(cur);
       this.s.buzzer = 'locked';
     }
@@ -1151,12 +1187,11 @@ export class JeopardyGame {
     };
   }
 
-  /** WICHTIG: enthält nur die Hinweise, die schon dran waren. */
+  /** WICHTIG: enthält nur die Hinweise, die der Host schon gezeigt hat. */
   private publicClue(cur: Current, q: JQuestion): JPublicClue | null {
     const c = cur.clue;
     if (!c || !q.clue) return null;
     const phase = this.cluePhase(c);
-    const shown = cur.revealed ? CLUE_STEPS.length : c.started ? phase + 1 : 0;
     return {
       kind: q.clue.kind,
       steps: this.clueSteps(),
@@ -1167,8 +1202,9 @@ export class JeopardyGame {
       running: c.running,
       started: c.started,
       done: this.clueDone(c),
-      words: q.clue.kind === 'words' ? q.clue.words.slice(0, shown) : [],
-      pixel: q.clue.kind === 'pixel' && shown ? q.clue.levels[phase] ?? null : null,
+      shown: c.shown,
+      words: q.clue.kind !== 'words' ? [] : cur.revealed ? q.clue.words : c.shown.map((i) => q.clue!.words[i]),
+      pixel: q.clue.kind === 'pixel' && c.shown.length ? q.clue.levels[c.shown[0]] ?? null : null,
       ratio: q.clue.ratio,
     };
   }

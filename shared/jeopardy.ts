@@ -299,8 +299,11 @@ export interface JPublicClue {
   started: boolean;
   /** Balken ist leer. */
   done: boolean;
+  /** Nummern (0–4) der Hinweise, die der Host gezeigt hat, in dieser Reihenfolge. Pixelbild: höchstens die aktuelle Stufe. */
+  shown: number[];
+  /** Gezeigte Hinweiswörter, passend zu shown (nach dem Auflösen alle). */
   words: string[];
-  /** Verpixeltes Bild der aktuellen Stufe. */
+  /** Verpixeltes Bild der gezeigten Stufe. */
   pixel: string | null;
   ratio: number;
 }
@@ -482,6 +485,9 @@ export interface JHostState {
   stream: JStreamState;
 }
 
+/** Countdown-Feld: Balken starten/fortsetzen, anhalten oder einen Hinweis (0–4) zeigen bzw. wieder verbergen. */
+export type JClueAction = 'run' | 'pause' | { hint: number };
+
 export type JeopardyCommand =
   | { type: 'jStart'; boardId: string; adminKey: string; doubleBoardId?: string | null }
   | { type: 'jItemChoice'; swap: boolean }
@@ -490,6 +496,7 @@ export type JeopardyCommand =
   | { type: 'jLensClose' }
   | { type: 'jOpen'; categoryIndex: number; rowIndex: number }
   | { type: 'jBuzzer'; open: boolean }
+  | { type: 'jClue'; action: JClueAction }
   | { type: 'jGrant'; playerId: string | null }
   | { type: 'jTurn'; playerId: string }
   | { type: 'jJudge'; correct: boolean }

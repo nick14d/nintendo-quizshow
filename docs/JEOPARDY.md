@@ -94,13 +94,14 @@ Ein Feld hat eine Art: normale Frage, **Hinweise** (5 Wörter) oder **Pixelbild*
 
 - Alle dürfen buzzern, egal wer das Feld gewählt hat. Kein Vorteil für den Wähler, kein Klauen.
 - Die Zahl auf dem Brett ist nur ein Köder. Es zählen 500, 400, 300, 200, 100 (Doppelte-Punkte-Board: verdoppelt), je nachdem, in welcher Stufe gebuzzert wird. In der Streamview verrät vorher nichts, dass es ein Countdown-Feld ist.
-- Host öffnet das Feld, liest vor, klickt "Countdown starten". Tempo pro Stufe 5, 8 oder 12 s (Balken 25, 40 oder 60 s).
-- Buzzern hält den Balken an. Richtig: Punkte der Stufe. Falsch: halbe Punkte der Stufe Abzug, Person oder Team für dieses Feld gesperrt, Balken läuft für die anderen weiter.
+- Seit 24.12.2026 steuert der Host alles selbst, nichts kommt automatisch: "Balken starten / pausieren / fortsetzen" (Taste B) und jeden Hinweis oder jede Pixelstufe einzeln (Tasten 1 bis 5, H = nächster, noch ein Klick verbirgt wieder). Beides ist unabhängig voneinander, die Punkte hängen nur am Balken.
+- Der Start des Balkens gibt den Buzzer frei. Pausieren hält nur die Punkte an, der Buzzer bleibt frei. Tempo pro Stufe 5, 8 oder 12 s (Balken 25, 40 oder 60 s).
+- Buzzern hält den Balken an. Richtig: Punkte der Stufe. Falsch: halbe Punkte der Stufe Abzug, Person oder Team für dieses Feld gesperrt, die anderen dürfen gleich wieder buzzern. Der Balken steht, bis der Host ihn fortsetzt.
 - Balken leer: Buzzer zu. Host löst auf oder gibt den Buzzer noch einmal für 100 frei.
 - Pause, "Brett zeigen", Sperren und manuelles Antwortrecht halten den Balken an. Rückgängig stellt ihn angehalten wieder her.
 - Pixelbild: Regler "Schärfe" (0,5× bis 2,5×) vervielfacht die Klötzchen aller fünf Stufen, pro Feld oder für eine ganze Pixelbild-Kategorie.
 - Der Balken wechselt mit dem Rest von Grün über Gelb nach Rot (`barColor`).
-- Geheimhaltung: Ein Hinweis oder eine Pixelstufe geht erst an Spieler und Stream, wenn die Stufe erreicht ist. Die Stufen sind winzige Bilder, die der Editor berechnet (`src/jeopardy/pixelate.ts`). Das echte Bild gibt es erst beim Auflösen.
+- Geheimhaltung: Ein Hinweis oder eine Pixelstufe geht erst an Spieler und Stream, wenn der Host sie zeigt. Die Stufen sind winzige Bilder, die der Editor berechnet (`src/jeopardy/pixelate.ts`). Das echte Bild gibt es erst beim Auflösen.
 
 | Item | Auf einem Countdown-Feld |
 |---|---|

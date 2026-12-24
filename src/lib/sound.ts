@@ -116,7 +116,7 @@ if (typeof window !== 'undefined') {
 
 export const ITEM_SOUNDS = ['bowser', 'oneup', 'cherry', 'chomp', 'lens', 'boo', 'luma', 'ink', 'get'] as const;
 export type ItemSound = (typeof ITEM_SOUNDS)[number];
-type SfxName = 'correct' | 'wrong' | 'final' | 'eliminated' | 'tick' | 'roundStart' | 'roundEnd' | `item-${ItemSound}`;
+type SfxName = 'correct' | 'wrong' | 'final' | 'eliminated' | 'tick' | 'buzzer' | 'roundStart' | 'roundEnd' | `item-${ItemSound}`;
 const buffers = new Map<SfxName, AudioBuffer>();
 let loading: Promise<void> | null = null;
 /** Bei jedem Austausch der Sounddateien hochzählen. */
@@ -125,7 +125,7 @@ const SOUND_VERSION = 'oot-4';
 /** Lädt die Sounddateien (CC0, siehe docs/SOUNDS.md) einmalig. */
 function preload(a: AudioContext) {
   loading ??= Promise.all(
-    ([...(['correct', 'wrong', 'eliminated', 'final', 'tick', 'roundStart', 'roundEnd'] as SfxName[]), ...ITEM_SOUNDS.map((n) => `item-${n}` as SfxName)]).map(async (n) => {
+    ([...(['correct', 'wrong', 'eliminated', 'final', 'tick', 'buzzer', 'roundStart', 'roundEnd'] as SfxName[]), ...ITEM_SOUNDS.map((n) => `item-${n}` as SfxName)]).map(async (n) => {
       try {
         // Versionskennung, damit der Browser nach einem Sound-Wechsel nicht die alten Dateien aus dem Cache nimmt
         const res = await fetch(`/sounds/${n}.mp3?v=${SOUND_VERSION}`);
@@ -155,6 +155,8 @@ export const sfx = {
   wrong: () => play('wrong'),
   eliminated: () => play('eliminated'),
   tick: () => play('tick'),
+  /** Jemand hat gebuzzert, auch beim Klauen. Bewusst deutlich lauter als der Rest. */
+  buzzer: () => play('buzzer'),
   roundStart: () => play('roundStart'),
   roundEnd: () => play('roundEnd'),
   final: () => play('final'),

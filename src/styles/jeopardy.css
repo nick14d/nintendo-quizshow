@@ -710,9 +710,15 @@
 .jc-clue { --jb-accent: var(--yellow); --jb-value: var(--yellow); --jb-text: #fff; --jb-border: var(--line-strong); display: flex; flex-direction: column; gap: 12px; }
 .jc-clue .clue-track { height: 14px; }
 .jc-clue .clue-step { font-size: 20px; }
-.jc-clue-words { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-.jc-clue-words li { padding: 8px 6px; text-align: center; font-weight: 800; font-size: 15px; border-radius: 8px; background: var(--bg-2); color: var(--text-2); border: 1px dashed var(--line-strong); overflow-wrap: anywhere; }
-.jc-clue-words li.is-shown { color: #fff; border: 1px solid var(--yellow); }
+.jc-hints { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.jc-hint { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 6px; text-align: center; font: inherit; font-size: 13px; font-weight: 700; border-radius: 10px; background: var(--bg-2); color: var(--text-2); border: 2px solid var(--line-strong); cursor: pointer; overflow-wrap: anywhere; }
+.jc-hint b { font-size: 17px; font-weight: 800; color: #fff; flex: 1; display: flex; align-items: center; }
+.jc-hint .clue-pixel { height: 72px; }
+.jc-hint:hover:not(:disabled) { border-color: var(--muted); }
+.jc-hint:disabled { cursor: default; }
+.jc-hint.is-shown { border-color: var(--yellow); background: #2a2412; }
+.jc-hint.is-shown .jc-hint-state { color: var(--yellow); }
+.jc-clue-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .jc-clue-img { max-height: 200px; max-width: 100%; object-fit: contain; align-self: flex-start; border-radius: 10px; }
 .jc-tile-clue { color: var(--jb-accent); font-weight: 900; }
 /* Editor */

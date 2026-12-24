@@ -18,16 +18,19 @@ export function PixelImage({ src, ratio, className, testId }: { src: string; rat
 
 /** Inhalt eines Countdown-Felds: Hinweiswörter oder Pixelbild, darunter der ablaufende Balken mit den Punkten. */
 export function ClueStage({ q, clue, clockOffset, silent }: { q: JPublicQuestion; clue: JPublicClue; clockOffset: number; silent: boolean }) {
-  // Kleiner Ton bei jeder neuen Stufe (nicht beim Nachladen mittendrin)
-  const prev = useRef(clue.phase);
+  // Kleiner Ton, wenn die Punkte sinken oder ein Hinweis dazukommt (nicht beim Nachladen mittendrin)
+  const newest = clue.shown.at(-1) ?? -1;
+  const prev = useRef({ phase: clue.phase, count: clue.shown.length, newest });
   useEffect(() => {
-    if (clue.phase > prev.current && !silent && !q.resolved) sfx.tick();
-    prev.current = clue.phase;
-  }, [clue.phase, silent, q.resolved]);
+    const p = prev.current;
+    const hint = clue.kind === 'pixel' ? newest > p.newest : clue.shown.length > p.count;
+    if ((clue.phase > p.phase || hint) && !silent && !q.resolved) sfx.tick();
+    prev.current = { phase: clue.phase, count: clue.shown.length, newest };
+  }, [clue.kind, clue.phase, clue.shown.length, newest, silent, q.resolved]);
   return (
     <div className={`clue is-${clue.kind} ${q.revealed ? 'is-revealed' : ''}`} data-testid="jq-clue" data-phase={clue.phase}>
       <div className="clue-main">
-        {!clue.started && !q.revealed && (
+        {clue.shown.length === 0 && !q.revealed && (
           <div className="clue-intro" data-testid="clue-intro">
             <span className="clue-intro-title display">Alle dürfen buzzern!</span>
             <span className="clue-intro-sub">{clue.kind === 'words' ? 'Nach und nach kommen Hinweise dazu.' : 'Das Bild wird nach und nach schärfer.'} Je früher du buzzerst, desto mehr Punkte.</span>
@@ -36,14 +39,14 @@ export function ClueStage({ q, clue, clockOffset, silent }: { q: JPublicQuestion
         {clue.kind === 'words' && clue.words.length > 0 && (
           <div className="clue-words">
             {clue.words.map((w, i) => (
-              <span key={i} className={`clue-word display ${i === clue.words.length - 1 && !q.revealed ? 'is-new' : ''}`} data-testid={`clue-word-${i}`}>{w}</span>
+              <span key={w + i} className={`clue-word display ${i === clue.words.length - 1 && !q.revealed ? 'is-new' : ''}`} data-testid={`clue-word-${i}`}>{w}</span>
             ))}
           </div>
         )}
         {q.image && q.revealed ? (
           <SmoothImg className="clue-full" src={q.image.url} alt="" data-testid="clue-full" />
         ) : (
-          clue.pixel && <PixelImage key={clue.phase} src={clue.pixel} ratio={clue.ratio} testId="clue-pixel" />
+          clue.pixel && <PixelImage key={newest} src={clue.pixel} ratio={clue.ratio} testId="clue-pixel" />
         )}
       </div>
       {!q.resolved && <ClueBar clue={clue} clockOffset={clockOffset} />}

@@ -5,7 +5,7 @@ import { mediaPosition } from './JeopardyStage';
 import { colorFor } from '../../shared/colors';
 import { jTeamRows, sameTeam, teamHex, unitName } from '../lib/teams';
 import { BoardView } from './BoardView';
-import { CLUE_NAME, ClueBar } from './ClueStage';
+import { CLUE_NAME, ClueBar, PixelImage } from './ClueStage';
 import { SmoothImg } from '../components/SmoothImg';
 import { mediaUrl, jApi } from './api';
 import type { JBoardSummary } from '../../shared/jeopardy';
@@ -64,7 +64,11 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
       const k = e.key.toLowerCase();
       if (k === 'p' && j.phase !== 'final') fire({ type: 'jPause', paused: !j.paused });
       if (j.phase !== 'question' || !q) return;
-      if (k === 'b' && !q.resolved) fire({ type: 'jBuzzer', open: j.buzzer !== 'open' });
+      if (q.clue && !q.resolved) {
+        if (k === 'b' && !j.answeringId) fire(clueMain(q.clue, j.buzzer === 'open').cmd);
+        const hint = k === 'h' ? nextHint(q.clue) : /^[1-5]$/.test(k) ? Number(k) - 1 : null;
+        if (hint !== null) fire({ type: 'jClue', action: { hint } });
+      } else if (k === 'b' && !q.resolved) fire({ type: 'jBuzzer', open: j.buzzer !== 'open' });
       if (k === 'r' && j.answeringId && !q.resolved) fire({ type: 'jJudge', correct: true });
       if (k === 'f' && j.answeringId && !q.resolved) fire({ type: 'jJudge', correct: false });
       if (k === 'a' && !q.revealed) fire({ type: 'jReveal' });
@@ -262,13 +266,18 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
             {clue && fullQ.clue && (
               <div className="jc-clue" data-testid="jc-clue">
                 {!q.resolved && <ClueBar clue={clue} clockOffset={clockOffset} />}
-                {clue.kind === 'words' && (
-                  <ol className="jc-clue-words">
-                    {fullQ.clue.words.map((w, i) => (
-                      <li key={i} className={clue.started && i <= clue.phase ? 'is-shown' : ''}>{w}</li>
-                    ))}
-                  </ol>
-                )}
+                <div className="jc-hints">
+                  {clue.steps.map((_, i) => {
+                    const on = clue.shown.includes(i);
+                    return (
+                      <button key={i} type="button" className={`jc-hint ${on ? 'is-shown' : ''}`} aria-pressed={on} disabled={q.resolved} onClick={() => fire({ type: 'jClue', action: { hint: i } })} title={on ? 'Klick: wieder verbergen' : 'Klick: allen zeigen'} data-testid={`jc-hint-${i}`}>
+                        <span className="jc-hint-head">{clue.kind === 'words' ? 'Hinweis' : 'Stufe'} {i + 1} <kbd>{i + 1}</kbd></span>
+                        {clue.kind === 'words' ? <b>{fullQ.clue!.words[i]}</b> : <PixelImage src={fullQ.clue!.levels[i] ?? ''} ratio={clue.ratio} />}
+                        <span className="jc-hint-state">{on ? 'sichtbar' : 'anzeigen'}</span>
+                      </button>
+                    );
+                  })}
+                </div>
                 {clue.kind === 'pixel' && fullQ.image && <img className="jc-clue-img" src={mediaUrl(fullQ.image)!} alt="Lösungsbild, nur für dich" />}
               </div>
             )}
@@ -305,11 +314,25 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
               ) : (
                 <>
                   <span className="jc-turn-text">
-                    {clue ? clueText(clue, j.lockedOut.map(nameOf)) : j.buzzer === 'open' ? (j.steal ? `Gesperrt: ${j.lockedOut.map(nameOf).join(', ')}. Buzzer ist frei. Die anderen können ${j.stealValue} Punkte klauen.` : 'Buzzer ist frei. Warte auf den ersten Buzzer …') : j.lockedOut.length ? `Gesperrt: ${j.lockedOut.map(nameOf).join(', ')}. Buzzer erneut freigeben oder Antwort aufdecken.` : 'Lies die Frage vor und gib dann den Buzzer frei.'}
+                    {clue ? clueText(clue, j.buzzer === 'open', j.lockedOut.map(nameOf)) : j.buzzer === 'open' ? (j.steal ? `Gesperrt: ${j.lockedOut.map(nameOf).join(', ')}. Buzzer ist frei. Die anderen können ${j.stealValue} Punkte klauen.` : 'Buzzer ist frei. Warte auf den ersten Buzzer …') : j.lockedOut.length ? `Gesperrt: ${j.lockedOut.map(nameOf).join(', ')}. Buzzer erneut freigeben oder Antwort aufdecken.` : 'Lies die Frage vor und gib dann den Buzzer frei.'}
                   </span>
-                  <button className={`btn btn-lg ${j.buzzer === 'open' ? '' : 'btn-success'}`} onClick={() => fire({ type: 'jBuzzer', open: j.buzzer !== 'open' })} disabled={j.paused} data-testid="jc-buzzer">
-                    {clue ? (j.buzzer === 'open' ? 'Countdown anhalten' : clue.done ? `Buzzer nochmal freigeben (${clueNow})` : clue.started ? 'Countdown weiterlaufen lassen' : 'Countdown starten') : j.buzzer === 'open' ? 'Buzzer sperren' : j.lockedOut.length ? 'Buzzer wieder freigeben' : 'Buzzer freigeben'} <kbd>B</kbd>
-                  </button>
+                  {clue ? (
+                    <div className="jc-clue-actions">
+                      <button className={`btn btn-lg ${clue.running || (clue.done && j.buzzer === 'open') ? '' : 'btn-success'}`} onClick={() => fire(clueMain(clue, j.buzzer === 'open').cmd)} disabled={j.paused} data-testid="jc-bar">
+                        {clueMain(clue, j.buzzer === 'open').label} <kbd>B</kbd>
+                      </button>
+                      <button className="btn btn-lg" onClick={() => fire({ type: 'jClue', action: { hint: nextHint(clue)! } })} disabled={nextHint(clue) === null} data-testid="jc-hint-next">
+                        {clue.kind === 'words' ? 'Nächster Hinweis' : 'Bild schärfer'} <kbd>H</kbd>
+                      </button>
+                      {!clue.done && (
+                        <button className="btn btn-ghost btn-sm" onClick={() => fire({ type: 'jBuzzer', open: j.buzzer !== 'open' })} disabled={j.paused} data-testid="jc-buzzer">
+                          {j.buzzer === 'open' ? 'Buzzer sperren' : 'Nur Buzzer freigeben'}
+                        </button>
+                      )}
+                    </div>
+                  ) : <button className={`btn btn-lg ${j.buzzer === 'open' ? '' : 'btn-success'}`} onClick={() => fire({ type: 'jBuzzer', open: j.buzzer !== 'open' })} disabled={j.paused} data-testid="jc-buzzer">
+                    {j.buzzer === 'open' ? 'Buzzer sperren' : j.lockedOut.length ? 'Buzzer wieder freigeben' : 'Buzzer freigeben'} <kbd>B</kbd>
+                  </button>}
                 </>
               )}
             </div>
@@ -317,7 +340,7 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
             <div className="jc-q-actions">
               {!q.revealed && <button className="btn" onClick={() => fire({ type: 'jReveal' })} data-testid="jc-reveal">Antwort aufdecken <kbd>A</kbd></button>}
               <button className={`btn ${q.resolved ? 'btn-primary' : ''}`} onClick={() => fire({ type: 'jClose' })} data-testid="jc-close">
-                {q.resolved || j.lockedOut.length || clue?.started ? 'Zurück zum Brett' : 'Frage zurücklegen'}
+                {q.resolved || j.lockedOut.length || clue?.started || clue?.shown.length ? 'Zurück zum Brett' : 'Frage zurücklegen'}
               </button>
               {!q.resolved && <button className="btn btn-ghost" onClick={() => fire({ type: 'jSkip' })} data-testid="jc-skip">Überspringen</button>}
               <button className="btn btn-ghost" onClick={() => fire({ type: 'jPeek', board: !q.peek })} data-testid="jc-peek">{q.peek ? 'Frage in der Streamview zeigen' : 'Brett in der Streamview zeigen'}</button>
@@ -391,12 +414,25 @@ export function JeopardyControl({ hs, send, onBoards, onExit, streamUrl, adminKe
 }
 
 /** Was der Host bei einem Countdown-Feld gerade tun kann. */
-function clueText(c: JPublicClue, locked: string[]) {
+function clueText(c: JPublicClue, open: boolean, locked: string[]) {
   const out = locked.length ? `Gesperrt: ${locked.join(', ')}. ` : '';
-  if (!c.started) return 'Lies die Frage vor und starte dann den Countdown. Alle dürfen buzzern, egal wer das Feld gewählt hat.';
-  if (c.running) return `${out}Der Countdown läuft. Wer buzzert, hält ihn an.`;
-  if (c.done) return `${out}Die Zeit ist um. Deck die Antwort auf oder gib den Buzzer noch einmal frei.`;
-  return `${out}Der Countdown steht.`;
+  if (!c.started) return 'Zeig den ersten Hinweis und starte den Balken, beides wann du willst. Mit dem Balken geht der Buzzer für alle auf.';
+  if (c.running) return `${out}Der Balken läuft, der Buzzer ist frei.`;
+  if (c.done) return open ? `${out}Der Balken ist leer, der Buzzer ist noch frei.` : `${out}Die Zeit ist um. Deck die Antwort auf oder gib den Buzzer noch einmal frei.`;
+  return `${out}Der Balken steht, der Buzzer ist ${open ? 'frei' : 'gesperrt'}.`;
+}
+
+/** Hauptknopf eines Countdown-Felds (Taste B). */
+function clueMain(c: JPublicClue, open: boolean): { label: string; cmd: JeopardyCommand } {
+  if (c.done) return { label: open ? 'Buzzer sperren' : `Buzzer nochmal freigeben (${c.steps[c.phase]})`, cmd: { type: 'jBuzzer', open: !open } };
+  if (c.running) return { label: 'Balken pausieren', cmd: { type: 'jClue', action: 'pause' } };
+  return { label: c.elapsed > 0 ? 'Balken fortsetzen' : 'Balken starten', cmd: { type: 'jClue', action: 'run' } };
+}
+
+/** Der nächste Hinweis, der noch nicht zu sehen ist; beim Pixelbild die nächstschärfere Stufe. */
+function nextHint(c: JPublicClue): number | null {
+  const i = c.kind === 'pixel' ? (c.shown[0] ?? -1) + 1 : c.steps.findIndex((_, k) => !c.shown.includes(k));
+  return i >= 0 && i < c.steps.length ? i : null;
 }
 
 /**
