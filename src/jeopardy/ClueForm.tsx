@@ -27,7 +27,7 @@ export function KindPicker({ value, onPick, testId }: { value: JClueKind | null 
 export function TempoPicker({ value, onPick }: { value: number | undefined; onPick: (s: number) => void }) {
   return (
     <div className="field">
-      <span>Tempo</span>
+      <span>Tempo des Balkens</span>
       <div className="segmented small ctempo">
         {CLUE_SECONDS.map((s) => (
           <button key={s} type="button" className={value === s ? 'on' : ''} onClick={() => onPick(s)} data-testid={`jed-tempo-${s}`}>
@@ -65,16 +65,17 @@ export function SharpSlider({ value, onPick }: { value: number | undefined; onPi
   );
 }
 
-/** Fünf Hinweise untereinander, links die Punkte, die es bei diesem Hinweis noch gibt. Enter springt weiter. */
+/** Fünf Hinweise untereinander, links ihre Nummer wie am Host-Pult. Enter springt weiter. */
 export function WordsForm({ words, onChange }: { words: string[]; onChange: (i: number, v: string) => void }) {
   const refs = useRef<(HTMLInputElement | null)[]>([]);
   return (
     <div className="field">
       <span>Hinweise *, vom schwersten zum leichtesten</span>
+      <span className="muted small">Im Spiel zeigst du jeden Hinweis selbst per Knopf.</span>
       <div className="cwords">
         {CLUE_STEPS.map((v, i) => (
           <label key={v} className="cword">
-            <span className="cword-pts display">{v}</span>
+            <span className="cword-pts display">{i + 1}</span>
             <input
               ref={(el) => void (refs.current[i] = el)}
               className="input"
@@ -87,7 +88,7 @@ export function WordsForm({ words, onChange }: { words: string[]; onChange: (i: 
                 e.preventDefault();
                 refs.current[i + 1]?.focus();
               }}
-              aria-label={`Hinweis bei ${v} Punkten`}
+              aria-label={`Hinweis ${i + 1}`}
               data-testid={`jed-word-${i}`}
             />
           </label>
@@ -97,7 +98,7 @@ export function WordsForm({ words, onChange }: { words: string[]; onChange: (i: 
   );
 }
 
-/** Die fünf Schärfestufen nebeneinander, so wie sie im Spiel kommen. */
+/** Die fünf Schärfestufen nebeneinander, so wie der Host sie im Spiel zeigen kann. */
 export function PixelStrip({ q, error }: { q: JQuestion; error?: boolean }) {
   if (!q.image) return null;
   if (error) return <span className="error-text small">Dieses Bild konnte nicht verpixelt werden. Bitte nimm ein anderes.</span>;
@@ -105,12 +106,12 @@ export function PixelStrip({ q, error }: { q: JQuestion; error?: boolean }) {
   if (!c?.levels.length) return <span className="muted small">Pixelstufen werden berechnet …</span>;
   return (
     <div className="field">
-      <span>So wird es im Spiel schärfer</span>
+      <span>Die fünf Stufen, im Spiel zeigst du sie per Knopf</span>
       <div className="cstrip" data-testid="jed-pixel-strip">
         {c.levels.map((l, i) => (
           <span key={i} className="cstrip-item">
             <PixelImage src={l} ratio={c.ratio} />
-            <b className="display">{CLUE_STEPS[i]}</b>
+            <b className="display">{i + 1}</b>
           </span>
         ))}
       </div>

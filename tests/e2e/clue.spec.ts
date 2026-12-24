@@ -111,13 +111,21 @@ test('Countdown-Felder: Editor, Hinweise, Pixelbild, alle buzzern', async ({ bro
   await expect(anna.getByTestId('buzzer')).toBeDisabled();
   await shot(stream, 'hinweise-start');
   await shot(host, 'host-start', 100);
-  await host.getByTestId('jc-buzzer').click();
+  await host.getByTestId('jc-hint-0').click();
   await expect(stream.getByTestId('clue-word-0')).toHaveText('weiblich');
+  await expect(anna.getByTestId('buzzer')).toBeDisabled(); // Hinweis allein gibt den Buzzer nicht frei
+  await host.getByTestId('jc-bar').click();
   await expect(stream.getByTestId('jq-value')).toHaveText('500');
   await expect(anna.getByTestId('buzzer')).toBeEnabled();
   // Ben buzzert bei 400, obwohl Anna das Feld gewählt hat, und liegt falsch
-  await expect(stream.getByTestId('clue-word-1')).toHaveText('adlig', { timeout: 8000 });
-  await expect(stream.getByTestId('clue-word-2')).toHaveCount(0);
+  await expect(stream.getByTestId('jq-value')).toHaveText('400', { timeout: 8000 });
+  await expect(stream.getByTestId('clue-word-1')).toHaveCount(0); // Hinweise kommen nicht von allein
+  await host.keyboard.press('h');
+  await expect(stream.getByTestId('clue-word-1')).toHaveText('adlig');
+  await host.getByTestId('jc-bar').click(); // Balken pausieren, Buzzer bleibt frei
+  await expect(host.getByTestId('jc-bar')).toContainText('Balken fortsetzen');
+  await expect(host.getByTestId('jc-question')).toContainText('Der Balken steht, der Buzzer ist frei');
+  await shot(host, 'host-pausiert');
   await ben.getByTestId('buzzer').click();
   await expect(stream.getByTestId('jq-answering')).toContainText('Ben hat gebuzzert');
   await expect(host.getByTestId('jc-correct')).toContainText('+400');
@@ -127,7 +135,11 @@ test('Countdown-Felder: Editor, Hinweise, Pixelbild, alle buzzern', async ({ bro
   await host.getByTestId('jc-wrong').click();
   await expect(stream.getByTestId('cam-Ben').locator('.cam-points')).toHaveText('−200');
   await expect(ben.getByTestId('buzzer')).toBeDisabled();
-  // Balken läuft weiter, Cem holt sich 200
+  // Der Host setzt den Balken fort, Cem holt sich 200
+  await expect(cem.getByTestId('buzzer')).toBeEnabled();
+  await host.keyboard.press('b');
+  await host.getByTestId('jc-hint-3').click();
+  await expect(stream.getByTestId('clue-word-2')).toHaveText('pink'); // Reihenfolge frei
   await expect(stream.getByTestId('jq-value')).toHaveText('200', { timeout: 15_000 });
   await shot(cem, 'hinweise-spieler', 900);
   await cem.getByTestId('buzzer').click();
@@ -140,13 +152,17 @@ test('Countdown-Felder: Editor, Hinweise, Pixelbild, alle buzzern', async ({ bro
 
   // ---------- Spiel: Pixelbild bis der Balken leer ist ----------
   await host.getByTestId('jb-tile-0-1').click();
-  await host.getByTestId('jc-buzzer').click();
+  await host.getByTestId('jc-hint-next').click();
+  await host.getByTestId('jc-bar').click();
   const px = stream.getByTestId('clue-pixel').locator('image');
   await expect(px).toHaveAttribute('href', /^data:image/);
   const first = await px.getAttribute('href');
   await shot(stream, 'pixel-500');
   await expect(stream.getByTestId('jq-value')).toHaveText('300', { timeout: 15_000 });
-  expect(await px.getAttribute('href')).not.toBe(first);
+  expect(await px.getAttribute('href')).toBe(first);
+  await host.getByTestId('jc-hint-next').click();
+  await expect(px).not.toHaveAttribute('href', first!);
+  await shot(host, 'host-pixel', 100);
   await shot(stream, 'pixel-300');
   await expect(stream.getByTestId('jq-value')).toHaveText('100', { timeout: 15_000 });
   await shot(stream, 'pixel-100');

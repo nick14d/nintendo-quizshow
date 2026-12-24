@@ -74,6 +74,7 @@ export function previewState(base: PublicState, b: JBoard, open: { ci: number; r
                   running: false,
                   started: true,
                   done: false,
+                  shown: CLUE_STEPS.map((_, i) => i).slice(0, cluePhase + 1),
                   words: q.clue.kind === 'words' ? q.clue.words.slice(0, showAnswer ? undefined : cluePhase + 1).map((w) => w || '…') : [],
                   pixel: q.clue.levels[cluePhase] ?? null,
                   ratio: q.clue.ratio,

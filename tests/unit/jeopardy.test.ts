@@ -650,19 +650,26 @@ describe('Countdown-Felder', () => {
     t = end;
   };
   const q = () => j.publicState().question!;
+  const run = () => j.clueControl('run');
+  const hint = (i: number) => j.clueControl({ hint: i });
   const give = (pid: string, item: string) => ((j as any).s.held[pid] = item);
   beforeEach(() => void (j = make()));
 
-  it('gehört niemandem: alle dürfen buzzern, Hinweise und Punkte kommen stufenweise', () => {
+  it('gehört niemandem: alle dürfen buzzern, Punkte sinken mit dem Balken, Hinweise kommen nur vom Host', () => {
     j.open(0, 2);
     expect(j.publicState().answeringId).toBeNull();
     expect(j.buzz('p2').ok).toBe(false); // noch nicht gestartet
     expect(JSON.stringify(j.publicState())).not.toContain('weiblich');
-    expect(j.setBuzzer(true)).toBeNull();
-    expect(q().clue).toMatchObject({ phase: 0, words: ['weiblich'], running: true, steps: [500, 400, 300, 200, 100] });
+    expect(run()).toBeNull();
+    expect(q().clue).toMatchObject({ phase: 0, words: [], running: true, steps: [500, 400, 300, 200, 100] });
     go(8000 * 2 + 10);
-    expect(q().clue).toMatchObject({ phase: 2, words: WORDS.slice(0, 3) });
-    expect(JSON.stringify(j.publicState())).not.toContain('pink');
+    expect(q().clue).toMatchObject({ phase: 2, words: [] }); // ohne Klick kein Hinweis
+    hint(0);
+    hint(2); // Reihenfolge frei
+    expect(q().clue).toMatchObject({ phase: 2, shown: [0, 2], words: ['weiblich', 'blond'] });
+    expect(JSON.stringify(j.publicState())).not.toContain('adlig');
+    hint(2); // verklickt: wieder verbergen
+    expect(q().clue!.words).toEqual(['weiblich']);
     expect(j.buzz('p3').ok).toBe(true);
     go(20_000); // Balken steht, solange geantwortet wird
     j.judge(true);
@@ -671,9 +678,9 @@ describe('Countdown-Felder', () => {
     expect(j.publicState().turnId).toBe('p2'); // Zug geht reihum weiter, egal wer gewonnen hat
   });
 
-  it('der Feldwert zählt nicht, falsch kostet die halbe Stufe und der Balken läuft für die anderen weiter', () => {
+  it('der Feldwert zählt nicht, falsch kostet die halbe Stufe die anderen dürfen weiter buzzern, den Balken setzt der Host fort', () => {
     j.open(0, 2);
-    j.setBuzzer(true);
+    run();
     go(1000);
     j.buzz('p1');
     j.judge(false);
@@ -681,8 +688,11 @@ describe('Countdown-Felder', () => {
     expect(st.scores.p1).toBe(-250);
     expect(st.steal).toBe(false);
     expect(st.buzzer).toBe('open');
-    expect(st.question!.clue!.running).toBe(true);
+    expect(st.question!.clue!.running).toBe(false);
     expect(j.buzz('p1').ok).toBe(false);
+    go(60_000);
+    expect(q().clue!.phase).toBe(0);
+    run();
     go(7000);
     expect(q().clue!.phase).toBe(1);
     j.buzz('p2');
@@ -693,11 +703,12 @@ describe('Countdown-Felder', () => {
 
   it('leerer Balken schließt den Buzzer, der Host kann für die letzten Punkte wieder öffnen', () => {
     j.open(0, 2);
-    j.setBuzzer(true);
+    run();
     go(60_000);
     expect(j.publicState().buzzer).toBe('locked');
     expect(q().clue).toMatchObject({ done: true, running: false, phase: 4 });
     expect(j.buzz('p2').ok).toBe(false);
+    expect(run()).toMatch(/leer/);
     j.setBuzzer(true);
     expect(j.clueNextAt()).toBeNull();
     expect(j.buzz('p2').ok).toBe(true);
@@ -707,20 +718,21 @@ describe('Countdown-Felder', () => {
 
   it('Pause, Brett zeigen, Sperren und Rückgängig halten den Balken an', () => {
     j.open(0, 2);
-    j.setBuzzer(true);
+    run();
     go(9000);
     j.setPaused(true);
     go(50_000);
     expect(q().clue!.phase).toBe(1);
     j.setPaused(false);
-    j.setBuzzer(true);
+    run();
     j.peek(true);
     go(50_000);
     expect(q().clue!.phase).toBe(1);
-    j.setBuzzer(true);
+    run();
     expect(q().peek).toBe(false);
     j.buzz('p2');
-    j.judge(false); // Balken läuft weiter
+    j.judge(false);
+    run();
     go(8000);
     j.undo();
     expect(q().clue).toMatchObject({ phase: 1, running: false });
@@ -728,13 +740,49 @@ describe('Countdown-Felder', () => {
     expect(j.publicState().scores.p2 ?? 0).toBe(0);
   });
 
+  it('Host pausiert nur den Balken: Buzzer bleibt frei, die Punkte bleiben stehen', () => {
+    j.open(0, 2);
+    expect(hint(0)).toBeNull(); // geht auch vor dem Start
+    expect(j.buzz('p2').ok).toBe(false);
+    run();
+    go(9000);
+    j.clueControl('pause');
+    go(50_000);
+    expect(q().clue).toMatchObject({ phase: 1, running: false });
+    expect(j.publicState().buzzer).toBe('open');
+    run();
+    go(8000);
+    expect(q().clue!.phase).toBe(2);
+    j.clueControl('pause');
+    expect(j.buzz('p2').ok).toBe(true);
+    expect(run()).toMatch(/Bewerte/);
+    j.judge(true);
+    expect(j.publicState().scores.p2).toBe(300);
+    expect(q().clue!.words).toEqual(WORDS); // aufgelöst: alle Hinweise
+    expect(hint(1)).toMatch(/abgeschlossen/);
+  });
+
+  it('nur der Buzzer frei: der Balken bleibt stehen; ungültige Aktionen werden abgelehnt', () => {
+    j.open(0, 2);
+    j.setBuzzer(true);
+    go(60_000);
+    expect(q().clue).toMatchObject({ phase: 0, running: false });
+    for (const a of [{ hint: 5 }, { hint: -1 }, { hint: 1.5 }, 'x', null, {}]) expect(j.clueControl(a)).toMatch(/Ungültig/);
+    j.close();
+    j.open(0, 0);
+    expect(run()).toMatch(/kein Countdown-Feld/);
+  });
+
   it('Pixelbild: das echte Bild kommt erst beim Auflösen', () => {
     j.open(0, 1);
     expect(q().clue!.pixel).toBeNull();
-    j.setBuzzer(true);
+    run();
+    hint(0);
     expect(q().clue!.pixel).toBe(PX[0]);
     go(8000 * 4 + 1);
-    expect(q().clue!.pixel).toBe(PX[4]);
+    expect(q().clue!.pixel).toBe(PX[0]);
+    hint(4);
+    expect(q().clue).toMatchObject({ pixel: PX[4], shown: [4] });
     expect(JSON.stringify(j.publicState())).not.toContain('abcdefabcdefabcd');
     j.reveal();
     expect(q().image!.id).toBe('abcdefabcdefabcd.png');
@@ -745,9 +793,13 @@ describe('Countdown-Felder', () => {
     j.close();
     expect(j.publicState().categories[0].tiles[2].played).toBe(false);
     j.open(0, 2);
-    j.setBuzzer(true);
+    hint(0);
     j.close();
     expect(j.publicState().categories[0].tiles[2].played).toBe(true);
+    j.open(0, 1);
+    run();
+    j.close();
+    expect(j.publicState().categories[0].tiles[1].played).toBe(true);
   });
 
   it('doppelte Punkte: Stufen verdoppelt', () => {
@@ -765,7 +817,7 @@ describe('Countdown-Felder', () => {
     expect(j.useItem('p2', 'p1')).toBeNull();
     j.open(0, 2);
     expect(q().mods).toMatchObject({ half: false, cherry: false, star: false });
-    j.setBuzzer(true);
+    run();
     j.buzz('p1');
     j.judge(true);
     expect(j.publicState().scores.p1).toBe(500);
@@ -780,7 +832,7 @@ describe('Countdown-Felder', () => {
     give('p1', 'oneup');
     give('p2', 'boo');
     j.open(0, 2);
-    j.setBuzzer(true);
+    run();
     j.buzz('p1');
     expect(j.useItem('p1')).toMatch(/Countdown-Feld/);
     expect(j.useItem('p2', 'p3')).toMatch(/Countdown-Feld/);
@@ -791,7 +843,7 @@ describe('Countdown-Felder', () => {
     give('p2', 'lightning');
     j.useItem('p2');
     j.open(0, 2);
-    j.setBuzzer(true);
+    run();
     j.buzz('p1');
     j.judge(false);
     expect(j.publicState().scores.p1).toBe(-500);
@@ -804,7 +856,7 @@ describe('Countdown-Felder', () => {
     j.open(0, 2);
     expect(q().timer).toBeNull();
     expect(q().clue!.stepMs).toBe(2000);
-    j.setBuzzer(true);
+    run();
     go(10_000);
     expect(q().clue!.done).toBe(true);
   });
@@ -817,9 +869,9 @@ describe('Countdown-Felder', () => {
     give('p2', 'chomp');
     j.useItem('p2', 'p1');
     expect(j.phase).toBe('question');
-    expect(j.setBuzzer(true)).toMatch(/Kettenhund/);
+    expect(run()).toMatch(/Kettenhund/);
     t += 6300;
-    expect(j.setBuzzer(true)).toBeNull();
+    expect(run()).toBeNull();
     expect(j.buzz('p4').ok).toBe(true);
   });
 
@@ -837,7 +889,7 @@ describe('Countdown-Felder', () => {
     j.useItem('p3');
     j.open(0, 2);
     expect(q().lumaTip).toBeNull();
-    j.setBuzzer(true);
+    run();
     expect(q().lumaTip).toBe('Peachs Tipp');
   });
 
@@ -845,7 +897,7 @@ describe('Countdown-Felder', () => {
     b.categories[0].questions[2].item = 'star';
     j = new JeopardyGame(b, () => players);
     j.open(0, 2);
-    j.setBuzzer(true);
+    run();
     j.buzz('p4');
     j.judge(true);
     expect(j.privateState('p4').held).toBe('star');
@@ -855,7 +907,7 @@ describe('Countdown-Felder', () => {
     const team = players.map((p, i) => ({ ...p, teamId: i < 2 ? 'a' : 'b' }));
     j = new JeopardyGame(b, () => team);
     j.open(0, 2);
-    j.setBuzzer(true);
+    run();
     j.buzz('p2');
     j.judge(false);
     expect(j.buzz('p1').ok).toBe(false);

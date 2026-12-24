@@ -593,6 +593,8 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: Server; ses
         return j.open(cmd.categoryIndex, cmd.rowIndex);
       case 'jBuzzer':
         return j.setBuzzer(!!cmd.open);
+      case 'jClue':
+        return j.clueControl(cmd.action);
       case 'jGrant':
         return j.grant(cmd.playerId);
       case 'jTurn':

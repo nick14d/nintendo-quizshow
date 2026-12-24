@@ -58,9 +58,13 @@ test('Zwei Item-Einsätze gleichzeitig: Meldungen stapeln sich', async ({ browse
   const uses = stream.getByTestId('item-use');
   await expect(uses).toHaveCount(2);
   // Die zuerst eingesetzte Meldung steht unten, die zweite darüber
-  const a = (await uses.nth(0).boundingBox())!;
-  const b = (await uses.nth(1).boundingBox())!;
-  expect(b.y + b.height).toBeLessThanOrEqual(a.y);
+  // (erst messen, wenn beide fertig eingeflogen sind; die Einblendung schiebt sie noch 40 px nach oben)
+  await expect
+    .poll(async () => {
+      const [a, b] = [await uses.nth(0).boundingBox(), await uses.nth(1).boundingBox()];
+      return a && b ? a.y - (b.y + b.height) : -1;
+    }, { timeout: 2000, intervals: [100] })
+    .toBeGreaterThanOrEqual(0);
   if (SHOTS) {
     await stream.waitForTimeout(500);
     await stream.screenshot({ path: path.join(SHOTS, 'zwei-meldungen.png') });
