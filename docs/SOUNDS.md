@@ -10,7 +10,7 @@ und als MP3 (96 kbit/s, mono) in `public/sounds/` abgelegt.
 | wrong.mp3 | 10 | falsche Antwort / Zeit abgelaufen |
 | eliminated.mp3 | 7 | Spieler scheidet aus |
 | tick.mp3 | 9 | Countdown, letzte 3 Sekunden; Countdown-Feld (Jeopardy): Punkte sinken oder neuer Hinweis |
-| buzzer.mp3 | eigener Ton | Jeopardy: jemand hat gebuzzert, auch beim Klauen (Nick 24.12.: recht laut, damit alle merken, dass der Buzzer besetzt ist). Selbst erzeugt, im Mittel gut 10 dB lauter als die übrigen |
+| buzzer.mp3 | Hupe | Jeopardy: jemand hat gebuzzert, auch beim Klauen, damit alle merken, dass der Buzzer besetzt ist. Kurzer Bläserstoß (0,3 s) aus echten Aufnahmen (FluidR3 GM, MIT-Lizenz), etwas lauter als die übrigen. Nick 24.12.: nicht elektronisch, kurz, nicht zu laut |
 | roundStart.mp3 | 6 | Rundenstart |
 | roundEnd.mp3 | 8 | Rundenende |
 | final.mp3 | 12 | Endstand |
