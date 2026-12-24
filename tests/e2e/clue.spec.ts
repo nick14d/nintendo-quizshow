@@ -34,7 +34,7 @@ test('Countdown-Felder: Editor, Hinweise, Pixelbild, alle buzzern', async ({ bro
   const players: Page[] = [];
   for (const n of ['Anna', 'Ben', 'Cem']) players.push((await joinAs(browser, s.invite, n)).page);
   const [anna, ben, cem] = players;
-  // Mitschreiben, welche Sounds Anna hört (Dauer in Sekunden; der Buzzer ist der einzige um 0,6 s)
+  // Mitschreiben, welche Sounds Anna hört (Dauer in Sekunden; der Buzzer ist der einzige unter 0,5 s)
   await anna.evaluate(() => {
     const w = window as unknown as { heard: number[] };
     w.heard = [];
@@ -44,7 +44,7 @@ test('Countdown-Felder: Editor, Hinweise, Pixelbild, alle buzzern', async ({ bro
       return start.apply(this, a);
     };
   });
-  const buzzesHeard = () => anna.evaluate(() => (window as unknown as { heard: number[] }).heard.filter((d) => d > 0.5 && d < 0.7).length);
+  const buzzesHeard = () => anna.evaluate(() => (window as unknown as { heard: number[] }).heard.filter((d) => d > 0 && d < 0.5).length);
   const stream = await (await browser.newContext()).newPage();
   await stream.goto(s.streamHref);
   await host.getByTestId('jeopardy-launcher').click();
@@ -149,7 +149,9 @@ test('Countdown-Felder: Editor, Hinweise, Pixelbild, alle buzzern', async ({ bro
   await expect(ben.getByTestId('buzzer')).toBeDisabled();
   // Der Host setzt den Balken fort, Cem holt sich 200
   await expect(cem.getByTestId('buzzer')).toBeEnabled();
+  await expect(host.getByTestId('jc-bar')).toContainText('Balken fortsetzen'); // Host-Pult muss die Bewertung schon kennen, sonst zählt B nicht
   await host.keyboard.press('b');
+  await expect(host.getByTestId('jc-bar')).toContainText('Balken pausieren');
   await host.getByTestId('jc-hint-3').click();
   await expect(stream.getByTestId('clue-word-2')).toHaveText('pink'); // Reihenfolge frei
   await expect(stream.getByTestId('jq-value')).toHaveText('200', { timeout: 15_000 });

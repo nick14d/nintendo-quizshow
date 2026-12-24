@@ -120,7 +120,7 @@ type SfxName = 'correct' | 'wrong' | 'final' | 'eliminated' | 'tick' | 'buzzer' 
 const buffers = new Map<SfxName, AudioBuffer>();
 let loading: Promise<void> | null = null;
 /** Bei jedem Austausch der Sounddateien hochzählen. */
-const SOUND_VERSION = 'oot-4';
+const SOUND_VERSION = 'oot-5';
 
 /** Lädt die Sounddateien (CC0, siehe docs/SOUNDS.md) einmalig. */
 function preload(a: AudioContext) {
@@ -155,7 +155,7 @@ export const sfx = {
   wrong: () => play('wrong'),
   eliminated: () => play('eliminated'),
   tick: () => play('tick'),
-  /** Jemand hat gebuzzert, auch beim Klauen. Bewusst deutlich lauter als der Rest. */
+  /** Jemand hat gebuzzert, auch beim Klauen. Etwas lauter als der Rest, damit es auffällt. */
   buzzer: () => play('buzzer'),
   roundStart: () => play('roundStart'),
   roundEnd: () => play('roundEnd'),
