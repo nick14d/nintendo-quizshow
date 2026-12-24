@@ -34,6 +34,17 @@ test('Countdown-Felder: Editor, Hinweise, Pixelbild, alle buzzern', async ({ bro
   const players: Page[] = [];
   for (const n of ['Anna', 'Ben', 'Cem']) players.push((await joinAs(browser, s.invite, n)).page);
   const [anna, ben, cem] = players;
+  // Mitschreiben, welche Sounds Anna hört (Dauer in Sekunden; der Buzzer ist der einzige um 0,6 s)
+  await anna.evaluate(() => {
+    const w = window as unknown as { heard: number[] };
+    w.heard = [];
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...a) {
+      w.heard.push(this.buffer?.duration ?? 0);
+      return start.apply(this, a);
+    };
+  });
+  const buzzesHeard = () => anna.evaluate(() => (window as unknown as { heard: number[] }).heard.filter((d) => d > 0.5 && d < 0.7).length);
   const stream = await (await browser.newContext()).newPage();
   await stream.goto(s.streamHref);
   await host.getByTestId('jeopardy-launcher').click();
@@ -128,6 +139,7 @@ test('Countdown-Felder: Editor, Hinweise, Pixelbild, alle buzzern', async ({ bro
   await shot(host, 'host-pausiert');
   await ben.getByTestId('buzzer').click();
   await expect(stream.getByTestId('jq-answering')).toContainText('Ben hat gebuzzert');
+  await expect.poll(buzzesHeard).toBe(1);
   await expect(host.getByTestId('jc-correct')).toContainText('+400');
   await expect(host.getByTestId('jc-wrong')).toContainText('−200');
   await shot(stream, 'hinweise-gebuzzert');
@@ -143,6 +155,7 @@ test('Countdown-Felder: Editor, Hinweise, Pixelbild, alle buzzern', async ({ bro
   await expect(stream.getByTestId('jq-value')).toHaveText('200', { timeout: 15_000 });
   await shot(cem, 'hinweise-spieler', 900);
   await cem.getByTestId('buzzer').click();
+  await expect.poll(buzzesHeard).toBe(2); // auch beim zweiten Buzzern nach einer falschen Antwort
   await host.getByTestId('jc-correct').click();
   await expect(stream.getByTestId('cam-Cem').locator('.cam-points')).toHaveText('200');
   await expect(stream.getByTestId('jq-answer')).toContainText('Peach');
